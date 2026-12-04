@@ -166,6 +166,12 @@ GpuContext::create(const GpuContextDesc &desc) {
                 .set_debug_messenger_type(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
                                           VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
                                           VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT);
+        } else if (desc.require_validation) {
+            // Without the messenger no validation error can be counted, so "0 errors" would
+            // be meaningless.
+            return std::unexpected(std::string(
+                "validation required (--require-validation) but VK_EXT_debug_utils is not "
+                "available, so validation errors cannot be counted"));
         } else {
             std::println(
                 stderr,

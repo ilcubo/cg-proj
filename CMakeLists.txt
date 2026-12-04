@@ -14,7 +14,15 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 
-option(CKMPM_USE_SYSTEM_DEPS "Use installed packages when found, fetch the rest" ON)
+# Off by default on Windows: packages found there (e.g. the Vulkan SDK's SDL3/volk/glm) are
+# built against the dynamic CRT (/MD) and do not link with our static CRT (/MT).
+if(WIN32)
+    set(_ckmpm_system_deps_default OFF)
+else()
+    set(_ckmpm_system_deps_default ON)
+endif()
+option(CKMPM_USE_SYSTEM_DEPS "Use installed packages when found, fetch the rest"
+       ${_ckmpm_system_deps_default})
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)

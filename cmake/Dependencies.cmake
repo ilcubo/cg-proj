@@ -1,7 +1,8 @@
 # Third-party dependencies. Every one is pinned to an exact release tag
 # (checked with `git ls-remote --tags` on 2026-12-04).
 #
-# CKMPM_USE_SYSTEM_DEPS=ON  -> try find_package() first, fetch if not found (local dev).
+# CKMPM_USE_SYSTEM_DEPS=ON  -> try find_package() first, fetch if not found (local dev;
+#                              default on Linux, OFF by default on Windows, see CMakeLists.txt).
 # CKMPM_USE_SYSTEM_DEPS=OFF -> always fetch (CI and release builds).
 #
 # All fetched projects are SYSTEM, so their headers do not trigger our warnings.

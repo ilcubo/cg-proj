@@ -101,8 +101,24 @@ jobs:
       - name: Unit tests
         run: ctest --preset ci --output-on-failure
 
+      # Windows runners have no GPU (and usually no Vulkan loader), so the selftest cannot pass
+      # there; it must still start and exit cleanly. Accept 0 (passed) or 3 (no Vulkan
+      # loader/device: GpuContext::create failed); anything else (1 = wrong data or validation
+      # errors, 2 = CLI error, a crash code) fails the job.
+      - name: Selftest smoke run, exit 0 or 3 accepted (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & build/ci/ckmpm.exe --selftest
+          $code = $LASTEXITCODE
+          switch ($code) {
+            0 { Write-Output "selftest exit code 0: passed (a Vulkan device was available)" }
+            3 { Write-Output "selftest exit code 3: no usable Vulkan loader/device on this runner (expected)" }
+            default { Write-Output "selftest exit code ${code}: unexpected, failing the job"; exit 1 }
+          }
+          exit 0
+
       # Linux only: lavapipe (software Vulkan) gives the headless GPU selftest a device.
-      # Windows runners have no GPU, so the selftest is not run there.
       - name: Locate lavapipe ICD (Linux)
         if: runner.os == 'Linux'
         run: |

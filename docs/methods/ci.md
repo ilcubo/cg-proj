@@ -18,7 +18,11 @@ Each job: `cmake --preset ci`, `cmake --build --preset ci`,
 `ctest --preset ci --output-on-failure`. The Linux jobs then run
 `ckmpm --selftest --require-validation` on Mesa lavapipe (software Vulkan) with
 the Khronos validation layers and synchronization validation, so a validation
-error fails the job. The lavapipe ICD file is found with a glob
+error fails the job. The Windows job runs `build/ci/ckmpm.exe --selftest` as a
+smoke test (PowerShell): exit 0 (passed) or 3 (no Vulkan loader or device,
+expected on a runner without a GPU) is accepted and the step prints which one
+it was; any other code (1 wrong data or validation errors, 2 CLI error, a crash)
+fails the job. This proves the static `/MT` executable starts and fails cleanly. The lavapipe ICD file is found with a glob
 (`lvp_icd*.json`) because its name differs between distributions; zero matches
 fails the job (it never falls back to another driver), several matches prefer
 the host architecture. A diagnostics step prints the installed Mesa and
@@ -42,8 +46,9 @@ clang-tidy hook only skips (exit 0) without a database. It then runs
 `build/debug/_deps/*-src` / `*-subbuild` (same design as below).
 
 ## What it cannot check
-- Windows has no GPU on hosted runners, so the Windows job builds and runs the
-  unit tests only; the GPU selftest never runs there.
+- Windows has no GPU on hosted runners, so the Windows job cannot run the GPU
+  selftest for real; it only checks that `ckmpm.exe --selftest` exits 0 or 3
+  (see above).
 - Lavapipe is a CPU implementation of Vulkan. It validates API usage, layouts,
   synchronization and shader correctness, not performance, subgroup/occupancy
   behaviour or driver quirks of Intel Iris Xe and RTX 3050 Laptop GPUs. All
