@@ -57,9 +57,12 @@ TEST_CASE("snapshot: round trip is exact") {
 TEST_CASE("snapshot: header layout") {
   const auto path = temp_file("ckmpm_test_header.ckps");
   save_snapshot(path, sample(), Kernel::Compact);
-  std::ifstream in(path, std::ios::binary);
   std::array<char, 64> head{};
-  in.read(head.data(), head.size());
+  {
+    // Closed before remove(): Windows cannot delete a file that is open.
+    std::ifstream in(path, std::ios::binary);
+    in.read(head.data(), head.size());
+  }
   CHECK(std::string(head.data(), 4) == "CKPS");
   CHECK(head[4] == 0);
   CHECK(head[7] == 1);
