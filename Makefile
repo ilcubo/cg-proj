@@ -6,7 +6,7 @@ EXE := $(BUILD_DIR)/ckmpm
 CLANG_FORMAT ?= clang-format
 
 .DEFAULT_GOAL := build
-.PHONY: configure build release run selftest test lsp format package clean
+.PHONY: configure build release run selftest test lsp format hooks lint package clean
 
 # Configure on first use; `make configure` forces a re-run.
 $(BUILD_DIR)/CMakeCache.txt:
@@ -39,8 +39,18 @@ lsp:
 		echo "lsp: $(BUILD_DIR)/compile_commands.json not found; run 'make configure PRESET=$(PRESET)' first"; \
 	fi
 
+# Uses whatever clang-format is installed; `make lint` uses the version pinned in
+# .pre-commit-config.yaml (the one the hooks and CI enforce).
 format:
 	find src tests -name '*.cpp' -o -name '*.hpp' | xargs $(CLANG_FORMAT) -i
+
+# Git hooks (format + lint on commit). One-time: pipx install pre-commit, then make hooks.
+hooks:
+	pre-commit install
+
+# Every hook on the whole tree, as CI does. clang-tidy needs compile_commands.json (make configure).
+lint:
+	pre-commit run --all-files
 
 # Release archive: the release preset always uses fetched (pinned) dependencies, so SDL3 is
 # linked statically.

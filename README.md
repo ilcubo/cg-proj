@@ -41,6 +41,21 @@ pinned by CMake; the `debug` preset uses installed packages when found, while
 `release` and `ci` always use the fetched pinned versions (`ci` also treats
 warnings as errors).
 
+## Git hooks (format + lint)
+One-time setup per clone, on Windows and Linux alike (needs Python):
+
+```sh
+pipx install pre-commit   # or: pip install --user pre-commit
+make hooks                # or: pre-commit install
+```
+
+Each commit then runs the hooks in `.pre-commit-config.yaml` on the staged
+files: clang-format and clang-tidy at pinned versions, actionlint, and
+whitespace/YAML checks. clang-tidy needs `compile_commands.json` (`make
+configure`, or any Ninja preset) and is skipped without it. `make lint` (or
+`pre-commit run --all-files`) checks the whole tree. CI runs the same hooks on
+every push and pull request, so a skipped local check still fails there.
+
 ## Run
 ```sh
 make run ARGS="..."   # build and run ckmpm, ARGS passed through
@@ -75,7 +90,8 @@ unit tests on Linux (GCC 14, Clang 18) and Windows (MSVC), for every push to
 `main` and `dev` and every pull request. On Linux it also runs
 `ckmpm --selftest --require-validation` on the lavapipe software Vulkan driver.
 Windows CI builds and runs the unit tests but cannot run the GPU selftest,
-because the runners have no GPU. See
+because the runners have no GPU. A separate `lint` job runs every pre-commit
+hook on the whole tree. See
 [docs/methods/ci.md](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/ci.md).
 
 ## Documentation

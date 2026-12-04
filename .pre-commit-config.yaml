@@ -1,0 +1,48 @@
+# Git hooks via the `pre-commit` framework (https://pre-commit.com). Every tool is pinned here,
+# so Windows and Linux machines and CI run identical versions.
+#   one-time setup: pipx install pre-commit   (or: pip install --user pre-commit)
+#                   make hooks                (or: pre-commit install)
+#   whole tree:     make lint                 (or: pre-commit run --all-files)
+# CI runs `pre-commit run --all-files` with this file (.github/workflows/ci.yml, job `lint`).
+# Bumping clang-format: keep the mirrors-clang-format rev and the clang-tidy wheel on the same
+# LLVM version, then run `make lint` and commit the reformat separately.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        exclude: ^docs/target/.*\.pdf$
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+
+  # Uses the repo .clang-format. GLSL (shaders/) is deliberately not formatted: clang-format
+  # treats it as C and splits interface blocks (`} pc;` moves to its own line).
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v22.1.8
+    hooks:
+      - id: clang-format
+        types_or: [c++, c]
+        files: \.(cpp|hpp|h)$
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  # clang-tidy needs compile_commands.json (`make configure`); without one it skips locally.
+  - repo: local
+    hooks:
+      - id: clang-tidy-staged
+        name: clang-tidy
+        language: python
+        additional_dependencies: [clang-tidy==22.1.8]
+        entry: python scripts/clang-tidy-staged.py
+        files: \.(cpp|hpp)$
+        exclude: (^|/)(build|_deps)/
+        require_serial: true

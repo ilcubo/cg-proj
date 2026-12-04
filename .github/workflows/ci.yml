@@ -139,3 +139,46 @@ jobs:
       - name: GPU selftest on lavapipe with validation layers (Linux)
         if: runner.os == 'Linux'
         run: build/ci/ckmpm --selftest --require-validation
+
+  # Same hooks as a local commit (.pre-commit-config.yaml): clang-format, clang-tidy, actionlint,
+  # whitespace/YAML checks, on the whole tree with the pinned tool versions.
+  lint:
+    name: Lint (pre-commit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install configure dependencies
+        run: |
+          sudo apt-get update
+          # Same list as the build job minus the Vulkan runtime: configuring the debug preset
+          # fetches and configures SDL3, which probes for these headers. g++-14 provides the
+          # libstdc++ (std::expected, std::print) that clang-tidy parses the sources against.
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 ninja-build pkg-config glslang-tools \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # Configure only: clang-tidy needs compile_commands.json and the generated
+      # <ckmpm/shaders.hpp>, both written at configure time. Nothing is compiled.
+      - name: Configure (compile_commands.json)
+        run: |
+          cmake --preset debug
+          # The hook skips clang-tidy without a database; in CI that must be an error.
+          test -f build/debug/compile_commands.json
+          test -f build/debug/generated/ckmpm/shaders.hpp
+
+      - name: pre-commit (all files)
+        run: pipx run pre-commit run --all-files --show-diff-on-failure

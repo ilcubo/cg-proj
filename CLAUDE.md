@@ -35,7 +35,9 @@ Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 | `make selftest` | `ckmpm --selftest` (headless GPU check) |
 | `make test` | ctest |
 | `make lsp` | refresh `compile_commands.json` |
-| `make format` | clang-format |
+| `make format` | clang-format (installed version) |
+| `make hooks` | install the git hooks (`pre-commit install`) |
+| `make lint` | every hook on the whole tree (`pre-commit run --all-files`) |
 | `make package` | release archive |
 | `make clean` | remove build dir |
 
@@ -50,6 +52,14 @@ Targets: `ckmpm_core` (static lib, all of `src/` except `app/main.cpp`),
 `ckmpm`, `ckmpm_tests` (doctest). Deps are pinned in `cmake/Dependencies.cmake`.
 Shaders: add to `ckmpm_add_shaders(...)` in `CMakeLists.txt`; use as
 `ckmpm::shaders::<name>_<ext>` from `<ckmpm/shaders.hpp>`.
+
+## Git hooks
+One-time setup: `pipx install pre-commit` (or `pip install --user pre-commit`),
+then `make hooks`. Commits run clang-format and clang-tidy (versions pinned in
+`.pre-commit-config.yaml`, checks in `.clang-tidy`), actionlint and whitespace
+checks; clang-tidy needs `compile_commands.json` (`make configure`). CI's
+`lint` job enforces the same hooks on the whole tree, so fix findings rather
+than bypassing with `--no-verify`.
 
 ## Conventions
 - C++23, namespace `ckmpm`.
