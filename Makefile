@@ -42,9 +42,10 @@ lsp:
 format:
 	find src tests -name '*.cpp' -o -name '*.hpp' | xargs $(CLANG_FORMAT) -i
 
-# Release archive: always built from fetched (pinned) dependencies, so SDL3 is linked statically.
+# Release archive: the release preset always uses fetched (pinned) dependencies, so SDL3 is
+# linked statically.
 package:
-	cmake --preset release -DCKMPM_USE_SYSTEM_DEPS=OFF
+	cmake --preset release
 	cmake --build --preset release
 	cd build/release && cpack
 

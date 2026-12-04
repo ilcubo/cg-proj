@@ -37,8 +37,9 @@ cmake --preset release && cmake --build --preset release
 
 You can also open the folder in Visual Studio with the `vs2022` preset.
 CMake presets: `debug`, `release`, `ci`, `vs2022`. Dependencies are fetched and
-pinned by CMake; locally, installed packages are used when found (`ci` never
-uses them and treats warnings as errors).
+pinned by CMake; the `debug` preset uses installed packages when found, while
+`release` and `ci` always use the fetched pinned versions (`ci` also treats
+warnings as errors).
 
 ## Run
 ```sh
@@ -58,10 +59,20 @@ CPack, writing `build/release/ckmpm-<version>-linux-x86_64.tar.gz` (on Windows,
 `cpack` in `build/release` writes the `.zip`). The archive holds
 `bin/ckmpm`, this README, `THIRD_PARTY_LICENSES.md` and `docs/ai-use-log.md`.
 
+## Continuous integration
+GitHub Actions (`.github/workflows/ci.yml`) builds the `ci` preset and runs the
+unit tests on Linux (GCC 14, Clang 18) and Windows (MSVC), for every push to
+`main` and `dev` and every pull request. On Linux it also runs
+`ckmpm --selftest --require-validation` on the lavapipe software Vulkan driver.
+Windows CI builds and runs the unit tests but cannot run the GPU selftest,
+because the runners have no GPU. See `docs/methods/ci.md` in the repository.
+
 ## Documentation
-Project rules and docs layout are in [CLAUDE.md](CLAUDE.md): `docs/target/` is
-what we aim for, `docs/methods/` is how we implemented it, `docs/results/` is
-what we measured. AI use is logged in [docs/ai-use-log.md](docs/ai-use-log.md).
+The project rules (`CLAUDE.md`) and the docs live in the repository,
+<https://github.com/ilcubo/cg-proj>, and are not part of the release archive:
+`docs/target/` is what we aim for, `docs/methods/` is how we implemented it,
+`docs/results/` is what we measured. AI use is logged in `docs/ai-use-log.md`,
+which the archive does include.
 
 ## License
 Not yet chosen.

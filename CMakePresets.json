@@ -16,9 +16,12 @@
     },
     {
       "name": "release",
-      "displayName": "Release (Ninja)",
+      "displayName": "Release (Ninja, fetched deps only)",
       "inherits": "ninja-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CKMPM_USE_SYSTEM_DEPS": "OFF"
+      }
     },
     {
       "name": "ci",
