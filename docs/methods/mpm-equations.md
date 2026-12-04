@@ -1,0 +1,180 @@
+# MPM equations as implemented (Q and CK)
+
+The contract that the GPU passes (lane B) and the CPU reference (lane C) are both
+written from. If code and this file disagree, one of them is a bug; fix it
+or change this file in the same PR.
+
+Sources:
+- Paper: Liu, Wang, Li, *CK-MPM: A Compact-Kernel Material Point Method*, ACM
+  TOG 44(4), 2025, doi:10.1145/3731155 (preprint arXiv:2412.10399).
+- Authors' code: github.com/Simulation-Intelligence/CK-MPM, Apache-2.0, read at
+  commit `548f76651e5317e1dea692677eefcacc9d2dea92`. Cited below as
+  `kernel:` = `include/mpm_kernel.cuh`, `algo:` = `include/mpm_algorithm.cuh`,
+  `py:` = `python-src/python_demo.py`.
+- Quadratic MLS-MPM: Hu et al., *A Moving Least Squares Material Point Method*,
+  ACM TOG 37(4), 2018.
+
+Notation: `x_p, v_p, F_p, C_p` particle position, velocity, deformation
+gradient, affine velocity matrix; `m_i, (mv)_i, v_i` node mass, momentum,
+velocity; `w_ip` weight of node i for particle p; `d_ip = x_i − x_p`.
+
+## 1. Units and parameters
+
+SI units throughout. Defaults (`SimParams`, `src/sim/sim_params.hpp`):
+
+| Symbol | Meaning | Default |
+|---|---|---|
+| `L` | domain edge (cube `[0, L]³`) | 1 m |
+| `n` | cells per axis | 32 |
+| `dx = L/n`, `inv_dx = 1/dx` | cell size | 1/32 m |
+| `ppc` | particles per cell at creation | 8 |
+| `E`, `ν` | Young's modulus, Poisson ratio | 1e5 Pa, 0.3 |
+| `ρ` | density | 1000 kg/m³ |
+| `g` | gravity | (0, −9.81, 0) m/s² |
+
+Derived:
+- `μ = E / (2(1+ν))`, `λ = Eν / ((1+ν)(1−2ν))` (Lamé; py:19-20).
+- `V_p0 = dx³/ppc`, `m_p = ρ·V_p0`, the same for every particle (py:11-12 use
+  the same rule with ppc = 8).
+
+## 2. Time step
+
+`dt = cfl · dx / c`, `c = sqrt((λ + 2μ)/ρ)` (p-wave speed; py:65 writes the
+same expression as `E(1−ν)/((1+ν)(1−2ν)ρ)`). The same dt is used for Q and
+CK in every comparison (spec §5).
+
+Default `cfl = 0.3`. **Open question for lane B:** the authors' demo is far
+more conservative: `dt = 0.1 · 0.5 · dx/c` (py:67), further capped by
+`0.5·dx/max|v_p|` (py:133) and `0.5·dx/max|v_i|` (py:262-266). The CK weight
+gradient peaks at `2·inv_dx` against `1·inv_dx` for the quadratic spline
+(§4), so CK may need a smaller factor. Before any timing run, lane B finds the
+largest `cfl` that is stable for both kernels on the jelly-drop and beam
+scenes (no NaN, `det F > 0` for 2 s simulated) and records it here and in
+`docs/results/`.
+
+## 3. Quadratic B-spline (Q): one grid, 27 nodes
+
+Node i sits at `x_i = i·dx` (grid offset 0).
+
+- Base node: `b = floor(x_p·inv_dx − 0.5)` per axis; local `u = x_p·inv_dx − b`
+  (`u ∈ [0.5, 1.5)`).
+- 1D weights for nodes `b, b+1, b+2`:
+  `N0 = 0.5(1.5 − u)²`, `N1 = 0.75 − (u − 1)²`, `N2 = 0.5(u − 0.5)²`
+  (py:179).
+- 3D weight: product over axes; 27 nodes.
+- MLS inertia: `D_p = Σ_i w_ip d_ip d_ipᵀ = (dx²/4)·I` (constant), so
+  `D_p⁻¹ = 4·inv_dx²·I` (Hu et al. 2018).
+
+## 4. Compact kernel (CK): two staggered grids, 2×8 nodes
+
+1D kernel (kernel:39-44, py:73-79):
+
+`K1(r) = 1 − |r| + sin(2π|r|)/(2π)` for `|r| < 1`, else 0.
+`K1′(r) = sign(r)·(cos(2π|r|) − 1)` (kernel:61-64).
+
+Checks (lane B's unit tests): `K1(0) = 1`, `K1(1) = 0`,
+`K1(u) + K1(1−u) = 1` for `u ∈ [0,1]` (the sines cancel), `K1′(0) = K1′(1) = 0`,
+`K1″` continuous (C²). `max|K1′| = 2` at `|r| = 0.5`.
+
+Grids: `g = −` and `g = +` with sign `s_g = −1, +1`. Node i of grid g sits at
+`x_i = (i + s_g/4)·dx` (algo:1721: `xi = (d + gridIndex·0.25)·dx`).
+
+Per particle and grid:
+- Base node: `b_g = floor(x_p·inv_dx − s_g/4)` per axis (algo:64-66; the
+  authors truncate with a cast, which equals floor for positive coordinates).
+- Local `u = x_p·inv_dx − (b_g + s_g/4)`, `u ∈ [0, 1)`.
+- 1D weights for nodes `b_g` and `b_g+1`: `K1(u)` and `1 − K1(u)` (algo:1724-1732,
+  kernel:87-97; `1 − K1(u) = K1(1−u)`).
+- 3D weight: product over axes; 8 nodes per grid. On each grid the weights
+  sum to 1, so each grid receives the particle's **full** mass and momentum.
+- MLS inertia, summed over **both** grids (16 nodes):
+  `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (algo:1735, 1631). It is **not** constant
+  (K1 does not reproduce linear functions on one grid), so it is computed and
+  inverted per particle as a full 3×3 matrix.
+- Averaging: each grid alone is a full representation; G2P averages the two
+  (factor 0.5 on v, algo:1629/1645). Equivalently every one of the 16 nodes
+  has weight `w_ip/2`, and the "half" inertia is `D̂_p = 0.5·D_p` (algo:1740).
+
+## 5. Material: compressible neo-Hookean
+
+Energy `Ψ(F) = μ/2 (tr(FᵀF) − 3) − μ ln J + λ/2 (ln J)²`, `J = det F`.
+
+- First Piola–Kirchhoff: `P = μ(F − F⁻ᵀ) + λ ln J · F⁻ᵀ`.
+- Kirchhoff stress used in the transfer: `τ = P Fᵀ = μ(FFᵀ − I) + λ ln J · I`
+  (no inverse, no SVD).
+
+Deviation: the authors' elastic examples use fixed-corotated (py:93-100,
+material `kFixedCorotated`), which needs an SVD per particle. The spec
+(§2) fixes neo-Hookean for this project; both kernels use the same material,
+so the Q-vs-CK comparison is unaffected. Report this in the method write-up.
+
+## 6. One substep
+
+### 6.1 Clear
+All `m_i = 0`, `(mv)_i = 0` on every grid.
+
+### 6.2 Material (per particle)
+`τ_p = μ(F_p F_pᵀ − I) + λ ln J_p · I`.
+If `J_p ≤ 0` the particle is invalid: count it (validity check, spec §8) and
+do not take `ln` of it.
+
+### 6.3 P2G (MLS / APIC, per particle → nodes)
+Affine momentum matrix:
+- Q: `A_p = m_p C_p − dt·V_p0·(4·inv_dx²)·τ_p`.
+- CK: `A_p = m_p C_p − dt·V_p0·D̂_p⁻¹·τ_p` with `D̂_p = 0.5·D_p` from §4,
+  evaluated at the particle's current position (algo:1740-1743).
+
+For each node i the particle touches (27 for Q; 8 on each CK grid):
+- `m_i += w_ip m_p`
+- `(mv)_i += w_ip (m_p v_p + A_p d_ip)` (algo:1784)
+
+Lane B's strategies (G-link, G-coop, S-atom) change how these sums are
+gathered, never the sums themselves.
+
+### 6.4 Grid update (per node, on every grid)
+1. If `m_i > 1e-8·m_p` (py:217-218): `v_i = (mv)_i/m_i`, else `v_i = 0`.
+2. `v_i += dt·g` (py:220).
+3. Slip walls: for each axis a, if `x_i[a] < wall_lo` and `v_i[a] < 0`, set
+   `v_i[a] = 0`; if `x_i[a] > wall_hi` and `v_i[a] > 0`, set `v_i[a] = 0`.
+   `wall_lo = 3·dx`, `wall_hi = L − 3·dx`; `x_i` includes the CK grid offset,
+   so both CK grids see the same planes.
+   Deviation: the authors zero the whole velocity in a band of 8 cells
+   (sticky, py:222-228). The spec (§5) asks for slip walls.
+4. Pinned nodes (cantilever): `v_i = 0` for nodes with `x_i[0] < x_pin`.
+Store `v_i` in place of `(mv)_i` (the authors do the same, py:229).
+
+### 6.5 G2P (nodes → particle)
+- Q: `v_p = Σ_i w_ip v_i`, `B_p = Σ_i w_ip v_i d_ipᵀ`,
+  `C_p = 4·inv_dx²·B_p`.
+- CK (algo:1565-1650): over both grids, 16 nodes:
+  `v_p = 0.5·Σ_g Σ_i w_ip v_i`, `B_p = Σ_g Σ_i w_ip v_i d_ipᵀ`,
+  `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (at the pre-advection position),
+  `C_p = B_p D_p⁻¹` (the two 0.5 factors cancel).
+- Both: `F_p ← (I + dt·C_p) F_p` (algo:127-150), `x_p ← x_p + dt·v_p`.
+- Clamp `x_p` into `[wall_lo, wall_hi]` per axis as a safety net, and count
+  clamps (a non-zero count means the walls failed; report it).
+
+## 7. Validity checks (spec §8)
+- No NaN/Inf in `x, v, F, C`.
+- `det F_p > 0` for every particle.
+- Relative mass error: `|Σ_i m_i − N m_p| / (N m_p) ≤ 1e-4` per grid after P2G
+  (each CK grid must hold the full mass).
+
+## 8. Differences from the authors' code
+| Item | Authors | Here | Why |
+|---|---|---|---|
+| Material | fixed-corotated (SVD) | neo-Hookean | spec §2; same for both kernels |
+| Walls | sticky band of 8 cells | slip planes at 3 cells | spec §5 |
+| Python demo transfer | PIC with kernel gradients | MLS/APIC as in their CUDA code | spec §2 asks for APIC |
+| G2P2G fusion, sparse grid, CUDA atomics | yes | no (dense grid, separate passes; S-atom only on RTX) | spec non-goals |
+| dt | adaptive, 0.05·dx/c and velocity CFL | fixed, `cfl·dx/c` | matched dt for Q vs CK; see §2 |
+
+## 9. Open questions
+1. Stable `cfl` for both kernels (§2), owned by lane B.
+2. Is CK's `D_p` safe to invert in float? A quick NumPy check (2,000 random
+   positions, units of dx) gave `cond(D_p) ≤ 1.9` and off-diagonal terms up to
+   23 % of the smallest diagonal entry: well conditioned, but genuinely not
+   diagonal, so the full 3×3 inverse is required. Lane C repeats this in the
+   CPU reference tests (sweep positions, assert `cond < 10`).
+3. The paper's exact claim for CK vs quadratic diffusion uses its own scenes;
+   ours (beam, jelly) are smaller. Note this when comparing.
