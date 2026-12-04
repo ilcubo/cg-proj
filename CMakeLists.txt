@@ -43,6 +43,7 @@ add_library(ckmpm_core STATIC
     src/gpu/timer.cpp
     src/gpu/vma.cpp
     src/sim/cpu_stub.cpp
+    src/sim/gpu_simulator.cpp
     src/sim/metrics.cpp
     src/sim/scene.cpp
     src/sim/sim_params.cpp
@@ -63,7 +64,12 @@ target_link_libraries(ckmpm_core PUBLIC
     glm::glm
     imgui)
 ckmpm_add_shaders(TARGET ckmpm_core SOURCES
-    shaders/selftest.comp)
+    shaders/selftest.comp
+    shaders/clear_grid.comp
+    shaders/material.comp
+    shaders/p2g.comp
+    shaders/grid_update.comp
+    shaders/g2p.comp)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------

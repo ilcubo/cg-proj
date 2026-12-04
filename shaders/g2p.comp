@@ -1,0 +1,29 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// placeholder: replaced by lane B (G2P, docs/methods/mpm-equations.md
+// section 6.5). Ballistic stand-in, the same rule as cpu_stub_step
+// (src/sim/cpu_stub.cpp): v += g dt; x += v dt; per axis, a particle past a
+// wall is put on it and that velocity component is zeroed.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const float dt = sim.gravity_dt.w;
+  vec3 v = pv[p].xyz + sim.gravity_dt.xyz * dt;
+  vec3 x = px[p].xyz + v * dt;
+  for (int axis = 0; axis < 3; ++axis) {
+    if (x[axis] < sim.wall_lo[axis]) {
+      x[axis] = sim.wall_lo[axis];
+      v[axis] = 0.0;
+    } else if (x[axis] > sim.wall_hi[axis]) {
+      x[axis] = sim.wall_hi[axis];
+      v[axis] = 0.0;
+    }
+  }
+  px[p] = vec4(x, 0.0);
+  pv[p] = vec4(v, 0.0);
+}

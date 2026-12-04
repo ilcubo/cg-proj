@@ -33,7 +33,8 @@ namespace ckmpm::gpu {
 
 #endif
 
-// Descriptor set 0, shared by every simulation pass.
+// Descriptor set 0, shared by every simulation pass. GLSL names: sim
+// (uniforms), px, pv, pF, pC (particles), grid, push (push constants).
 // kBindX/V: vec4 per particle (w unused). kBindF/C: three vec4 columns per
 // particle at 3 * p + col (w unused). kBindGrid: xyz momentum (later
 // velocity), w mass; num_grids * nodes_per_grid entries.
@@ -96,6 +97,12 @@ static_assert(sizeof(SimPush) == 8);
 
 layout(std140, set = 0, binding = kBindUniforms) uniform SimUniforms{
     CKMPM_SIM_UNIFORM_FIELDS} sim;
+
+layout(std430, set = 0, binding = kBindX) buffer ParticleX { vec4 px[]; };
+layout(std430, set = 0, binding = kBindV) buffer ParticleV { vec4 pv[]; };
+layout(std430, set = 0, binding = kBindF) buffer ParticleF { vec4 pF[]; };
+layout(std430, set = 0, binding = kBindC) buffer ParticleC { vec4 pC[]; };
+layout(std430, set = 0, binding = kBindGrid) buffer Grid { vec4 grid[]; };
 
 layout(push_constant) uniform SimPush {
   uint grid;

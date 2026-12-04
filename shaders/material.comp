@@ -1,0 +1,14 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// placeholder: replaced by lane B (neo-Hookean Kirchhoff stress,
+// docs/methods/mpm-equations.md section 6.2). Reads F, writes nothing.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec4 f0 = pF[3 * p];
+}

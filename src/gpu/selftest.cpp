@@ -6,6 +6,11 @@
 #include "gpu/compute.hpp"
 #include "gpu/context.hpp"
 #include "gpu/timer.hpp"
+#include "sim/cpu_stub.hpp"
+#include "sim/gpu_simulator.hpp"
+#include "sim/metrics.hpp"
+#include "sim/scene.hpp"
+#include "sim/sim_params.hpp"
 
 #include <ckmpm/shaders.hpp>
 
@@ -74,6 +79,37 @@ std::pair<uint32_t, double> run_fill(GpuContext& ctx) {
   return {wrong, ms};
 }
 
+// Runs the default "block" scene for kSimCheckSteps substeps on the GPU and
+// with the CPU stub, and compares them (spec section 8 tolerances). Long
+// enough for the block to land on the floor wall. Returns true on success.
+constexpr uint32_t kSimCheckSteps = 600;
+
+bool run_sim_check(GpuContext& ctx) {
+  const SimParams params{};
+  const Derived derived = derive(params);
+  ParticleState reference = make_scene(params, "block");
+  const auto sim = GpuSimulator::create(ctx, params, reference);
+  OneShot one_shot(ctx);
+  one_shot.run(
+      [&](VkCommandBuffer cmd) { sim->record(cmd, nullptr, kSimCheckSteps); });
+  sim->advance_counters(kSimCheckSteps);
+  const ParticleState gpu_state = sim->download();
+  for (uint32_t i = 0; i < kSimCheckSteps; ++i) {
+    cpu_stub_step(reference, params, derived);
+  }
+  const Errors errors = compare(gpu_state, reference, params.domain);
+  const Validity validity = check_validity(gpu_state);
+  std::println("sim_check: pos={:.3e} vel={:.3e} F={:.3e} steps={}",
+               errors.pos_rmse_norm, errors.vel_rel_l2, errors.F_rel_fro,
+               gpu_state.step);
+  const bool ok = within(errors, kTolerance) && validity.finite &&
+                  validity.min_det_F > 0.0 && gpu_state.step == kSimCheckSteps;
+  if (!ok) {
+    std::println(stderr, "selftest: sim_check out of tolerance or invalid");
+  }
+  return ok;
+}
+
 }  // namespace
 
 int run_selftest(const Options& options) {
@@ -98,10 +134,12 @@ int run_selftest(const Options& options) {
   std::println("driver: {}", gpu.driver_info());
 
   uint32_t wrong = 0;
+  bool sim_ok = false;
   try {
     const auto [bad, ms] = run_fill(gpu);
     wrong = bad;
     std::println("selftest_fill ms: {:.4f}", ms);
+    sim_ok = run_sim_check(gpu);
   } catch (const std::exception& e) {
     std::println(stderr, "selftest: {}", e.what());
     return 1;
@@ -116,6 +154,10 @@ int run_selftest(const Options& options) {
   if (wrong != 0) {
     std::println(stderr, "selftest: FAIL ({} of {} values wrong)", wrong,
                  kCount);
+    return 1;
+  }
+  if (!sim_ok) {
+    std::println(stderr, "selftest: FAIL (sim_check)");
     return 1;
   }
   if (errors != 0) {
