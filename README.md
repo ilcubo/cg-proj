@@ -10,7 +10,10 @@ Laptop GPUs, on Windows and Linux.
 ## Requirements
 - CMake >= 3.25
 - Ninja, or Visual Studio 2022 (Windows)
-- A C++23 compiler (GCC/Clang on Linux, MSVC from VS 2022 on Windows)
+- A C++23 compiler: GCC >= 14 or Clang >= 18 (Linux), MSVC >= 19.40 from
+  VS 2022 17.10 or newer (Windows)
+- Optional: `glslc` or `glslangValidator` on PATH (otherwise glslang is built
+  from source during the build)
 - GPU driver with Vulkan 1.3
 - Optional, for dev validation layers: Vulkan SDK (Windows) or the
   `vulkan-validation-layers` package (Arch Linux)
@@ -19,19 +22,21 @@ Laptop GPUs, on Windows and Linux.
 Linux (with make):
 
 ```sh
-make build            # debug build in build/debug
+make build            # debug build in build/debug (configures first if needed)
 make release          # optimized build in build/release
 ```
 
-Windows, from a VS 2022 Developer shell (no make needed):
+Windows, from a VS 2022 Developer shell (the Ninja presets need `cl` on PATH;
+no make needed):
 
 ```bat
-cmake --preset release
-cmake --build --preset release
+cmake --preset release && cmake --build --preset release
 ```
 
 You can also open the folder in Visual Studio with the `vs2022` preset.
-CMake presets: `debug`, `release`, `ci`, `vs2022`.
+CMake presets: `debug`, `release`, `ci`, `vs2022`. Dependencies are fetched and
+pinned by CMake; locally, installed packages are used when found (`ci` never
+uses them and treats warnings as errors).
 
 ## Run
 ```sh
@@ -40,7 +45,9 @@ make selftest         # ckmpm --selftest: headless GPU check
 make test             # run tests
 ```
 
-Executable is `ckmpm` (under `build/<preset>`). Run `make` targets with
+Executable is `ckmpm`: `build/<preset>/ckmpm` for the Ninja presets
+(`debug`, `release`, `ci`), `build\vs2022\<Debug|Release>\ckmpm.exe` for
+`vs2022`. Run `make` targets with
 `PRESET=release` to use another preset. Tagged releases ship
 `ckmpm-<version>-windows-x64.zip` and `ckmpm-<version>-linux-x86_64.tar.gz`.
 

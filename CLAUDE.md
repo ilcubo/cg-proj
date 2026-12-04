@@ -29,7 +29,7 @@ Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 | Command | Does |
 |---|---|
 | `make configure` | `cmake --preset $(PRESET)` |
-| `make build` | build with `PRESET` |
+| `make build` | build with `PRESET` (default target; configures first if needed) |
 | `make release` | `PRESET=release` build |
 | `make run ARGS="..."` | build, then run `ckmpm` with `ARGS` |
 | `make selftest` | `ckmpm --selftest` (headless GPU check) |
@@ -39,9 +39,17 @@ Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 | `make package` | release archive |
 | `make clean` | remove build dir |
 
-Presets: `debug`, `release`, `ci`, `vs2022`. Windows without make, from a VS 2022
-Developer shell: `cmake --preset release` then `cmake --build --preset release`
-(or open the folder with the `vs2022` preset). Executable: `ckmpm`.
+Presets: `debug`, `release`, `ci` (fetched deps only, warnings as errors),
+`vs2022`. Windows without make, from a VS 2022 Developer shell:
+`cmake --preset release && cmake --build --preset release` (or open the folder
+with the `vs2022` preset). Executable: `build/<preset>/ckmpm` for Ninja presets,
+`build/vs2022/<Config>/ckmpm.exe` for `vs2022`. Compilers: GCC >= 14,
+Clang >= 18, MSVC >= 19.40 (VS 2022 17.10).
+
+Targets: `ckmpm_core` (static lib, all of `src/` except `app/main.cpp`),
+`ckmpm`, `ckmpm_tests` (doctest). Deps are pinned in `cmake/Dependencies.cmake`.
+Shaders: add to `ckmpm_add_shaders(...)` in `CMakeLists.txt`; use as
+`ckmpm::shaders::<name>_<ext>` from `<ckmpm/shaders.hpp>`.
 
 ## Conventions
 - C++23, namespace `ckmpm`.
