@@ -1,0 +1,27 @@
+# Normalize line endings: LF in the repository and in every checkout, on Windows too.
+# Without this, core.autocrlf=true on Windows checks text out as CRLF and the
+# mixed-line-ending (--fix=lf) pre-commit hook then rejects every commit.
+* text=auto eol=lf
+
+# Binary files: no line-ending conversion, no textual diff.
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.mp4  binary
+*.webm binary
+*.mov  binary
+*.zip  binary
+*.gz   binary
+*.7z   binary
+*.spv  binary
+*.bin  binary
+*.npy  binary
+*.npz  binary
+*.exr  binary
+*.hdr  binary
+*.ttf  binary
+*.otf  binary
