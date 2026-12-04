@@ -29,7 +29,10 @@ add_library(ckmpm_core STATIC
     src/gpu/context.cpp
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
-    src/gpu/vma.cpp)
+    src/gpu/vma.cpp
+    src/viewer/imgui_layer.cpp
+    src/viewer/swapchain.cpp
+    src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
 target_compile_definitions(ckmpm_core PUBLIC CKMPM_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ckmpm_core PUBLIC

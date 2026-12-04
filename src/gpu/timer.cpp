@@ -16,6 +16,9 @@ double ticks_to_ms(uint64_t begin, uint64_t end, double period_ns, uint32_t vali
 GpuTimer::GpuTimer(GpuContext &context, uint32_t max_scopes)
     : device_(context.device()), max_scopes_(max_scopes), period_ns_(context.timestamp_period_ns()),
       valid_bits_(context.timestamp_valid_bits()) {
+    if (max_scopes_ == 0) {
+        throw std::invalid_argument("GpuTimer: max_scopes must be > 0");
+    }
     VkQueryPoolCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
     info.queryType = VK_QUERY_TYPE_TIMESTAMP;

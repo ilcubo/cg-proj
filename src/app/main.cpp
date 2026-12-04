@@ -1,5 +1,6 @@
 #include "app/cli.hpp"
 #include "gpu/selftest.hpp"
+#include "viewer/viewer.hpp"
 
 #include <cstdio>
 #include <print>
@@ -16,7 +17,9 @@ int main(int argc, char **argv) {
     if (options->selftest) {
         return ckmpm::run_selftest(*options);
     }
-    // The viewer is wired up in a later task.
-    std::println("ckmpm {}", CKMPM_VERSION);
-    return 0;
+    if (options->headless) {
+        std::println(stderr, "ckmpm: --headless needs --selftest (the viewer needs a window)");
+        return 2;
+    }
+    return ckmpm::run_viewer(*options);
 }

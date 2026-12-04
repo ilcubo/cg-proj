@@ -20,11 +20,13 @@ namespace ckmpm {
 std::string vk_result_name(VkResult result);
 
 struct GpuContextDesc {
-    bool enable_validation;  // ask for VK_LAYER_KHRONOS_validation (+ sync validation)
-    bool require_validation; // missing layers is an error instead of a warning
-    bool headless;           // no surface, no presentation extensions
+    bool enable_validation = false;  // ask for VK_LAYER_KHRONOS_validation (+ sync validation)
+    bool require_validation = false; // missing layers is an error instead of a warning
+    bool headless = false;           // no surface, no presentation extensions
     std::optional<std::string> adapter_substring; // case-insensitive device-name match
-    SDL_Window *window = nullptr; // created with SDL_WINDOW_VULKAN; ignored if headless
+    // Created with SDL_WINDOW_VULKAN; ignored if headless. The context owns the surface made
+    // from it, so destroy the GpuContext BEFORE SDL_DestroyWindow.
+    SDL_Window *window = nullptr;
 };
 
 // Owns the Vulkan instance, the logical device (Vulkan 1.3 with synchronization2,

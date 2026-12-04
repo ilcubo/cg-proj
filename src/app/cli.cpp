@@ -1,5 +1,7 @@
 #include "app/cli.hpp"
 
+#include <charconv>
+
 namespace ckmpm {
 
 std::expected<Options, std::string> parse_cli(std::span<const std::string_view> args) {
@@ -18,6 +20,21 @@ std::expected<Options, std::string> parse_cli(std::span<const std::string_view> 
                 return std::unexpected(std::string("--adapter needs a GPU name"));
             }
             options.adapter = std::string(args[++i]);
+        } else if (arg == "--frames") {
+            if (i + 1 >= args.size()) {
+                return std::unexpected(std::string("--frames needs a positive frame count"));
+            }
+            const std::string_view value = args[++i];
+            uint32_t frames = 0;
+            const auto [end, ec] =
+                std::from_chars(value.data(), value.data() + value.size(), frames);
+            if (ec != std::errc{} || end != value.data() + value.size() || frames == 0) {
+                return std::unexpected("--frames needs a positive frame count, got '" +
+                                       std::string(value) + "'");
+            }
+            options.frames = frames;
+        } else if (arg == "--exercise-window") {
+            options.exercise_window = true;
         } else {
             return std::unexpected("unknown option '" + std::string(arg) + "'");
         }

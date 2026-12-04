@@ -22,6 +22,8 @@ TEST_CASE("parse_cli: no arguments gives defaults") {
     CHECK_FALSE(r->headless);
     CHECK_FALSE(r->require_validation);
     CHECK_FALSE(r->adapter.has_value());
+    CHECK_FALSE(r->frames.has_value());
+    CHECK_FALSE(r->exercise_window);
 }
 
 TEST_CASE("parse_cli: --selftest implies headless") {
@@ -68,4 +70,25 @@ TEST_CASE("parse_cli: --adapter with an empty value is an error") {
     const auto r = parse({"--adapter", ""});
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().find("--adapter") != std::string::npos);
+}
+
+TEST_CASE("parse_cli: --frames takes a positive count") {
+    const auto r = parse({"--frames", "120", "--exercise-window"});
+    REQUIRE(r.has_value());
+    REQUIRE(r->frames.has_value());
+    CHECK(*r->frames == 120u);
+    CHECK(r->exercise_window);
+}
+
+TEST_CASE("parse_cli: --frames rejects missing, zero, negative and non-numeric values") {
+    for (const auto &args :
+         {std::vector<std::string_view>{"--frames"}, std::vector<std::string_view>{"--frames", "0"},
+          std::vector<std::string_view>{"--frames", "-3"},
+          std::vector<std::string_view>{"--frames", "12x"},
+          std::vector<std::string_view>{"--frames", ""},
+          std::vector<std::string_view>{"--frames", "99999999999"}}) {
+        const auto r = ckmpm::parse_cli(args);
+        REQUIRE_FALSE(r.has_value());
+        CHECK(r.error().find("--frames") != std::string::npos);
+    }
 }

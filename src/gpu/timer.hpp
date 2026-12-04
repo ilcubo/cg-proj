@@ -29,8 +29,12 @@ struct TimedScope {
 //   timer.end(cmd, s);
 //   (submit, wait)
 //   for (auto& t : timer.resolve()) ...
+//
+// resolve() waits for the results, so call it only after the submission's fence has
+// signalled (then it does not stall). Per-frame use: one GpuTimer per frame in flight.
 class GpuTimer {
   public:
+    // Throws std::invalid_argument if max_scopes == 0.
     GpuTimer(GpuContext &context, uint32_t max_scopes);
     ~GpuTimer();
     GpuTimer(const GpuTimer &) = delete;

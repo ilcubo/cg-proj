@@ -1,0 +1,662 @@
+#include "viewer/viewer.hpp"
+
+#include "gpu/context.hpp"
+#include "gpu/timer.hpp"
+#include "viewer/imgui_layer.hpp"
+#include "viewer/swapchain.hpp"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <exception>
+#include <format>
+#include <memory>
+#include <optional>
+#include <print>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ckmpm {
+
+namespace {
+
+constexpr uint32_t kFramesInFlight = 2;
+constexpr uint32_t kMaxTimerScopes = 16;
+constexpr int kInitialWidth = 1280;
+constexpr int kInitialHeight = 720;
+constexpr double kSmoothing = 0.05; // exponential moving average weight of the newest sample
+
+void check(VkResult r, const char *what) {
+    if (r != VK_SUCCESS) {
+        throw std::runtime_error(std::format("{} failed ({})", what, vk_result_name(r)));
+    }
+}
+
+// --- SDL lifetime ------------------------------------------------------------
+
+struct SdlVideo {
+    bool ok = SDL_Init(SDL_INIT_VIDEO);
+    ~SdlVideo() { SDL_Quit(); }
+    SdlVideo() = default;
+    SdlVideo(const SdlVideo &) = delete;
+    SdlVideo &operator=(const SdlVideo &) = delete;
+};
+
+struct WindowDeleter {
+    void operator()(SDL_Window *w) const { SDL_DestroyWindow(w); }
+};
+using WindowPtr = std::unique_ptr<SDL_Window, WindowDeleter>;
+
+// --- per-frame-in-flight resources ---------------------------------------------
+
+struct Frame {
+    VkCommandPool pool = VK_NULL_HANDLE;
+    VkCommandBuffer cmd = VK_NULL_HANDLE;
+    VkFence fence = VK_NULL_HANDLE;               // signalled when this frame's submit is done
+    VkSemaphore image_available = VK_NULL_HANDLE; // acquire -> submit
+    std::unique_ptr<GpuTimer> timer;              // resolved after `fence` signals: no stall
+    bool timer_pending = false;                   // submitted scopes not yet resolved
+};
+
+class FrameRing {
+  public:
+    explicit FrameRing(GpuContext &ctx) : device_(ctx.device()) {
+        for (Frame &f : frames_) {
+            VkCommandPoolCreateInfo pool_info{};
+            pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+            pool_info.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
+            pool_info.queueFamilyIndex = ctx.queue_family();
+            check(vkCreateCommandPool(device_, &pool_info, nullptr, &f.pool),
+                  "vkCreateCommandPool");
+            VkCommandBufferAllocateInfo cmd_info{};
+            cmd_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+            cmd_info.commandPool = f.pool;
+            cmd_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+            cmd_info.commandBufferCount = 1;
+            check(vkAllocateCommandBuffers(device_, &cmd_info, &f.cmd), "vkAllocateCommandBuffers");
+            VkFenceCreateInfo fence_info{};
+            fence_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+            fence_info.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+            check(vkCreateFence(device_, &fence_info, nullptr, &f.fence), "vkCreateFence");
+            VkSemaphoreCreateInfo semaphore_info{};
+            semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+            check(vkCreateSemaphore(device_, &semaphore_info, nullptr, &f.image_available),
+                  "vkCreateSemaphore");
+            f.timer = std::make_unique<GpuTimer>(ctx, kMaxTimerScopes);
+        }
+    }
+    ~FrameRing() {
+        for (Frame &f : frames_) {
+            f.timer.reset();
+            vkDestroySemaphore(device_, f.image_available, nullptr);
+            vkDestroyFence(device_, f.fence, nullptr);
+            vkDestroyCommandPool(device_, f.pool, nullptr);
+        }
+    }
+    FrameRing(const FrameRing &) = delete;
+    FrameRing &operator=(const FrameRing &) = delete;
+
+    Frame &operator[](uint32_t i) { return frames_[i]; }
+
+  private:
+    VkDevice device_;
+    std::array<Frame, kFramesInFlight> frames_{};
+};
+
+// Declared after every GPU resource, so it runs first on scope exit (also on exceptions).
+struct DeviceIdleGuard {
+    VkDevice device;
+    ~DeviceIdleGuard() { vkDeviceWaitIdle(device); }
+};
+
+// --- statistics ----------------------------------------------------------------
+
+struct GpuStat {
+    std::string name;
+    double last_ms = 0.0;
+    double avg_ms = 0.0;
+    double sum_ms = 0.0;
+    uint64_t samples = 0;
+};
+
+class Stats {
+  public:
+    void add_cpu_frame(double ms) {
+        cpu_avg_ms_ = cpu_samples_ == 0 ? ms : cpu_avg_ms_ + kSmoothing * (ms - cpu_avg_ms_);
+        cpu_sum_ms_ += ms;
+        ++cpu_samples_;
+    }
+    void add_gpu(const std::vector<TimedScope> &scopes) {
+        for (const auto &s : scopes) {
+            GpuStat *stat = nullptr;
+            for (auto &g : gpu_) {
+                if (g.name == s.name) {
+                    stat = &g;
+                }
+            }
+            if (stat == nullptr) {
+                stat = &gpu_.emplace_back(GpuStat{s.name, s.ms, s.ms, 0.0, 0});
+            }
+            stat->last_ms = s.ms;
+            stat->avg_ms += kSmoothing * (s.ms - stat->avg_ms);
+            stat->sum_ms += s.ms;
+            ++stat->samples;
+        }
+    }
+    double cpu_avg_ms() const { return cpu_avg_ms_; }
+    double cpu_mean_ms() const {
+        return cpu_samples_ == 0 ? 0.0 : cpu_sum_ms_ / static_cast<double>(cpu_samples_);
+    }
+    const std::vector<GpuStat> &gpu() const { return gpu_; }
+
+  private:
+    double cpu_avg_ms_ = 0.0;
+    double cpu_sum_ms_ = 0.0;
+    uint64_t cpu_samples_ = 0;
+    std::vector<GpuStat> gpu_;
+};
+
+// --- unattended window exercise (--exercise-window) ----------------------------
+
+enum class WindowAction {
+    Resize800x600,
+    Resize1600x900,
+    Maximize,
+    Restore,
+    Minimize,
+    Hide,
+    Show,
+    Resize1280x720,
+    PresentMailbox, // like picking the mode in the panel
+    PresentImmediate,
+    PresentFifo
+};
+
+struct ExerciseStep {
+    uint64_t at_iteration; // loop iterations, counted also while minimized
+    WindowAction action;
+};
+
+constexpr std::array kExercise = {
+    ExerciseStep{30, WindowAction::Resize800x600},
+    ExerciseStep{60, WindowAction::Resize1600x900},
+    ExerciseStep{90, WindowAction::Maximize},
+    ExerciseStep{120, WindowAction::Restore},
+    ExerciseStep{150, WindowAction::Minimize},
+    ExerciseStep{180, WindowAction::Restore},
+    // Tiling Wayland compositors ignore minimize; hiding takes the same skip-render path.
+    ExerciseStep{210, WindowAction::Hide},
+    ExerciseStep{240, WindowAction::Show},
+    ExerciseStep{270, WindowAction::Resize1280x720},
+    ExerciseStep{290, WindowAction::PresentMailbox},
+    ExerciseStep{310, WindowAction::PresentImmediate},
+    ExerciseStep{330, WindowAction::PresentFifo},
+};
+constexpr uint64_t kExerciseEnd = 350; // a few frames after the last step
+
+const char *action_name(WindowAction a) {
+    switch (a) {
+    case WindowAction::Resize800x600:
+        return "SDL_SetWindowSize(800, 600)";
+    case WindowAction::Resize1600x900:
+        return "SDL_SetWindowSize(1600, 900)";
+    case WindowAction::Maximize:
+        return "SDL_MaximizeWindow";
+    case WindowAction::Restore:
+        return "SDL_RestoreWindow";
+    case WindowAction::Minimize:
+        return "SDL_MinimizeWindow";
+    case WindowAction::Hide:
+        return "SDL_HideWindow";
+    case WindowAction::Show:
+        return "SDL_ShowWindow";
+    case WindowAction::Resize1280x720:
+        return "SDL_SetWindowSize(1280, 720)";
+    case WindowAction::PresentMailbox:
+        return "present mode MAILBOX";
+    case WindowAction::PresentImmediate:
+        return "present mode IMMEDIATE";
+    case WindowAction::PresentFifo:
+        return "present mode FIFO";
+    }
+    return "?";
+}
+
+void apply(SDL_Window *window, WindowAction a) {
+    switch (a) {
+    case WindowAction::Resize800x600:
+        SDL_SetWindowSize(window, 800, 600);
+        break;
+    case WindowAction::Resize1600x900:
+        SDL_SetWindowSize(window, 1600, 900);
+        break;
+    case WindowAction::Maximize:
+        SDL_MaximizeWindow(window);
+        break;
+    case WindowAction::Restore:
+        SDL_RestoreWindow(window);
+        break;
+    case WindowAction::Minimize:
+        SDL_MinimizeWindow(window);
+        break;
+    case WindowAction::Hide:
+        SDL_HideWindow(window);
+        break;
+    case WindowAction::Show:
+        SDL_ShowWindow(window);
+        break;
+    case WindowAction::Resize1280x720:
+        SDL_SetWindowSize(window, 1280, 720);
+        break;
+    case WindowAction::PresentMailbox:
+    case WindowAction::PresentImmediate:
+    case WindowAction::PresentFifo:
+        break; // handled by the frame loop
+    }
+}
+
+// --- recording -------------------------------------------------------------------
+
+void image_barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout old_layout,
+                   VkImageLayout new_layout, VkPipelineStageFlags2 src_stage,
+                   VkAccessFlags2 src_access, VkPipelineStageFlags2 dst_stage,
+                   VkAccessFlags2 dst_access) {
+    VkImageMemoryBarrier2 barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+    barrier.srcStageMask = src_stage;
+    barrier.srcAccessMask = src_access;
+    barrier.dstStageMask = dst_stage;
+    barrier.dstAccessMask = dst_access;
+    barrier.oldLayout = old_layout;
+    barrier.newLayout = new_layout;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.image = image;
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    VkDependencyInfo dep{};
+    dep.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    dep.imageMemoryBarrierCount = 1;
+    dep.pImageMemoryBarriers = &barrier;
+    vkCmdPipelineBarrier2(cmd, &dep);
+}
+
+void begin_rendering(VkCommandBuffer cmd, VkImageView view, VkExtent2D extent,
+                     VkAttachmentLoadOp load_op) {
+    VkRenderingAttachmentInfo color{};
+    color.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    color.imageView = view;
+    color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    color.loadOp = load_op;
+    color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color.clearValue.color = {{0.08f, 0.09f, 0.11f, 1.0f}};
+    VkRenderingInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    info.renderArea = {{0, 0}, extent};
+    info.layerCount = 1;
+    info.colorAttachmentCount = 1;
+    info.pColorAttachments = &color;
+    vkCmdBeginRendering(cmd, &info);
+}
+
+// Records one frame: clear pass, then ImGui, each in its own timer scope. Later passes
+// (simulation, particles) go between them, each in a scope.
+void record_frame(VkDevice device, Frame &frame, const Swapchain &swapchain, uint32_t image_index,
+                  ImGuiLayer &imgui) {
+    VkCommandBuffer cmd = frame.cmd;
+    GpuTimer &timer = *frame.timer;
+    const VkImage image = swapchain.image(image_index);
+    const VkImageView view = swapchain.view(image_index);
+    const VkExtent2D extent = swapchain.extent();
+
+    check(vkResetCommandPool(device, frame.pool, 0), "vkResetCommandPool");
+    VkCommandBufferBeginInfo begin_info{};
+    begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    check(vkBeginCommandBuffer(cmd, &begin_info), "vkBeginCommandBuffer");
+    timer.reset(cmd);
+
+    // The acquire semaphore is waited at COLOR_ATTACHMENT_OUTPUT, so the layout transition
+    // chains after it on that stage.
+    image_barrier(cmd, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                  VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_NONE,
+                  VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                  VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+    const uint32_t clear_scope = timer.begin(cmd, "clear");
+    begin_rendering(cmd, view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
+    vkCmdEndRendering(cmd);
+    timer.end(cmd, clear_scope);
+
+    image_barrier(
+        cmd, image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+    const uint32_t imgui_scope = timer.begin(cmd, "imgui");
+    begin_rendering(cmd, view, extent, VK_ATTACHMENT_LOAD_OP_LOAD);
+    imgui.record(cmd);
+    vkCmdEndRendering(cmd);
+    timer.end(cmd, imgui_scope);
+
+    // Present waits on the submit's signal semaphore, which covers ALL_COMMANDS.
+    image_barrier(cmd, image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                  VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                  VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_NONE,
+                  VK_ACCESS_2_NONE);
+    check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
+}
+
+void build_panel(const GpuContext &ctx, const Swapchain &swapchain, const Stats &stats,
+                 VkPresentModeKHR &requested_mode) {
+    ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+    ImGui::Begin("ckmpm");
+    ImGui::Text("Device: %s", ctx.device_name().c_str());
+    ImGui::Text("Driver: %s", ctx.driver_info().c_str());
+    ImGui::Text("Validation: %s (%u errors)", ctx.validation_enabled() ? "on" : "off",
+                ctx.validation_error_count());
+    ImGui::Separator();
+    const double cpu_ms = stats.cpu_avg_ms();
+    ImGui::Text("Frame (CPU): %.3f ms  (%.0f fps)", cpu_ms, cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0);
+    if (ImGui::BeginTable("gpu", 3, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("GPU scope");
+        ImGui::TableSetupColumn("avg ms");
+        ImGui::TableSetupColumn("last ms");
+        ImGui::TableHeadersRow();
+        for (const auto &g : stats.gpu()) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(g.name.c_str());
+            ImGui::TableNextColumn();
+            ImGui::Text("%.4f", g.avg_ms);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.4f", g.last_ms);
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Separator();
+    const VkExtent2D e = swapchain.extent();
+    ImGui::Text("Swapchain: %ux%u, %u images", e.width, e.height, swapchain.image_count());
+    if (ImGui::BeginCombo("Present mode", present_mode_name(requested_mode))) {
+        for (VkPresentModeKHR mode : swapchain.supported_present_modes()) {
+            if (ImGui::Selectable(present_mode_name(mode), mode == requested_mode)) {
+                requested_mode = mode;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::TextDisabled("FIFO = vsync; MAILBOX / IMMEDIATE = unthrottled timing");
+    ImGui::End();
+}
+
+struct WindowPixels {
+    uint32_t width = 0;
+    uint32_t height = 0;
+    bool operator==(const WindowPixels &) const = default;
+};
+
+WindowPixels window_pixels(SDL_Window *window) {
+    int w = 0;
+    int h = 0;
+    if (!SDL_GetWindowSizeInPixels(window, &w, &h) || w <= 0 || h <= 0) {
+        return {};
+    }
+    return {static_cast<uint32_t>(w), static_cast<uint32_t>(h)};
+}
+
+int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
+    const bool verbose = options.frames.has_value() || options.exercise_window;
+    const VkDevice device = ctx.device();
+
+    WindowPixels size = window_pixels(window);
+    if (size.width == 0) {
+        size = {kInitialWidth, kInitialHeight};
+    }
+    VkPresentModeKHR requested_mode = VK_PRESENT_MODE_FIFO_KHR;
+    Swapchain swapchain(ctx, size.width, size.height, requested_mode);
+    WindowPixels swapchain_size = size; // size the swapchain was last requested for
+    ImGuiLayer imgui(ctx, window, swapchain.format(), kFramesInFlight);
+    FrameRing frames(ctx);
+    DeviceIdleGuard idle_guard{device}; // destroyed first: GPU idle before the rest
+
+    auto log_swapchain = [&](const char *what) {
+        if (verbose) {
+            const VkExtent2D e = swapchain.extent();
+            std::println("swapchain ({}): {}x{} {} ({} images; window {}x{} px)", what, e.width,
+                         e.height, present_mode_name(swapchain.present_mode()),
+                         swapchain.image_count(), swapchain_size.width, swapchain_size.height);
+        }
+    };
+    if (verbose) {
+        std::println("video driver: {}", SDL_GetCurrentVideoDriver());
+    }
+    log_swapchain("created");
+
+    Stats stats;
+    bool running = true;
+    bool swapchain_dirty = false;
+    bool skipping = false;
+    uint64_t iteration = 0;
+    uint64_t rendered = 0;
+    uint32_t frame_index = 0;
+    std::size_t next_step = 0;
+    std::optional<std::chrono::steady_clock::time_point> last_frame_start;
+
+    while (running) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            imgui.process_event(event);
+            // Resizes are detected by comparing the window's pixel size every frame (Wayland
+            // never reports VK_ERROR_OUT_OF_DATE_KHR for them).
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                running = false;
+            }
+        }
+        if (!running) {
+            break;
+        }
+
+        if (options.exercise_window && next_step < kExercise.size() &&
+            iteration >= kExercise[next_step].at_iteration) {
+            const WindowAction action = kExercise[next_step++].action;
+            // On Wayland, presenting after hide + show blocks forever in the WSI (Mesa 26,
+            // niri), so the exercise leaves those two steps out there.
+            const bool skip = (action == WindowAction::Hide || action == WindowAction::Show) &&
+                              std::string_view(SDL_GetCurrentVideoDriver()) == "wayland";
+            std::println("exercise: iteration {}, frame {}: {}{}", iteration, rendered,
+                         action_name(action), skip ? " (skipped on wayland)" : "");
+            if (!skip) {
+                apply(window, action);
+            }
+            if (action == WindowAction::PresentMailbox) {
+                requested_mode = VK_PRESENT_MODE_MAILBOX_KHR; // falls back to FIFO if unsupported
+            } else if (action == WindowAction::PresentImmediate) {
+                requested_mode = VK_PRESENT_MODE_IMMEDIATE_KHR;
+            } else if (action == WindowAction::PresentFifo) {
+                requested_mode = VK_PRESENT_MODE_FIFO_KHR;
+            }
+        }
+        ++iteration;
+        const bool exercise_done = !options.exercise_window || iteration >= kExerciseEnd;
+        if (options.frames && rendered >= *options.frames && exercise_done) {
+            break;
+        }
+
+        // Minimized, hidden or zero-sized: nothing to present to.
+        const WindowPixels pixels = window_pixels(window);
+        if ((SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0 ||
+            pixels.width == 0) {
+            if (verbose && !skipping) {
+                std::println("skipping frames (minimized, hidden or zero size), iteration {}",
+                             iteration);
+            }
+            skipping = true;
+            SDL_Delay(16);
+            last_frame_start.reset();
+            continue;
+        }
+        if (verbose && skipping) {
+            std::println("rendering resumed, iteration {}", iteration);
+        }
+        skipping = false;
+
+        const char *reason = swapchain_dirty                              ? "out of date"
+                             : pixels != swapchain_size                   ? "resize"
+                             : requested_mode != swapchain.present_mode() ? "present mode"
+                                                                          : nullptr;
+        if (reason != nullptr) {
+            vkDeviceWaitIdle(device);
+            swapchain.recreate(pixels.width, pixels.height, requested_mode);
+            swapchain_size = pixels;
+            requested_mode = swapchain.present_mode(); // unsupported requests fell back to FIFO
+            swapchain_dirty = false;
+            log_swapchain(reason);
+        }
+
+        Frame &frame = frames[frame_index];
+        check(vkWaitForFences(device, 1, &frame.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences");
+        // This frame slot's previous submission is complete: its timestamps are ready.
+        if (frame.timer_pending) {
+            stats.add_gpu(frame.timer->resolve());
+            frame.timer_pending = false;
+        }
+
+        uint32_t image_index = 0;
+        const VkResult acquired =
+            vkAcquireNextImageKHR(device, swapchain.handle(), UINT64_MAX, frame.image_available,
+                                  VK_NULL_HANDLE, &image_index);
+        if (acquired == VK_ERROR_OUT_OF_DATE_KHR) {
+            swapchain_dirty = true; // semaphore not signalled; the fence is still signalled
+            continue;
+        }
+        if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) {
+            check(acquired, "vkAcquireNextImageKHR");
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (last_frame_start) {
+            stats.add_cpu_frame(
+                std::chrono::duration<double, std::milli>(now - *last_frame_start).count());
+        }
+        last_frame_start = now;
+
+        imgui.new_frame();
+        build_panel(ctx, swapchain, stats, requested_mode);
+        imgui.end_frame();
+
+        check(vkResetFences(device, 1, &frame.fence), "vkResetFences");
+        record_frame(device, frame, swapchain, image_index, imgui);
+
+        VkSemaphoreSubmitInfo wait{};
+        wait.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        wait.semaphore = frame.image_available;
+        wait.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+        VkSemaphoreSubmitInfo signal{};
+        signal.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        signal.semaphore = swapchain.render_finished(image_index);
+        signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+        VkCommandBufferSubmitInfo cmd_info{};
+        cmd_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+        cmd_info.commandBuffer = frame.cmd;
+        VkSubmitInfo2 submit{};
+        submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
+        submit.waitSemaphoreInfoCount = 1;
+        submit.pWaitSemaphoreInfos = &wait;
+        submit.commandBufferInfoCount = 1;
+        submit.pCommandBufferInfos = &cmd_info;
+        submit.signalSemaphoreInfoCount = 1;
+        submit.pSignalSemaphoreInfos = &signal;
+        check(vkQueueSubmit2(ctx.queue(), 1, &submit, frame.fence), "vkQueueSubmit2");
+        frame.timer_pending = true;
+
+        const VkSwapchainKHR handle = swapchain.handle();
+        VkPresentInfoKHR present{};
+        present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+        present.waitSemaphoreCount = 1;
+        present.pWaitSemaphores = &signal.semaphore;
+        present.swapchainCount = 1;
+        present.pSwapchains = &handle;
+        present.pImageIndices = &image_index;
+        const VkResult presented = vkQueuePresentKHR(ctx.queue(), &present);
+        if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR ||
+            acquired == VK_SUBOPTIMAL_KHR) {
+            swapchain_dirty = true;
+        } else {
+            check(presented, "vkQueuePresentKHR");
+        }
+
+        frame_index = (frame_index + 1) % kFramesInFlight;
+        ++rendered;
+    }
+
+    vkDeviceWaitIdle(device);
+    for (uint32_t i = 0; i < kFramesInFlight; ++i) {
+        if (frames[i].timer_pending) { // the last frames' timings
+            stats.add_gpu(frames[i].timer->resolve());
+            frames[i].timer_pending = false;
+        }
+    }
+
+    const uint32_t errors = ctx.validation_error_count();
+    if (verbose) {
+        std::println("frames rendered: {} ({} loop iterations)", rendered, iteration);
+        std::println("frame ms (CPU, mean): {:.3f}", stats.cpu_mean_ms());
+        for (const auto &g : stats.gpu()) {
+            std::println("gpu {} ms (mean of {}): {:.4f}", g.name, g.samples,
+                         g.samples == 0 ? 0.0 : g.sum_ms / static_cast<double>(g.samples));
+        }
+    }
+    std::println("validation: {}, errors: {}", ctx.validation_enabled() ? "on" : "off", errors);
+    // An unattended --frames run is a test: validation errors fail it.
+    return options.frames && errors != 0 ? 1 : 0;
+}
+
+} // namespace
+
+int run_viewer(const Options &options) {
+#ifdef NDEBUG
+    constexpr bool debug_build = false;
+#else
+    constexpr bool debug_build = true;
+#endif
+    SdlVideo sdl;
+    if (!sdl.ok) {
+        std::println(stderr, "ckmpm: SDL_Init(SDL_INIT_VIDEO) failed: {}", SDL_GetError());
+        return 3;
+    }
+    WindowPtr window(SDL_CreateWindow("ckmpm", kInitialWidth, kInitialHeight,
+                                      SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE));
+    if (!window) {
+        std::println(stderr, "ckmpm: SDL_CreateWindow failed: {}", SDL_GetError());
+        return 3;
+    }
+
+    GpuContextDesc desc{};
+    desc.enable_validation = debug_build || options.require_validation;
+    desc.require_validation = options.require_validation;
+    desc.adapter_substring = options.adapter;
+    desc.window = window.get();
+    // Declared after `window`: the context (which owns the surface) is destroyed first.
+    auto ctx = GpuContext::create(desc);
+    if (!ctx) {
+        std::println(stderr, "ckmpm: {}", ctx.error());
+        return 3;
+    }
+    std::println("device: {}", (*ctx)->device_name());
+    std::println("driver: {}", (*ctx)->driver_info());
+
+    try {
+        return run_loop(options, **ctx, window.get());
+    } catch (const std::exception &e) {
+        std::println(stderr, "ckmpm: viewer: {}", e.what());
+        return 1;
+    }
+}
+
+} // namespace ckmpm
