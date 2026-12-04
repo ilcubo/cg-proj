@@ -65,7 +65,8 @@ unit tests on Linux (GCC 14, Clang 18) and Windows (MSVC), for every push to
 `main` and `dev` and every pull request. On Linux it also runs
 `ckmpm --selftest --require-validation` on the lavapipe software Vulkan driver.
 Windows CI builds and runs the unit tests but cannot run the GPU selftest,
-because the runners have no GPU. See `docs/methods/ci.md` in the repository.
+because the runners have no GPU. See
+[docs/methods/ci.md](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/ci.md).
 
 ## Documentation
 The project rules (`CLAUDE.md`) and the docs live in the repository,

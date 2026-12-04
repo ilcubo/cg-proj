@@ -19,7 +19,12 @@ Each job: `cmake --preset ci`, `cmake --build --preset ci`,
 `ckmpm --selftest --require-validation` on Mesa lavapipe (software Vulkan) with
 the Khronos validation layers and synchronization validation, so a validation
 error fails the job. The lavapipe ICD file is found with a glob
-(`lvp_icd*.json`) because its name differs between distributions.
+(`lvp_icd*.json`) because its name differs between distributions; zero matches
+fails the job (it never falls back to another driver), several matches prefer
+the host architecture. A diagnostics step prints the installed Mesa and
+validation-layer packages, the ICD/layer directories and `vulkaninfo --summary`
+before the selftest, since Ubuntu 24.04 ships older versions than a dev machine.
+Jobs have timeouts (40 min Linux, 60 min Windows).
 
 ## What it cannot check
 - Windows has no GPU on hosted runners, so the Windows job builds and runs the

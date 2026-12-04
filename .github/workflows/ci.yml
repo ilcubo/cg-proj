@@ -9,7 +9,7 @@ on:
 
 # A newer run on the same ref supersedes the older one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -19,6 +19,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
@@ -28,17 +29,20 @@ jobs:
             cc: gcc-14
             cxx: g++-14
             compiler-packages: g++-14
+            timeout: 40
           - name: Linux / Clang 18
             os: ubuntu-24.04
             cc: clang-18
             cxx: clang++-18
             # Clang 18 uses the newest installed libstdc++; the code needs libstdc++ >= 14.
             compiler-packages: clang-18 libstdc++-14-dev
+            timeout: 40
           - name: Windows / MSVC
             os: windows-2022
             cc: cl
             cxx: cl
             compiler-packages: ""
+            timeout: 60
     env:
       CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
@@ -61,7 +65,7 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
             libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
             libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev \
-            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers vulkan-tools
 
       - name: Install Ninja (Windows)
         if: runner.os == 'Windows'
@@ -99,11 +103,39 @@ jobs:
 
       # Linux only: lavapipe (software Vulkan) gives the headless GPU selftest a device.
       # Windows runners have no GPU, so the selftest is not run there.
-      - name: GPU selftest on lavapipe with validation layers (Linux)
+      - name: Locate lavapipe ICD (Linux)
         if: runner.os == 'Linux'
         run: |
           # lvp_icd.x86_64.json on Ubuntu, lvp_icd.json on Arch: glob instead of hard-coding.
-          icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)
-          echo "Using ICD: $icd"
-          export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd"
-          build/ci/ckmpm --selftest --require-validation
+          # An empty match must fail here, never fall through to some other Vulkan driver.
+          shopt -s nullglob
+          files=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          if [ ${#files[@]} -lt 1 ]; then
+            echo "no lavapipe ICD found in /usr/share/vulkan/icd.d"
+            exit 1
+          fi
+          chosen=("${files[@]}")
+          if [ ${#files[@]} -gt 1 ]; then
+            # Several matches (for example i686 and x86_64): prefer the host architecture.
+            arch_files=()
+            for f in "${files[@]}"; do
+              case "$f" in *"$(uname -m)"*) arch_files+=("$f") ;; esac
+            done
+            if [ ${#arch_files[@]} -ge 1 ]; then chosen=("${arch_files[@]}"); fi
+          fi
+          icd=$(IFS=:; echo "${chosen[*]}")
+          echo "Using lavapipe ICD: $icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+
+      # Cheap diagnostics: Ubuntu 24.04 ships older Mesa and validation layers than a dev machine.
+      - name: Vulkan environment diagnostics (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          dpkg -l mesa-vulkan-drivers vulkan-validationlayers libvulkan1 | tail -n 3
+          ls -l /usr/share/vulkan/icd.d /usr/share/vulkan/explicit_layer.d
+          vulkaninfo --summary || echo "vulkaninfo failed (non-fatal)"
+
+      - name: GPU selftest on lavapipe with validation layers (Linux)
+        if: runner.os == 'Linux'
+        run: build/ci/ckmpm --selftest --require-validation

@@ -8,7 +8,7 @@
 #
 # Shaders are embedded and SDL3 is linked statically, so the executable is the
 # whole program. Release packages must be built with CKMPM_USE_SYSTEM_DEPS=OFF
-# (`make package` and the `ci` preset do), otherwise a system SDL3 may be linked
+# (the `release` and `ci` presets set it, so `make package` does), otherwise a system SDL3 may be linked
 # dynamically.
 
 include_guard(GLOBAL)
