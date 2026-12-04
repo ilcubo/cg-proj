@@ -152,6 +152,40 @@
 - [ ] **Step 2: Verify**: push tag `v0.1.0-rc1` on a branch build → release draft has `ckmpm-0.1.0-linux-x86_64.tar.gz` and `ckmpm-0.1.0-windows-x64.zip`; delete the rc release/tag after checking. (Version check: tag `v0.1.0-rc1` maps to `0.1.0`; document the rule.)
 - [ ] **Step 3: Commit** — `ci: tagged release for Windows x64 zip and Linux tar.gz`
 
+### Task 8: Pre-commit hooks (format + lint)
+
+Added 2026-12-04 at the user's request. Decision: the Python `pre-commit` framework (not a raw git hook) — it pins tool versions per repo on Windows and Linux alike (clang-format drift between teammates is the main risk), and CI runs the identical config.
+
+**Files:**
+- Create: `.pre-commit-config.yaml`, `.clang-tidy`, `scripts/clang-tidy-staged.py`
+- Modify: `Makefile` (targets `hooks`, `lint`), `.github/workflows/ci.yml` (lint job), `README.md` + `CLAUDE.md` (one-time setup line), and reformat existing sources once
+
+- [ ] **Step 1: `.pre-commit-config.yaml`** — hooks, each pinned to an exact `rev` verified to exist:
+  - `pre-commit/pre-commit-hooks`: `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-added-large-files` (`--maxkb=1024`, excluding `docs/target/*.pdf`), `mixed-line-ending` (`--fix=lf`), `check-merge-conflict`.
+  - `pre-commit/mirrors-clang-format` (pinned clang-format version) on `\.(cpp|hpp|h|comp|vert|frag|glsl)$`, using the repo `.clang-format`.
+  - `rhysd/actionlint` on `.github/workflows/`.
+  - local hook `clang-tidy-staged` (`language: python`, `additional_dependencies: [clang-tidy==<pinned>]`, files `\.(cpp|hpp)$`, exclude `build/|_deps/`) running `scripts/clang-tidy-staged.py`.
+- [ ] **Step 2: `scripts/clang-tidy-staged.py`** — finds `compile_commands.json` (repo root symlink, else `build/debug/`); if absent prints `clang-tidy skipped: run 'make configure' first (CI still lints)` and exits 0; otherwise runs clang-tidy with `-p <dir> --quiet --warnings-as-errors=*` on the given files (headers checked via the including TU), exit code propagated. Pure stdlib, works on Windows.
+- [ ] **Step 3: `.clang-tidy`** — `bugprone-*, performance-*, modernize-*, readability-*, cppcoreguidelines-*, misc-*` minus the noisy ones (`modernize-use-trailing-return-type, readability-identifier-length, readability-magic-numbers, cppcoreguidelines-avoid-magic-numbers, cppcoreguidelines-pro-type-reinterpret-cast, cppcoreguidelines-pro-bounds-pointer-arithmetic, cppcoreguidelines-pro-type-union-access, misc-include-cleaner`, plus any others needed for Vulkan C-API code, each listed with a one-line reason as a YAML comment); `HeaderFilterRegex` limited to `src/`; `WarningsAsErrors: '*'`.
+- [ ] **Step 4: Makefile** — `hooks` (`pre-commit install`), `lint` (`pre-commit run --all-files`). Fix all existing findings so `make lint` passes on the whole tree.
+- [ ] **Step 5: CI** — add a `lint` job (ubuntu-24.04): configure `debug` preset (for compile_commands), `pipx run pre-commit run --all-files --show-diff-on-failure`.
+- [ ] **Step 6: Verify** — `make hooks`; stage a deliberately misformatted `.cpp` change → `git commit` is rejected and the file is reformatted; stage a change with a clang-tidy finding (e.g. `NULL` instead of `nullptr`) → rejected; clean change → commit succeeds; `make lint` exits 0. Revert test edits.
+- [ ] **Step 7: Commit** — `build: pre-commit hooks for clang-format and clang-tidy`
+
+### Task 9: Development flow, PR templates, CONTRIBUTING
+
+Added 2026-12-04 at the user's request; PR template approved by the user (plus a "UI changes" section).
+
+**Files:**
+- Create: `CONTRIBUTING.md`, `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/release.md`
+- Modify: `CLAUDE.md` (3-line pointer to the flow), `README.md` (link to CONTRIBUTING)
+
+- [ ] **Step 1: `CONTRIBUTING.md`** — flow: branch from `dev` as `feat/<topic>`, `fix/<topic>`, `exp/<topic>` (experiments/benchmarks), `docs/<topic>`; PR into `dev`, squash merge, CI + pre-commit green, no required approvals for now (user decision 2026-12-04; revisit when the team grows); `dev` → `main` only via a "Release vX.Y.Z" PR using the release template, merge commit (no squash); tag `vX.Y.Z` on `main` after merge triggers the release workflow (version must equal `PROJECT_VERSION`, pre-release suffix allowed). One-time setup (`pipx install pre-commit && make hooks`), commit message style (conventional: feat/fix/docs/build/ci/exp), the docs rule (target/methods/results, AI-use log), and a "Branch protection to configure on GitHub" checklist: `main` and `dev` protected, require PR, require status checks (CI jobs + lint), no force-push, `main` requires PR from `dev` only (by convention).
+- [ ] **Step 2: `.github/pull_request_template.md`** — exactly the template approved in conversation: What & why; Type checkboxes (Feature, Fix, Experiment/benchmark, Docs, Build/CI); How it was tested (GPU | OS | Driver | Result table; `make test`; `ckmpm --selftest` with validation 0 errors; viewer run with no validation errors if rendering/sim touched); Numbers (before → after per pass per GPU, command, `docs/results/` link; no speedup claims without this); Correctness (CPU reference within tolerances at stated checkpoints; no NaN/inverted particles, mass error ≤ 1e-4); **UI changes** (new section: screenshots or a short GIF/video before → after, which panel/controls changed, tested at which window size; write "None" if no UI change); Docs (methods/results/ai-use-log checkboxes); Notes for reviewer.
+- [ ] **Step 3: `.github/PULL_REQUEST_TEMPLATE/release.md`** — version bump in `CMakeLists.txt` matches the planned tag; changelog bullet list since last release; CI green on Windows + Linux; manual smoke test table (Iris Xe Linux, RTX 3050 Linux, RTX 3050 Windows: `--selftest`, viewer opens, no validation errors); docs/results up to date; after merge: tag `vX.Y.Z` on main.
+- [ ] **Step 4: Verify** — markdown renders (no broken relative links: check every link target exists); `pre-commit run --all-files` passes on the new files.
+- [ ] **Step 5: Commit** — `docs: contributing flow and PR templates`
+
 ---
 
 ## Out of scope for this plan
