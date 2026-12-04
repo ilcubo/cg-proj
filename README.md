@@ -20,8 +20,14 @@ Research question
 - Done: project skeleton. Cross-platform build (CMake presets, pinned
   dependencies), CI on Linux and Windows, release packaging, the viewer shell
   (window, ImGui panel, per-pass GPU timers) and a headless GPU selftest.
-- In progress: the MPM solver (quadratic MLS-MPM and CK-MPM kernels, CPU
-  reference).
+- Done: the simulation base: equation spec
+  ([`docs/methods/mpm-equations.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/mpm-equations.md)),
+  every MPM pass running on the GPU with per-pass timers, a headless `--run`
+  mode with snapshots and JSON timings, and particles in the viewer. The
+  passes are still placeholders (gravity only); see
+  [`docs/methods/sim-base.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/sim-base.md).
+- In progress: the real MPM passes (quadratic MLS-MPM and CK-MPM kernels),
+  the CPU reference, particle rendering.
 - No performance or accuracy results yet. Measured results will be in
   [`docs/results/`](https://github.com/ilcubo/cg-proj/tree/main/docs/results).
 
