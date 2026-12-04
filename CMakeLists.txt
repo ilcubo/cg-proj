@@ -42,7 +42,11 @@ add_library(ckmpm_core STATIC
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
     src/gpu/vma.cpp
+    src/sim/cpu_stub.cpp
+    src/sim/metrics.cpp
+    src/sim/scene.cpp
     src/sim/sim_params.cpp
+    src/sim/snapshot.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/swapchain.cpp
     src/viewer/viewer.cpp)
@@ -90,6 +94,9 @@ endif()
 add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
+    tests/test_metrics.cpp
+    tests/test_scene.cpp
+    tests/test_snapshot.cpp
     tests/test_gpu_math.cpp
     tests/test_shaders.cpp
     tests/test_sim_params.cpp
