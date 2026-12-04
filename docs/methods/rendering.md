@@ -1,7 +1,8 @@
 # Rendering: swapchain format and colour encoding
 
-Status as of the project skeleton (viewer shell: clear pass + ImGui). Code:
-`src/viewer/swapchain.cpp`, `src/viewer/viewer.cpp`, `src/viewer/imgui_layer.cpp`.
+Status as of the simulation base (clear + particle points + ImGui). Code:
+`src/viewer/swapchain.cpp`, `src/viewer/viewer.cpp`, `src/viewer/imgui_layer.cpp`,
+`src/viewer/point_renderer.cpp`, `shaders/points.vert`, `shaders/points.frag`.
 
 ## What the viewer does now
 - The swapchain asks for `VK_FORMAT_B8G8R8A8_UNORM`, then
@@ -35,5 +36,18 @@ encode. So a pass that computes linear colour must do one of:
 
 Do not switch the swapchain to an SRGB format to "fix" particle colours: that
 breaks ImGui (see above) and changes the clear colour.
+
+## Particles (simulation base)
+- Each particle is a 3-pixel flat-coloured square: 6 vertices per particle,
+  position pulled from the simulator's position buffer in the vertex shader
+  (no vertex buffers, no `largePoints` feature, no depth buffer).
+- Colour is a linear blue→orange ramp by height, encoded with
+  `linear_to_srgb()` in `points.frag` (option 2 above: opaque, no blending).
+- Drawn inside the clearing render pass, before ImGui. The frame records
+  8 simulation substeps first, then a compute→vertex barrier; a
+  vertex→compute execution barrier at the start of the frame protects the
+  positions the previous frame in flight may still be drawing.
+- Lane D replaces this with sphere impostors; they need option 1 (or keep
+  opaque output) and a depth buffer.
 
 Any change to this (format, offscreen target, composite pass) is recorded here.

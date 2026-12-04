@@ -57,7 +57,8 @@ class GpuSimulator {
   // makes sure no recorded work is still running.
   [[nodiscard]] ParticleState download();
 
-  [[nodiscard]] VkBuffer positions() const { return x_.handle(); }
+  // vec4 per particle (xyz in m); for drawing.
+  [[nodiscard]] const Buffer& positions() const { return x_; }
   [[nodiscard]] uint32_t num_particles() const { return num_particles_; }
   [[nodiscard]] const Derived& derived() const { return derived_; }
   [[nodiscard]] const SimParams& params() const { return params_; }

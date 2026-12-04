@@ -24,13 +24,15 @@ struct BindingDesc {
   const Buffer* buffer;   // whole buffer; must outlive the DescriptorSet
 };
 
-// One descriptor set layout and its set (compute stage, one buffer per
-// binding). Several pipelines can share it.
+// One descriptor set layout and its set (one buffer per binding). Several
+// pipelines can share it.
 class DescriptorSet {
  public:
   // Throws std::invalid_argument for a null buffer or a type other than
   // STORAGE_BUFFER / UNIFORM_BUFFER.
-  DescriptorSet(GpuContext& context, std::span<const BindingDesc> bindings);
+  // `stages`: shader stages that see the bindings (compute by default).
+  DescriptorSet(GpuContext& context, std::span<const BindingDesc> bindings,
+                VkShaderStageFlags stages = VK_SHADER_STAGE_COMPUTE_BIT);
   ~DescriptorSet();
   DescriptorSet(const DescriptorSet&) = delete;
   DescriptorSet& operator=(const DescriptorSet&) = delete;

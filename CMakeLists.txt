@@ -50,6 +50,7 @@ add_library(ckmpm_core STATIC
     src/sim/sim_params.cpp
     src/sim/snapshot.cpp
     src/viewer/imgui_layer.cpp
+    src/viewer/point_renderer.cpp
     src/viewer/swapchain.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
@@ -70,7 +71,9 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/material.comp
     shaders/p2g.comp
     shaders/grid_update.comp
-    shaders/g2p.comp)
+    shaders/g2p.comp
+    shaders/points.vert
+    shaders/points.frag)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------

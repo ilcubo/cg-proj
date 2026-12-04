@@ -11,7 +11,8 @@
 namespace ckmpm {
 
 DescriptorSet::DescriptorSet(GpuContext& context,
-                             std::span<const BindingDesc> bindings)
+                             std::span<const BindingDesc> bindings,
+                             VkShaderStageFlags stages)
     : device_(context.device()) {
   std::vector<VkDescriptorSetLayoutBinding> layout_bindings;
   std::map<VkDescriptorType, uint32_t> counts;
@@ -27,7 +28,7 @@ DescriptorSet::DescriptorSet(GpuContext& context,
     lb.binding = b.binding;
     lb.descriptorType = b.type;
     lb.descriptorCount = 1;
-    lb.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    lb.stageFlags = stages;
     layout_bindings.push_back(lb);
     ++counts[b.type];
   }
