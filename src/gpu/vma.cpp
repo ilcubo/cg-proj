@@ -1,5 +1,6 @@
 // The single translation unit that compiles the Vulkan Memory Allocator.
-// Functions come from volk (vmaImportVulkanFunctionsFromVolk), never from the loader.
+// Functions come from volk (vmaImportVulkanFunctionsFromVolk), never from the
+// loader.
 #include <volk.h>
 
 // VMA is configured through these macros; they cannot be constexpr constants.

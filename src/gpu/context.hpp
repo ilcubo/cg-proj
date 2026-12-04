@@ -1,6 +1,7 @@
 #pragma once
 
-// volk must come first: it defines VK_NO_PROTOTYPES and the global function pointers.
+// volk must come first: it defines VK_NO_PROTOTYPES and the global function
+// pointers.
 #include <volk.h>
 
 #include <vk_mem_alloc.h>
@@ -16,66 +17,82 @@ struct SDL_Window;
 
 namespace ckmpm {
 
-// Short name of a VkResult, e.g. "VK_ERROR_INCOMPATIBLE_DRIVER" (numeric for unknown codes).
+// Short name of a VkResult, e.g. "VK_ERROR_INCOMPATIBLE_DRIVER" (numeric for
+// unknown codes).
 std::string vk_result_name(VkResult result);
 
 struct GpuContextDesc {
-    bool enable_validation = false;  // ask for VK_LAYER_KHRONOS_validation (+ sync validation)
-    bool require_validation = false; // missing layers is an error instead of a warning
-    bool headless = false;           // no surface, no presentation extensions
-    std::optional<std::string> adapter_substring; // case-insensitive device-name match
-    // Created with SDL_WINDOW_VULKAN; ignored if headless. The context owns the surface made
-    // from it, so destroy the GpuContext BEFORE SDL_DestroyWindow.
-    SDL_Window *window = nullptr;
+  bool enable_validation =
+      false;  // ask for VK_LAYER_KHRONOS_validation (+ sync validation)
+  bool require_validation =
+      false;              // missing layers is an error instead of a warning
+  bool headless = false;  // no surface, no presentation extensions
+  std::optional<std::string>
+      adapter_substring;  // case-insensitive device-name match
+  // Created with SDL_WINDOW_VULKAN; ignored if headless. The context owns the
+  // surface made from it, so destroy the GpuContext BEFORE SDL_DestroyWindow.
+  SDL_Window* window = nullptr;
 };
 
-// Owns the Vulkan instance, the logical device (Vulkan 1.3 with synchronization2,
-// dynamicRendering and hostQueryReset), one graphics+compute queue with timestamp
-// support, and the VMA allocator. Function pointers are loaded through volk.
+// Owns the Vulkan instance, the logical device (Vulkan 1.3 with
+// synchronization2, dynamicRendering and hostQueryReset), one graphics+compute
+// queue with timestamp support, and the VMA allocator. Function pointers are
+// loaded through volk.
 class GpuContext {
-  public:
-    static std::expected<std::unique_ptr<GpuContext>, std::string>
-    create(const GpuContextDesc &desc);
+ public:
+  static std::expected<std::unique_ptr<GpuContext>, std::string> create(
+      const GpuContextDesc& desc);
 
-    ~GpuContext();
-    GpuContext(const GpuContext &) = delete;
-    GpuContext &operator=(const GpuContext &) = delete;
+  ~GpuContext();
+  GpuContext(const GpuContext&) = delete;
+  GpuContext& operator=(const GpuContext&) = delete;
 
-    [[nodiscard]] VkInstance instance() const { return instance_; }
-    [[nodiscard]] VkPhysicalDevice physical_device() const { return physical_device_; }
-    [[nodiscard]] VkDevice device() const { return device_; }
-    [[nodiscard]] VmaAllocator allocator() const { return allocator_; }
-    [[nodiscard]] VkQueue queue() const { return queue_; }
-    [[nodiscard]] uint32_t queue_family() const { return queue_family_; }
-    [[nodiscard]] VkSurfaceKHR surface() const { return surface_; } // VK_NULL_HANDLE when headless
-    [[nodiscard]] double timestamp_period_ns() const { return timestamp_period_ns_; }
-    [[nodiscard]] uint32_t timestamp_valid_bits() const { return timestamp_valid_bits_; }
-    [[nodiscard]] const std::string &device_name() const { return device_name_; }
-    [[nodiscard]] const std::string &driver_info() const { return driver_info_; }
-    [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
-    [[nodiscard]] uint32_t validation_error_count() const { return validation_errors_.load(); }
+  [[nodiscard]] VkInstance instance() const { return instance_; }
+  [[nodiscard]] VkPhysicalDevice physical_device() const {
+    return physical_device_;
+  }
+  [[nodiscard]] VkDevice device() const { return device_; }
+  [[nodiscard]] VmaAllocator allocator() const { return allocator_; }
+  [[nodiscard]] VkQueue queue() const { return queue_; }
+  [[nodiscard]] uint32_t queue_family() const { return queue_family_; }
+  [[nodiscard]] VkSurfaceKHR surface() const {
+    return surface_;
+  }  // VK_NULL_HANDLE when headless
+  [[nodiscard]] double timestamp_period_ns() const {
+    return timestamp_period_ns_;
+  }
+  [[nodiscard]] uint32_t timestamp_valid_bits() const {
+    return timestamp_valid_bits_;
+  }
+  [[nodiscard]] const std::string& device_name() const { return device_name_; }
+  [[nodiscard]] const std::string& driver_info() const { return driver_info_; }
+  [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
+  [[nodiscard]] uint32_t validation_error_count() const {
+    return validation_errors_.load();
+  }
 
-  private:
-    GpuContext() = default;
+ private:
+  GpuContext() = default;
 
-    static VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(
-        VkDebugUtilsMessageSeverityFlagBitsEXT severity, VkDebugUtilsMessageTypeFlagsEXT types,
-        const VkDebugUtilsMessengerCallbackDataEXT *data, void *user);
+  static VKAPI_ATTR VkBool32 VKAPI_CALL
+  debug_callback(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+                 VkDebugUtilsMessageTypeFlagsEXT types,
+                 const VkDebugUtilsMessengerCallbackDataEXT* data, void* user);
 
-    VkInstance instance_ = VK_NULL_HANDLE;
-    VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
-    VkSurfaceKHR surface_ = VK_NULL_HANDLE;
-    VkPhysicalDevice physical_device_ = VK_NULL_HANDLE;
-    VkDevice device_ = VK_NULL_HANDLE;
-    VmaAllocator allocator_ = VK_NULL_HANDLE;
-    VkQueue queue_ = VK_NULL_HANDLE;
-    uint32_t queue_family_ = 0;
-    double timestamp_period_ns_ = 0.0;
-    uint32_t timestamp_valid_bits_ = 0;
-    std::string device_name_;
-    std::string driver_info_;
-    bool validation_enabled_ = false;
-    std::atomic<uint32_t> validation_errors_{0};
+  VkInstance instance_ = VK_NULL_HANDLE;
+  VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
+  VkSurfaceKHR surface_ = VK_NULL_HANDLE;
+  VkPhysicalDevice physical_device_ = VK_NULL_HANDLE;
+  VkDevice device_ = VK_NULL_HANDLE;
+  VmaAllocator allocator_ = VK_NULL_HANDLE;
+  VkQueue queue_ = VK_NULL_HANDLE;
+  uint32_t queue_family_ = 0;
+  double timestamp_period_ns_ = 0.0;
+  uint32_t timestamp_valid_bits_ = 0;
+  std::string device_name_;
+  std::string driver_info_;
+  bool validation_enabled_ = false;
+  std::atomic<uint32_t> validation_errors_{0};
 };
 
-} // namespace ckmpm
+}  // namespace ckmpm
