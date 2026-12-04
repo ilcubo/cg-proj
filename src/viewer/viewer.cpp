@@ -19,7 +19,6 @@
 #include <print>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace ckmpm {
@@ -363,7 +362,9 @@ void build_panel(const GpuContext &ctx, const Swapchain &swapchain, const Stats 
                 ctx.validation_error_count());
     ImGui::Separator();
     const double cpu_ms = stats.cpu_avg_ms();
-    ImGui::Text("Frame (CPU): %.3f ms  (%.0f fps)", cpu_ms, cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0);
+    // Includes vsync / present waits, so with FIFO this is the display refresh interval.
+    ImGui::Text("Frame interval (ms): %.3f  (%.0f fps)", cpu_ms,
+                cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0);
     if (ImGui::BeginTable("gpu", 3, ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("GPU scope");
         ImGui::TableSetupColumn("avg ms");
@@ -440,7 +441,7 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
 
     Stats stats;
     bool running = true;
-    bool swapchain_dirty = false;
+    const char *dirty_reason = nullptr; // set when the swapchain must be rebuilt
     bool skipping = false;
     uint64_t iteration = 0;
     uint64_t rendered = 0;
@@ -456,6 +457,11 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
             // never reports VK_ERROR_OUT_OF_DATE_KHR for them).
             if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
                 running = false;
+            } else if (event.type == SDL_EVENT_WINDOW_SHOWN ||
+                       event.type == SDL_EVENT_WINDOW_RESTORED ||
+                       event.type == SDL_EVENT_WINDOW_EXPOSED) {
+                dirty_reason = "window shown/restored/exposed"; // fresh WSI state after the surface
+                                                                // was unmapped
             }
         }
         if (!running) {
@@ -465,15 +471,9 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
         if (options.exercise_window && next_step < kExercise.size() &&
             iteration >= kExercise[next_step].at_iteration) {
             const WindowAction action = kExercise[next_step++].action;
-            // On Wayland, presenting after hide + show blocks forever in the WSI (Mesa 26,
-            // niri), so the exercise leaves those two steps out there.
-            const bool skip = (action == WindowAction::Hide || action == WindowAction::Show) &&
-                              std::string_view(SDL_GetCurrentVideoDriver()) == "wayland";
-            std::println("exercise: iteration {}, frame {}: {}{}", iteration, rendered,
-                         action_name(action), skip ? " (skipped on wayland)" : "");
-            if (!skip) {
-                apply(window, action);
-            }
+            std::println("exercise: iteration {}, frame {}: {}", iteration, rendered,
+                         action_name(action));
+            apply(window, action);
             if (action == WindowAction::PresentMailbox) {
                 requested_mode = VK_PRESENT_MODE_MAILBOX_KHR; // falls back to FIFO if unsupported
             } else if (action == WindowAction::PresentImmediate) {
@@ -488,12 +488,16 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
             break;
         }
 
-        // Minimized, hidden or zero-sized: nothing to present to.
+        // Minimized, hidden, occluded or zero-sized: nothing to present to. On Wayland SDL
+        // cannot see "minimized" but reports a compositor-suspended window as OCCLUDED; a FIFO
+        // present there waits (with no timeout) for a frame callback that never comes.
         const WindowPixels pixels = window_pixels(window);
-        if ((SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0 ||
-            pixels.width == 0) {
+        constexpr SDL_WindowFlags kNoPresent =
+            SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED;
+        if ((SDL_GetWindowFlags(window) & kNoPresent) != 0 || pixels.width == 0) {
             if (verbose && !skipping) {
-                std::println("skipping frames (minimized, hidden or zero size), iteration {}",
+                std::println("skipping frames (minimized, hidden, occluded or zero size), "
+                             "iteration {}",
                              iteration);
             }
             skipping = true;
@@ -501,12 +505,15 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
             last_frame_start.reset();
             continue;
         }
-        if (verbose && skipping) {
-            std::println("rendering resumed, iteration {}", iteration);
+        if (skipping) {
+            if (verbose) {
+                std::println("rendering resumed, iteration {}", iteration);
+            }
+            dirty_reason = "rendering resumed"; // new swapchain = fresh FIFO state in the WSI
         }
         skipping = false;
 
-        const char *reason = swapchain_dirty                              ? "out of date"
+        const char *reason = dirty_reason != nullptr                      ? dirty_reason
                              : pixels != swapchain_size                   ? "resize"
                              : requested_mode != swapchain.present_mode() ? "present mode"
                                                                           : nullptr;
@@ -515,7 +522,7 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
             swapchain.recreate(pixels.width, pixels.height, requested_mode);
             swapchain_size = pixels;
             requested_mode = swapchain.present_mode(); // unsupported requests fell back to FIFO
-            swapchain_dirty = false;
+            dirty_reason = nullptr;
             log_swapchain(reason);
         }
 
@@ -532,7 +539,8 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
             vkAcquireNextImageKHR(device, swapchain.handle(), UINT64_MAX, frame.image_available,
                                   VK_NULL_HANDLE, &image_index);
         if (acquired == VK_ERROR_OUT_OF_DATE_KHR) {
-            swapchain_dirty = true; // semaphore not signalled; the fence is still signalled
+            dirty_reason =
+                "acquire out of date"; // semaphore not signalled; the fence is still signalled
             continue;
         }
         if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) {
@@ -586,7 +594,7 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
         const VkResult presented = vkQueuePresentKHR(ctx.queue(), &present);
         if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR ||
             acquired == VK_SUBOPTIMAL_KHR) {
-            swapchain_dirty = true;
+            dirty_reason = "present out of date/suboptimal";
         } else {
             check(presented, "vkQueuePresentKHR");
         }
@@ -606,7 +614,7 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
     const uint32_t errors = ctx.validation_error_count();
     if (verbose) {
         std::println("frames rendered: {} ({} loop iterations)", rendered, iteration);
-        std::println("frame ms (CPU, mean): {:.3f}", stats.cpu_mean_ms());
+        std::println("frame interval ms (mean, includes vsync waits): {:.3f}", stats.cpu_mean_ms());
         for (const auto &g : stats.gpu()) {
             std::println("gpu {} ms (mean of {}): {:.4f}", g.name, g.samples,
                          g.samples == 0 ? 0.0 : g.sum_ms / static_cast<double>(g.samples));

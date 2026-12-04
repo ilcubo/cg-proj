@@ -5,7 +5,9 @@
 #include <VkBootstrap.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <format>
+#include <print>
 #include <stdexcept>
 #include <string>
 
@@ -25,6 +27,42 @@ const char *present_mode_name(VkPresentModeKHR mode) {
         return "other";
     }
 }
+
+namespace {
+
+bool is_srgb(VkFormat format) {
+    switch (format) {
+    case VK_FORMAT_B8G8R8A8_SRGB:
+    case VK_FORMAT_R8G8B8A8_SRGB:
+    case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
+    case VK_FORMAT_R8G8B8_SRGB:
+    case VK_FORMAT_B8G8R8_SRGB:
+        return true;
+    default:
+        return false;
+    }
+}
+
+std::string format_name(VkFormat format) {
+    switch (format) {
+    case VK_FORMAT_B8G8R8A8_UNORM:
+        return "VK_FORMAT_B8G8R8A8_UNORM";
+    case VK_FORMAT_R8G8B8A8_UNORM:
+        return "VK_FORMAT_R8G8B8A8_UNORM";
+    case VK_FORMAT_B8G8R8A8_SRGB:
+        return "VK_FORMAT_B8G8R8A8_SRGB";
+    case VK_FORMAT_R8G8B8A8_SRGB:
+        return "VK_FORMAT_R8G8B8A8_SRGB";
+    case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+        return "VK_FORMAT_A2B10G10R10_UNORM_PACK32";
+    case VK_FORMAT_A2R10G10B10_UNORM_PACK32:
+        return "VK_FORMAT_A2R10G10B10_UNORM_PACK32";
+    default:
+        return std::format("VkFormat({})", static_cast<int>(format));
+    }
+}
+
+} // namespace
 
 Swapchain::Swapchain(GpuContext &context, uint32_t width, uint32_t height,
                      VkPresentModeKHR present_mode)
@@ -70,6 +108,16 @@ void Swapchain::destroy_views() {
 void Swapchain::build(uint32_t width, uint32_t height, VkPresentModeKHR present_mode) {
     const VkDevice device = context_.device();
 
+    // Destroy the old swapchain first instead of passing it as oldSwapchain: a fresh
+    // swapchain also resets the WSI's FIFO state (Mesa's Wayland FIFO present otherwise
+    // keeps waiting for a frame callback that an unmapped surface never gets). The caller
+    // has idled the device.
+    destroy_views();
+    if (swapchain_ != VK_NULL_HANDLE) {
+        vkDestroySwapchainKHR(device, swapchain_, nullptr);
+        swapchain_ = VK_NULL_HANDLE;
+    }
+
     // UNORM, not SRGB: ImGui's colours are already gamma-encoded.
     vkb::SwapchainBuilder builder(context_.physical_device(), device, context_.surface(),
                                   context_.queue_family(), context_.queue_family());
@@ -78,8 +126,7 @@ void Swapchain::build(uint32_t width, uint32_t height, VkPresentModeKHR present_
         .set_desired_present_mode(present_mode)
         .add_fallback_present_mode(VK_PRESENT_MODE_FIFO_KHR)
         .set_desired_extent(width, height)
-        .set_image_usage_flags(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
-        .set_old_swapchain(swapchain_);
+        .set_image_usage_flags(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
     auto built = builder.build();
     if (!built) {
         std::string msg = std::format("cannot create swapchain: {}", built.error().message());
@@ -89,15 +136,17 @@ void Swapchain::build(uint32_t width, uint32_t height, VkPresentModeKHR present_
         throw std::runtime_error(msg);
     }
 
-    // The old swapchain is retired by the new one; the caller has idled the device.
-    destroy_views();
-    if (swapchain_ != VK_NULL_HANDLE) {
-        vkDestroySwapchainKHR(device, swapchain_, nullptr);
-    }
     swapchain_ = built->swapchain;
     if (format_ != VK_FORMAT_UNDEFINED && built->image_format != format_) {
         // Pipelines (ImGui's included) are built for the first format.
         throw std::runtime_error("swapchain format changed on recreation");
+    }
+    if (format_ == VK_FORMAT_UNDEFINED) {
+        std::println(stderr, "ckmpm: swapchain format: {}", format_name(built->image_format));
+        if (is_srgb(built->image_format)) {
+            std::println(stderr, "ckmpm: warning: no UNORM swapchain format; using an SRGB "
+                                 "format, so ImGui colours will look washed out");
+        }
     }
     format_ = built->image_format;
     extent_ = built->extent;
