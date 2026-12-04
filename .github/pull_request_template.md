@@ -13,8 +13,8 @@
 |---|---|---|---|
 |  |  |  |  |
 
-- [ ] `make test` passes
-- [ ] `ckmpm --selftest` passes with validation (0 errors)
+- [ ] `make test` passes (Windows: `ctest --preset debug`)
+- [ ] `ckmpm --selftest` passes with validation (0 errors) (`make selftest`; Windows: `build\debug\ckmpm.exe --selftest`)
 - [ ] Viewer run, no validation errors (if rendering or simulation was touched)
 
 ## Numbers (if this changes performance or accuracy)

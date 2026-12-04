@@ -24,6 +24,7 @@ Full design: `docs/target/specs/2026-12-04-ck-mpm-vulkan-design.md`.
 - Log all AI help in `docs/ai-use-log.md` (with the human check/correction).
 
 ## Build and run
+Setup per platform (packages, Windows steps, clangd): `README.md`.
 Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 
 | Command | Does |
@@ -42,9 +43,12 @@ Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 | `make clean` | remove build dir |
 
 Presets: `debug`, `release`, `ci` (fetched deps only, warnings as errors),
-`vs2022`. Windows without make, from a VS 2022 Developer shell:
-`cmake --preset release && cmake --build --preset release` (or open the folder
-with the `vs2022` preset). Executable: `build/<preset>/ckmpm` for Ninja presets,
+`vs2022`. `CKMPM_USE_SYSTEM_DEPS` (use installed packages) defaults ON on Linux,
+OFF on Windows (the Vulkan SDK's `/MD` libraries clash with our `/MT`).
+Windows without make, from a VS 2022 Developer shell:
+`cmake --preset debug`, `cmake --build --preset debug`, `ctest --preset debug`,
+`build\debug\ckmpm.exe --selftest` (or open the folder with the `vs2022`
+preset). Executable: `build/<preset>/ckmpm` for Ninja presets,
 `build/vs2022/<Config>/ckmpm.exe` for `vs2022`. Compilers: GCC >= 14,
 Clang >= 18, MSVC >= 19.40 (VS 2022 17.10).
 
@@ -58,7 +62,7 @@ One-time setup: `pipx install pre-commit` (or `pip install --user pre-commit`),
 then `make hooks`. Commits run clang-format and clang-tidy (versions pinned in
 `.pre-commit-config.yaml`, checks in `.clang-tidy`), actionlint and whitespace
 checks; clang-tidy needs `compile_commands.json` (`make configure`). CI's
-`lint` job enforces the same hooks on the whole tree, so fix findings rather
+`Lint (pre-commit)` job enforces the same hooks on the whole tree, so fix findings rather
 than bypassing with `--no-verify`.
 
 ## Development flow
@@ -69,7 +73,10 @@ and release steps: `CONTRIBUTING.md`.
 ## Conventions
 - C++23, namespace `ckmpm`.
 - GLSL lives in `shaders/` and is embedded at build time.
-- Debug builds run with Vulkan validation on.
+- Debug builds run with Vulkan validation on. Sync validation misses
+  shader-access hazards by default: `docs/methods/gpu-validation.md`.
+- Swapchain is UNORM; render linear offscreen and encode before ImGui:
+  `docs/methods/rendering.md`.
 - Every GPU pass is wrapped in a timestamp scope.
 - No claims without numbers (record them in `docs/results/`).
 - The CPU reference checks the GPU, not the other way round.

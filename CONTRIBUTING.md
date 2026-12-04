@@ -4,15 +4,37 @@ Short version: branch from `dev`, open a PR into `dev`, keep CI and the hooks
 green, squash merge. `main` only moves through release PRs.
 
 ## One-time setup
+Build prerequisites per platform: [README](README.md#getting-started).
+
+Linux:
 ```sh
 pipx install pre-commit   # or: pip install --user pre-commit
 make hooks                # or: pre-commit install
 make configure            # writes compile_commands.json, which clang-tidy needs
 ```
+
+Windows, from a VS 2022 Developer shell (x64), no make needed:
+```bat
+pip install --user pre-commit
+pre-commit install
+cmake --preset debug
+```
+The `debug` preset writes `build\debug\compile_commands.json`; the hook finds it
+there (see [README](README.md#editor-setup-clangd) for clangd).
+
 Every commit then runs clang-format, clang-tidy, actionlint and whitespace
-checks (see [README](README.md#git-hooks-format--lint)). Fix findings; do not
-use `--no-verify`, because CI's `lint` job runs the same hooks on the whole
-tree. `make lint` checks everything locally.
+checks (see [README](README.md#git-hooks)). Fix findings; do not use
+`--no-verify`, because CI's `Lint (pre-commit)` job runs the same hooks on the
+whole tree. `make lint` (Windows: `pre-commit run --all-files`) checks
+everything locally.
+
+Before opening a PR, build and test:
+
+| Linux | Windows (VS 2022 Developer shell) |
+|---|---|
+| `make build` | `cmake --preset debug` then `cmake --build --preset debug` |
+| `make test` | `ctest --preset debug` |
+| `make selftest` | `build\debug\ckmpm.exe --selftest` |
 
 ## Branches
 | Branch | Use |
