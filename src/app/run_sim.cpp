@@ -1,0 +1,332 @@
+#include "app/run_sim.hpp"
+
+#include "gpu/context.hpp"
+#include "gpu/timer.hpp"
+#include "gpu/vk_check.hpp"
+#include "sim/cpu_stub.hpp"
+#include "sim/gpu_simulator.hpp"
+#include "sim/metrics.hpp"
+#include "sim/scene.hpp"
+#include "sim/snapshot.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <exception>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <memory>
+#include <print>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ckmpm {
+
+namespace {
+
+// Substeps per recorded command buffer.
+constexpr uint32_t kBatch = 16;
+constexpr std::string_view kBatchScope = "batch";
+
+#ifdef _WIN32
+constexpr std::string_view kOs = "windows";
+#else
+#ifdef __linux__
+constexpr std::string_view kOs = "linux";
+#else
+constexpr std::string_view kOs = "other";
+#endif
+#endif
+
+std::string_view kernel_name(Kernel k) {
+  return k == Kernel::Compact ? "ck" : "q";
+}
+
+std::string_view strategy_name(Strategy s) {
+  switch (s) {
+    case Strategy::GCoop:
+      return "gcoop";
+    case Strategy::SAtom:
+      return "satom";
+    case Strategy::GLink:
+      break;
+  }
+  return "glink";
+}
+
+std::string json_string(std::string_view s) {
+  std::string out = "\"";
+  for (const char c : s) {
+    if (c == '"' || c == '\\') {
+      out += '\\';
+      out += c;
+    } else if (static_cast<unsigned char>(c) < 0x20) {
+      out += std::format("\\u{:04x}", static_cast<unsigned>(c));
+    } else {
+      out += c;
+    }
+  }
+  return out + "\"";
+}
+
+// GPU milliseconds per timer scope name, summed over every resolve, in first-
+// seen order.
+struct PassTotals {
+  std::vector<std::pair<std::string, double>> totals;
+
+  void add(const std::vector<TimedScope>& scopes) {
+    for (const auto& scope : scopes) {
+      auto it = std::ranges::find(totals, scope.name,
+                                  &std::pair<std::string, double>::first);
+      if (it == totals.end()) {
+        totals.emplace_back(scope.name, scope.ms);
+      } else {
+        it->second += scope.ms;
+      }
+    }
+  }
+  [[nodiscard]] double get(std::string_view name) const {
+    const auto it =
+        std::ranges::find(totals, name, &std::pair<std::string, double>::first);
+    return it == totals.end() ? 0.0 : it->second;
+  }
+};
+
+// A command buffer holding `substeps` substeps, recorded once, plus its
+// timer.
+class RecordedBatch {
+ public:
+  RecordedBatch(GpuContext& ctx, VkCommandPool pool, const GpuSimulator& sim,
+                uint32_t substeps)
+      : substeps_(substeps),
+        timer_(ctx, (substeps * GpuSimulator::kMaxScopesPerSubstep) + 1) {
+    VkCommandBufferAllocateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    info.commandPool = pool;
+    info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    info.commandBufferCount = 1;
+    vk_check(vkAllocateCommandBuffers(ctx.device(), &info, &cmd_),
+             "vkAllocateCommandBuffers");
+    VkCommandBufferBeginInfo begin{};
+    begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    vk_check(vkBeginCommandBuffer(cmd_, &begin), "vkBeginCommandBuffer");
+    timer_.reset(cmd_);
+    const uint32_t scope = timer_.begin(cmd_, kBatchScope);
+    sim.record(cmd_, &timer_, substeps);
+    timer_.end(cmd_, scope);
+    vk_check(vkEndCommandBuffer(cmd_), "vkEndCommandBuffer");
+  }
+
+  // Submits, waits on `fence`, and adds the timings to `totals`.
+  void run(GpuContext& ctx, VkFence fence, PassTotals& totals) {
+    VkCommandBufferSubmitInfo cmd_info{};
+    cmd_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    cmd_info.commandBuffer = cmd_;
+    VkSubmitInfo2 submit{};
+    submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
+    submit.commandBufferInfoCount = 1;
+    submit.pCommandBufferInfos = &cmd_info;
+    vk_check(vkResetFences(ctx.device(), 1, &fence), "vkResetFences");
+    vk_check(vkQueueSubmit2(ctx.queue(), 1, &submit, fence), "vkQueueSubmit2");
+    vk_check(vkWaitForFences(ctx.device(), 1, &fence, VK_TRUE, UINT64_MAX),
+             "vkWaitForFences");
+    totals.add(timer_.resolve());
+  }
+
+  [[nodiscard]] uint32_t substeps() const { return substeps_; }
+
+ private:
+  uint32_t substeps_;
+  GpuTimer timer_;
+  VkCommandBuffer cmd_ = VK_NULL_HANDLE;
+};
+
+struct PoolAndFence {
+  VkDevice device;
+  VkCommandPool pool = VK_NULL_HANDLE;
+  VkFence fence = VK_NULL_HANDLE;
+
+  explicit PoolAndFence(GpuContext& ctx) : device(ctx.device()) {
+    VkCommandPoolCreateInfo pool_info{};
+    pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    pool_info.queueFamilyIndex = ctx.queue_family();
+    vk_check(vkCreateCommandPool(device, &pool_info, nullptr, &pool),
+             "vkCreateCommandPool");
+    VkFenceCreateInfo fence_info{};
+    fence_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    vk_check(vkCreateFence(device, &fence_info, nullptr, &fence),
+             "vkCreateFence");
+  }
+  ~PoolAndFence() {
+    vkDestroyFence(device, fence, nullptr);
+    vkDestroyCommandPool(device, pool, nullptr);
+  }
+  PoolAndFence(const PoolAndFence&) = delete;
+  PoolAndFence& operator=(const PoolAndFence&) = delete;
+};
+
+void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
+                 const Options& options, const GpuSimulator& sim,
+                 const PassTotals& totals, double ms_per_substep) {
+  std::string passes;
+  for (const auto& [name, ms] : totals.totals) {
+    if (name == kBatchScope) {
+      continue;
+    }
+    passes += std::format(
+        R"({}{}: {{"total_ms": {:.6f}, "per_substep_ms": {:.6f}}})",
+        passes.empty() ? "" : ", ", json_string(name), ms, ms / options.steps);
+  }
+  std::ofstream out(path);
+  if (!out) {
+    throw std::runtime_error(std::format("cannot write '{}'", path.string()));
+  }
+  out << std::format(
+      "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
+      "\"strategy\": {}, \"scene\": {}, \"particles\": {}, \"cells\": {}, "
+      "\"dt\": {:.9g}, \"steps\": {}, \"passes\": {{{}}}, "
+      "\"ms_per_substep\": {:.6f}, \"placeholder_physics\": {}}}\n",
+      json_string(gpu.device_name()), json_string(gpu.driver_info()),
+      json_string(kOs), json_string(kernel_name(options.kernel)),
+      json_string(strategy_name(options.strategy)), json_string(options.scene),
+      sim.num_particles(), sim.params().cells, sim.derived().dt, options.steps,
+      passes, ms_per_substep, kPlaceholderPhysics ? "true" : "false");
+  if (!out) {
+    throw std::runtime_error(
+        std::format("write to '{}' failed", path.string()));
+  }
+}
+
+// Returns false if --check failed.
+bool check_against_cpu(const Options& options, const SimParams& params,
+                       ParticleState reference, const ParticleState& result) {
+  const Derived derived = derive(params);
+  for (uint32_t i = 0; i < options.steps; ++i) {
+    cpu_stub_step(reference, params, derived);
+  }
+  const Errors errors = compare(result, reference, params.domain);
+  const Validity validity = check_validity(result);
+  std::println(
+      "check vs CPU stub: pos={:.3e} vel={:.3e} F={:.3e} "
+      "min det F={:.6f} finite={}",
+      errors.pos_rmse_norm, errors.vel_rel_l2, errors.F_rel_fro,
+      validity.min_det_F, validity.finite);
+  const bool ok =
+      within(errors, kTolerance) && validity.finite && validity.min_det_F > 0.0;
+  std::println("check: {}", ok ? "PASS" : "FAIL");
+  return ok;
+}
+
+int run(GpuContext& gpu, const Options& options) {
+  SimParams params{};
+  params.kernel = options.kernel;
+  params.strategy = options.strategy;
+  ParticleState initial;
+  try {
+    initial = make_scene(params, options.scene);
+  } catch (const std::invalid_argument& e) {
+    std::println(stderr, "ckmpm: {}", e.what());
+    return 2;
+  }
+
+  const auto sim = GpuSimulator::create(gpu, params, initial);
+  std::println("kernel: {}{}", kernel_name(options.kernel),
+               kPlaceholderPhysics ? " (placeholder passes)" : "");
+  std::println("strategy: {}", strategy_name(options.strategy));
+  std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
+               sim->num_particles(), params.cells, sim->derived().dt);
+
+  const PoolAndFence pf(gpu);
+  RecordedBatch full(gpu, pf.pool, *sim, std::min(kBatch, options.steps));
+  std::unique_ptr<RecordedBatch> remainder;
+  const uint32_t full_batches = options.steps / full.substeps();
+  if (const uint32_t rest = options.steps % full.substeps(); rest != 0) {
+    remainder = std::make_unique<RecordedBatch>(gpu, pf.pool, *sim, rest);
+  }
+
+  PassTotals totals;
+  const auto wall_start = std::chrono::steady_clock::now();
+  for (uint32_t b = 0; b < full_batches; ++b) {
+    full.run(gpu, pf.fence, totals);
+    sim->advance_counters(full.substeps());
+  }
+  if (remainder) {
+    remainder->run(gpu, pf.fence, totals);
+    sim->advance_counters(remainder->substeps());
+  }
+  const double wall_ms = std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - wall_start)
+                             .count();
+
+  const double ms_per_substep = totals.get(kBatchScope) / options.steps;
+  std::println("{:<12} {:>12} {:>16}", "pass", "total ms", "ms/substep");
+  for (const auto& [name, ms] : totals.totals) {
+    if (name != kBatchScope) {
+      std::println("{:<12} {:>12.4f} {:>16.6f}", name, ms, ms / options.steps);
+    }
+  }
+  std::println("ms/substep (GPU, whole batch): {:.6f}", ms_per_substep);
+  std::println("wall ms (submit + wait, {} substeps): {:.3f}", options.steps,
+               wall_ms);
+
+  const ParticleState result = sim->download();
+  std::println("simulated: {} steps, {:.6f} s", result.step, result.time);
+  bool ok = true;
+  if (options.check) {
+    ok = check_against_cpu(options, params, initial, result);
+  }
+  if (options.dump) {
+    save_snapshot(*options.dump, result, params.kernel);
+    std::println("snapshot: {}", options.dump->string());
+  }
+  if (options.bench) {
+    write_bench(*options.bench, gpu, options, *sim, totals, ms_per_substep);
+    std::println("bench: {}", options.bench->string());
+  }
+  return ok ? 0 : 1;
+}
+
+}  // namespace
+
+int run_sim(const Options& options) {
+#ifdef NDEBUG
+  constexpr bool debug_build = false;
+#else
+  constexpr bool debug_build = true;
+#endif
+  GpuContextDesc desc{};
+  desc.enable_validation = debug_build || options.require_validation;
+  desc.require_validation = options.require_validation;
+  desc.headless = true;
+  desc.adapter_substring = options.adapter;
+
+  auto ctx = GpuContext::create(desc);
+  if (!ctx) {
+    std::println(stderr, "ckmpm: {}", ctx.error());
+    return 3;
+  }
+  GpuContext& gpu = **ctx;
+  std::println("device: {}", gpu.device_name());
+  std::println("driver: {}", gpu.driver_info());
+
+  int code = 1;
+  try {
+    code = run(gpu, options);
+  } catch (const std::exception& e) {
+    std::println(stderr, "ckmpm: {}", e.what());
+    code = 1;
+  }
+  vkDeviceWaitIdle(gpu.device());
+  const uint32_t errors = gpu.validation_error_count();
+  std::println("validation errors: {}", errors);
+  if (errors != 0 && code == 0) {
+    code = 1;
+  }
+  return code;
+}
+
+}  // namespace ckmpm

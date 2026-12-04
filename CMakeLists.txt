@@ -35,6 +35,7 @@ enable_testing()
 # --- ckmpm_core: everything except the entry point --------------------------
 add_library(ckmpm_core STATIC
     src/app/cli.cpp
+    src/app/run_sim.cpp
     src/gpu/buffer.cpp
     src/gpu/commands.cpp
     src/gpu/compute.cpp

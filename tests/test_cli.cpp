@@ -96,3 +96,51 @@ TEST_CASE(
     CHECK(r.error().find("--frames") != std::string::npos);
   }
 }
+
+TEST_CASE("parse_cli: --run defaults") {
+  const auto r = parse({"--run"});
+  REQUIRE(r.has_value());
+  CHECK(r->run);
+  CHECK(r->headless);
+  CHECK(r->kernel == ckmpm::Kernel::Quadratic);
+  CHECK(r->strategy == ckmpm::Strategy::GLink);
+  CHECK(r->scene == "block");
+  CHECK(r->steps == 100);
+  CHECK_FALSE(r->dump.has_value());
+  CHECK_FALSE(r->bench.has_value());
+  CHECK_FALSE(r->check);
+}
+
+TEST_CASE("parse_cli: --run with kernel, steps, strategy, dump, bench") {
+  const auto r = parse({"--run", "--kernel", "ck", "--steps", "21",
+                        "--strategy", "satom", "--dump", "out.ckps", "--bench",
+                        "b.json", "--check", "--scene", "block"});
+  REQUIRE(r.has_value());
+  CHECK(r->kernel == ckmpm::Kernel::Compact);
+  CHECK(r->steps == 21);
+  CHECK(r->strategy == ckmpm::Strategy::SAtom);
+  CHECK(r->dump.value_or("").string() == "out.ckps");
+  CHECK(r->bench.value_or("").string() == "b.json");
+  CHECK(r->check);
+}
+
+TEST_CASE("parse_cli: bad --kernel names the value") {
+  const auto r = parse({"--run", "--kernel", "x"});
+  REQUIRE_FALSE(r.has_value());
+  CHECK(r.error().find("'x'") != std::string::npos);
+}
+
+TEST_CASE("parse_cli: --steps 0 is an error") {
+  CHECK_FALSE(parse({"--run", "--steps", "0"}).has_value());
+}
+
+TEST_CASE("parse_cli: --dump without a path is an error") {
+  CHECK_FALSE(parse({"--run", "--dump"}).has_value());
+  CHECK_FALSE(parse({"--run", "--dump", "--check"}).has_value());
+}
+
+TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
+  CHECK(parse({"--strategy", "gcoop"})->strategy == ckmpm::Strategy::GCoop);
+  CHECK(parse({"--strategy", "glink"})->strategy == ckmpm::Strategy::GLink);
+  CHECK_FALSE(parse({"--strategy", "fast"}).has_value());
+}

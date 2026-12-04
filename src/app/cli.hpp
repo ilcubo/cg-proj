@@ -1,6 +1,9 @@
 #pragma once
 
+#include "sim/sim_params.hpp"
+
 #include <cstdint>
+#include <filesystem>
 #include <expected>
 #include <optional>
 #include <span>
@@ -22,6 +25,17 @@ struct Options {
       frames;  // --frames <n>: render n frames (n > 0), then exit
   bool exercise_window =
       false;  // --exercise-window: resize/maximize/minimize the window
+
+  // Simulation (--run is a headless run; the viewer also uses kernel,
+  // strategy and scene).
+  bool run = false;  // --run: headless simulation run, then exit
+  Kernel kernel = Kernel::Quadratic;           // --kernel q|ck
+  Strategy strategy = Strategy::GLink;         // --strategy glink|gcoop|satom
+  std::string scene = "block";                 // --scene <name>
+  uint32_t steps = 100;                        // --steps <n>, n > 0
+  std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
+  std::optional<std::filesystem::path> bench;  // --bench <file.json>
+  bool check = false;  // --check: compare against the CPU stub
 };
 
 // Parses arguments (without argv[0]). Returns an error message on bad input.

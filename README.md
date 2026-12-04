@@ -191,20 +191,29 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 ```
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
 ckmpm --selftest [--adapter <name>] [--require-validation]
+ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
+            [--steps <n>] [--check] [--dump <file.ckps>] [--bench <file.json>]
 ```
 
 | Option | Effect |
 |---|---|
 | (none) | open the viewer |
-| `--selftest` | headless GPU check: run a compute pass, read it back, print device, driver, pass time and validation error count, then exit |
+| `--selftest` | headless GPU check: run a compute pass and a short simulation (compared with the CPU), print device, driver, pass time and validation error count, then exit |
+| `--run` | headless simulation run: `--steps` substeps (default 100), recorded in batches of 16 and resubmitted; prints GPU ms per pass and per substep. Never renders |
+| `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
+| `--strategy glink\|gcoop\|satom` | P2G strategy (default `glink`; only recorded until lane B implements the strategies) |
+| `--scene <name>` | initial particles; `block` (default) |
+| `--check` | also run the CPU version and print the spec's errors (position RMSE, velocity L2, F Frobenius); exit 1 if out of tolerance |
+| `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
+| `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--adapter <name>` | use the GPU whose name contains `<name>` (case-insensitive), e.g. `--adapter nvidia`, `--adapter iris`. Default: discrete over integrated over software |
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
 | `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks) |
 | `--exercise-window` | viewer: resize, maximize and minimize the window on its own (for testing swapchain recreation) |
-| `--headless` | only valid together with `--selftest` |
+| `--headless` | only valid together with `--selftest` or `--run` |
 
-Exit codes: 0 success, 1 failure (wrong selftest result, validation errors,
-runtime error), 2 bad command line, 3 setup failed (no window/video device, or no
+Exit codes: 0 success, 1 failure (wrong selftest result, `--check` out of
+tolerance, validation errors, runtime error), 2 bad command line or unknown scene, 3 setup failed (no window/video device, or no
 usable Vulkan loader, device or validation setup).
 
 Viewer panel: device and driver, validation state and error count, frame

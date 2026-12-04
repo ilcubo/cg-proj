@@ -1,4 +1,5 @@
 #include "app/cli.hpp"
+#include "app/run_sim.hpp"
 #include "gpu/selftest.hpp"
 #include "viewer/viewer.hpp"
 
@@ -20,10 +21,13 @@ int main(int argc, char** argv) {  // NOLINT(bugprone-exception-escape)
   if (options->selftest) {
     return ckmpm::run_selftest(*options);
   }
+  if (options->run) {
+    return ckmpm::run_sim(*options);
+  }
   if (options->headless) {
-    std::println(
-        stderr,
-        "ckmpm: --headless needs --selftest (the viewer needs a window)");
+    std::println(stderr,
+                 "ckmpm: --headless needs --selftest or --run (the viewer "
+                 "needs a window)");
     return 2;
   }
   return ckmpm::run_viewer(*options);
