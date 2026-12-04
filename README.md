@@ -12,6 +12,8 @@ Laptop GPUs, on Windows and Linux.
 - Ninja, or Visual Studio 2022 (Windows)
 - A C++23 compiler: GCC >= 14 or Clang >= 18 (Linux), MSVC >= 19.40 from
   VS 2022 17.10 or newer (Windows)
+- C++ standard library: libstdc++ >= 14 or libc++ >= 18 (Linux). Clang against
+  an older libstdc++ (for example Ubuntu 22.04's libstdc++ 12) does not work
 - Optional: `glslc` or `glslangValidator` on PATH (otherwise glslang is built
   from source during the build)
 - GPU driver with Vulkan 1.3
@@ -50,6 +52,11 @@ Executable is `ckmpm`: `build/<preset>/ckmpm` for the Ninja presets
 `vs2022`. Run `make` targets with
 `PRESET=release` to use another preset. Tagged releases ship
 `ckmpm-<version>-windows-x64.zip` and `ckmpm-<version>-linux-x86_64.tar.gz`.
+
+`make package` builds the release preset from fetched dependencies and runs
+CPack, writing `build/release/ckmpm-<version>-linux-x86_64.tar.gz` (on Windows,
+`cpack` in `build/release` writes the `.zip`). The archive holds
+`bin/ckmpm`, this README, `THIRD_PARTY_LICENSES.md` and `docs/ai-use-log.md`.
 
 ## Documentation
 Project rules and docs layout are in [CLAUDE.md](CLAUDE.md): `docs/target/` is

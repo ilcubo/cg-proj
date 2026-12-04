@@ -33,14 +33,21 @@ test: build
 	ctest --preset $(PRESET)
 
 lsp:
-	ln -sf $(BUILD_DIR)/compile_commands.json compile_commands.json
+	@if [ -f $(BUILD_DIR)/compile_commands.json ]; then \
+		ln -sf $(BUILD_DIR)/compile_commands.json compile_commands.json; \
+	else \
+		echo "lsp: $(BUILD_DIR)/compile_commands.json not found; run 'make configure PRESET=$(PRESET)' first"; \
+	fi
 
 format:
 	find src tests -name '*.cpp' -o -name '*.hpp' | xargs $(CLANG_FORMAT) -i
 
+# Release archive: always built from fetched (pinned) dependencies, so SDL3 is linked statically.
 package:
-	@$(MAKE) --no-print-directory build PRESET=release
+	cmake --preset release -DCKMPM_USE_SYSTEM_DEPS=OFF
+	cmake --build --preset release
 	cd build/release && cpack
 
 clean:
 	rm -rf $(BUILD_DIR)
+	@if [ -L compile_commands.json ] && [ ! -e compile_commands.json ]; then rm -f compile_commands.json; fi

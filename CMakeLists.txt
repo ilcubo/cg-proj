@@ -20,6 +20,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(Dependencies)
 include(Shaders)
+include(CheckCXXSourceCompiles)
 
 enable_testing()
 
@@ -51,9 +52,24 @@ ckmpm_set_warnings(ckmpm_core)
 add_executable(ckmpm src/app/main.cpp)
 target_link_libraries(ckmpm PRIVATE ckmpm_core)
 ckmpm_set_warnings(ckmpm)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
     # Release binaries must run on any glibc >= 2.35 system without our libstdc++.
-    target_link_options(ckmpm PRIVATE -static-libstdc++ -static-libgcc)
+    # -static-libstdc++ only makes sense when the standard library is libstdc++
+    # (GCC, or Clang without -stdlib=libc++).
+    check_cxx_source_compiles("
+        #include <version>
+        #ifndef __GLIBCXX__
+        #error not libstdc++
+        #endif
+        int main() {}" CKMPM_STDLIB_IS_LIBSTDCXX)
+    if(CKMPM_STDLIB_IS_LIBSTDCXX)
+        target_link_options(ckmpm PRIVATE -static-libstdc++ -static-libgcc)
+        # CMake appends the C compiler's implicit libraries that the C++ one lacks
+        # (we link C code: SDL3, volk). Recent GCC names one -lgcc_s_asneeded, which
+        # resolves _Unwind_* from libgcc_s.so before -static-libgcc's libgcc_eh.a
+        # is searched, leaving a libgcc_s.so.1 dependency in the binary.
+        list(FILTER CMAKE_C_IMPLICIT_LINK_LIBRARIES EXCLUDE REGEX "^gcc_s")
+    endif()
 endif()
 
 # --- ckmpm_tests: doctest unit tests -----------------------------------------
@@ -65,3 +81,5 @@ add_executable(ckmpm_tests
 target_link_libraries(ckmpm_tests PRIVATE ckmpm_core doctest::doctest)
 ckmpm_set_warnings(ckmpm_tests)
 add_test(NAME ckmpm_tests COMMAND ckmpm_tests)
+
+include(Packaging)
