@@ -46,3 +46,5 @@ repos:
         files: \.(cpp|hpp)$
         exclude: (^|/)(build|_deps)/
         require_serial: true
+        # Show output on success too: the "skipped" and "header not checked" warnings.
+        verbose: true

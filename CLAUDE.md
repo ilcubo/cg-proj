@@ -35,7 +35,7 @@ Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
 | `make selftest` | `ckmpm --selftest` (headless GPU check) |
 | `make test` | ctest |
 | `make lsp` | refresh `compile_commands.json` |
-| `make format` | clang-format (installed version) |
+| `make format` | clang-format, pinned version (`pre-commit run clang-format --all-files`) |
 | `make hooks` | install the git hooks (`pre-commit install`) |
 | `make lint` | every hook on the whole tree (`pre-commit run --all-files`) |
 | `make package` | release archive |

@@ -103,7 +103,19 @@ def main(argv: list[str]) -> int:
         if path.suffix in SOURCE_SUFFIXES:
             targets[norm(path)] = path
         elif path.suffix in HEADER_SUFFIXES:
-            for tu in includers(path.relative_to(root.resolve()), sources):
+            try:
+                rel = path.relative_to(root.resolve())
+            except ValueError:
+                print(f"clang-tidy-staged: warning: {arg} is outside the repo, not checked")
+                continue
+            tus = includers(rel, sources)
+            if not tus:
+                print(
+                    f"clang-tidy-staged: warning: {rel.as_posix()} is not included by any "
+                    "translation unit in compile_commands.json, so it is not checked "
+                    "(re-run 'make configure' if it is new)"
+                )
+            for tu in tus:
                 targets[norm(tu)] = tu
 
     if not targets:

@@ -114,8 +114,9 @@ jobs:
             build/ci/_deps/*-subbuild
           key: deps-release-${{ runner.os }}-${{ env.CXX }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
 
+      # CKMPM_CMAKE_EXTRA is empty or a single -D flag: pass it as one word, or not at all.
       - name: Configure
-        run: cmake --preset ci ${CKMPM_CMAKE_EXTRA:-}
+        run: cmake --preset ci ${CKMPM_CMAKE_EXTRA:+"$CKMPM_CMAKE_EXTRA"}
 
       - name: Build
         run: cmake --build --preset ci

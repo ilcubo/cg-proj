@@ -171,11 +171,21 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
+      # Same source-only cache design as the build jobs, for the debug tree.
+      - name: Cache fetched dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/debug/_deps/*-src
+            build/debug/_deps/*-subbuild
+          key: deps-lint-${{ runner.os }}-${{ env.CXX }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
+
       # Configure only: clang-tidy needs compile_commands.json and the generated
-      # <ckmpm/shaders.hpp>, both written at configure time. Nothing is compiled.
+      # <ckmpm/shaders.hpp>, both written at configure time. Nothing is compiled. Fetched
+      # dependencies only, so the headers linted against are the pinned ones (as in the ci preset).
       - name: Configure (compile_commands.json)
         run: |
-          cmake --preset debug
+          cmake --preset debug -DCKMPM_USE_SYSTEM_DEPS=OFF
           # The hook skips clang-tidy without a database; in CI that must be an error.
           test -f build/debug/compile_commands.json
           test -f build/debug/generated/ckmpm/shaders.hpp

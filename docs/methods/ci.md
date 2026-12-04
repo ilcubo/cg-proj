@@ -5,8 +5,8 @@ It runs on pushes to `main` and `dev`, on every pull request, and on manual
 dispatch. A newer run on the same ref cancels the older one.
 
 ## What it checks
-Three jobs, all using the `ci` preset (Release, fetched pinned dependencies only,
-warnings as errors):
+Four jobs. Three build jobs use the `ci` preset (Release, fetched pinned
+dependencies only, warnings as errors):
 
 | Job | Runner | Compiler |
 |---|---|---|
@@ -26,6 +26,21 @@ validation-layer packages, the ICD/layer directories and `vulkaninfo --summary`
 before the selftest, since Ubuntu 24.04 ships older versions than a dev machine.
 Jobs have timeouts (40 min Linux, 60 min Windows).
 
+The fourth job, **Lint (pre-commit)** (ubuntu-24.04, `gcc-14`/`g++-14`, 20 min
+timeout), runs the same hooks as a local commit (`.pre-commit-config.yaml`) on
+the whole tree: clang-format and clang-tidy 22.1.8 (checks in `.clang-tidy`),
+actionlint (with the runner's shellcheck, so shell snippets in workflows are
+checked too), and whitespace / end-of-file / YAML / large-file / line-ending /
+merge-marker checks. It only configures (`cmake --preset debug
+-DCKMPM_USE_SYSTEM_DEPS=OFF`): `compile_commands.json` and the generated
+`<ckmpm/shaders.hpp>` are written at configure time, so nothing is compiled.
+`g++-14` is installed so clang-tidy parses against libstdc++ 14 (`std::expected`,
+`std::print`). A step fails the job if either file is missing, because the
+clang-tidy hook only skips (exit 0) without a database. It then runs
+`pipx run pre-commit run --all-files --show-diff-on-failure`. Caches:
+`~/.cache/pre-commit` (hook environments, keyed on the config file's hash) and
+`build/debug/_deps/*-src` / `*-subbuild` (same design as below).
+
 ## What it cannot check
 - Windows has no GPU on hosted runners, so the Windows job builds and runs the
   unit tests only; the GPU selftest never runs there.
@@ -37,7 +52,9 @@ Jobs have timeouts (40 min Linux, 60 min Windows).
 - The release archives are built by the separate release workflow on tags (see
   `docs/methods/release.md`), not by CI; `make package` builds them locally.
 - Not yet verified on a real runner: the workflow was checked with actionlint
-  and by running the same commands locally, but first run is on GitHub. If
+  and by running the same commands locally, but first run is on GitHub. The
+  lint job in particular was tested locally against GCC 16's libstdc++, not
+  libstdc++ 14 as on the runner, so clang-tidy may report something new there. If
   lavapipe turns out to lack a feature the selftest needs, record it here and
   relax only that job's requirement.
 
@@ -47,7 +64,8 @@ from source. The Windows runner has no shader compiler, so `cmake/Shaders.cmake`
 falls back to building glslang; its sources are covered by the cache below.
 
 ## Cache design
-Cached paths: `build/ci/_deps/*-src` and `build/ci/_deps/*-subbuild`.
+Cached paths: `build/ci/_deps/*-src` and `build/ci/_deps/*-subbuild` (the lint
+job caches the same under `build/debug/`, with its own key).
 
 - `*-src` are the fetched dependency checkouts. `*-subbuild` are FetchContent's
   tiny download projects; their stamp files are what tells CMake "already
