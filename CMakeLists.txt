@@ -39,10 +39,13 @@ add_library(ckmpm_core STATIC
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
     src/gpu/vma.cpp
+    src/sim/sim_params.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/swapchain.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
+# shaders/shared/sim_shared.h is included by both C++ and GLSL.
+target_include_directories(ckmpm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
 target_compile_definitions(ckmpm_core PUBLIC CKMPM_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ckmpm_core PUBLIC
     Vulkan::Headers
@@ -85,6 +88,7 @@ add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
     tests/test_shaders.cpp
+    tests/test_sim_params.cpp
     tests/test_timer_math.cpp)
 target_link_libraries(ckmpm_tests PRIVATE ckmpm_core doctest::doctest)
 ckmpm_set_warnings(ckmpm_tests)
