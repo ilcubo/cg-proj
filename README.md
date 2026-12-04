@@ -55,9 +55,19 @@ Executable is `ckmpm`: `build/<preset>/ckmpm` for the Ninja presets
 `ckmpm-<version>-windows-x64.zip` and `ckmpm-<version>-linux-x86_64.tar.gz`.
 
 `make package` builds the release preset from fetched dependencies and runs
-CPack, writing `build/release/ckmpm-<version>-linux-x86_64.tar.gz` (on Windows,
-`cpack` in `build/release` writes the `.zip`). The archive holds
-`bin/ckmpm`, this README, `THIRD_PARTY_LICENSES.md` and `docs/ai-use-log.md`.
+CPack, writing `build/release/ckmpm-<version>-linux-x86_64.tar.gz`. On Windows,
+after the Ninja `release` preset build above, `cpack` in `build\release` writes
+`ckmpm-<version>-windows-x64.zip`; with the `vs2022` preset (multi-config) run
+`cpack -C Release` in `build\vs2022` after building the Release configuration.
+The archive holds `bin/ckmpm[.exe]`, this README, `THIRD_PARTY_LICENSES.md` and
+`docs/ai-use-log.md`.
+
+## Releases
+Pushing a tag `vX.Y.Z` (on `main`) publishes both archives as a GitHub release
+(`.github/workflows/release.yml`). The tag minus the leading `v` and any
+`-suffix` must equal the project `VERSION` in `CMakeLists.txt`, or the workflow
+fails; `v0.1.0-rc1` is accepted for 0.1.0 and creates a pre-release. Details:
+[docs/methods/release.md](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/release.md).
 
 ## Continuous integration
 GitHub Actions (`.github/workflows/ci.yml`) builds the `ci` preset and runs the

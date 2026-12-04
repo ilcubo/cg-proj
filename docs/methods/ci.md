@@ -34,7 +34,8 @@ Jobs have timeouts (40 min Linux, 60 min Windows).
   behaviour or driver quirks of Intel Iris Xe and RTX 3050 Laptop GPUs. All
   timings in `docs/results/` come from real hardware.
 - The viewer (`ckmpm --frames N`) needs a display and is not run.
-- The release archives are built by CPack locally (`make package`), not by CI.
+- The release archives are built by the separate release workflow on tags (see
+  `docs/methods/release.md`), not by CI; `make package` builds them locally.
 - Not yet verified on a real runner: the workflow was checked with actionlint
   and by running the same commands locally, but first run is on GitHub. If
   lavapipe turns out to lack a feature the selftest needs, record it here and
