@@ -36,12 +36,16 @@ Run against the archive extracted into a fresh directory, not the build tree:
   `ld-linux-x86-64.so.2` as NEEDED; no `GLIBCXX`/`CXXABI`/`GCC_` symbol versions
   (libstdc++ and libgcc are static).
 - The highest `GLIBC_x.y` symbol version printed by `objdump -T` must be <= 2.35.
-- `bin/ckmpm --selftest --require-validation` on lavapipe. If that fails on
-  jammy, the job warns and retries `--selftest` without validation. Reason:
-  jammy's `vulkan-validationlayers` (1.3.204) and Mesa are much older than on
-  ubuntu-24.04, where CI enforces validation on the same code; the fallback
-  still proves the glibc 2.35 package starts and computes correctly. A warning
-  in the release log means the strict run did not pass on jammy.
+- `bin/ckmpm --selftest --require-validation` on lavapipe, strictly. The only
+  tolerated failure is exit code 3 together with the message
+  `VK_LAYER_KHRONOS_validation is not available` (the validation layer cannot be
+  loaded on jammy). Then the job warns and runs a plain `--selftest`, which still
+  proves the glibc 2.35 package starts and computes correctly but runs without
+  validation (a Release build). Any exit 1 (validation errors or wrong values) or
+  exit 3 for another reason fails the job. The log prints which path was taken
+  (`selftest path: strict ...` or `selftest path: plain ...`); a warning means
+  validation did not run on jammy for this release. CI on ubuntu-24.04 enforces
+  validation on the same code.
 
 jammy's `glslang-tools` is old (11.x). The job probes the exact command line
 that `cmake/Shaders.cmake` uses (`-V --target-env vulkan1.3 --depfile`) and, if

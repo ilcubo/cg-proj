@@ -155,7 +155,7 @@ jobs:
             echo "::error::binary needs libstdc++/libgcc_s symbol versions (not static)"
             exit 1
           fi
-          max=$(objdump -T bin/ckmpm | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -uV | tail -n 1)
+          max=$(objdump -T bin/ckmpm | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sed 's/^GLIBC_//' | sort -uV | tail -n 1)
           echo "highest GLIBC symbol version needed: $max"
           if [ -z "$max" ]; then
             echo "::error::no GLIBC symbol versions found, cannot check the baseline"
@@ -194,17 +194,28 @@ jobs:
           dpkg -l mesa-vulkan-drivers vulkan-validationlayers libvulkan1 | tail -n 3
           ls -l /usr/share/vulkan/icd.d /usr/share/vulkan/explicit_layer.d || true
 
-      # Runs the packaged binary, not the build tree. jammy's validation layers are older than
-      # the ones CI uses (ubuntu-24.04), so if the strict run fails, fall back to a plain
-      # selftest (still proves the glibc 2.35 package runs) and say so. See docs/methods/release.md.
+      # Runs the packaged binary, not the build tree, strictly with validation. The only
+      # tolerated failure is exit 3 with "VK_LAYER_KHRONOS_validation is not available"
+      # (the layer cannot be loaded on jammy); then a plain selftest still proves the glibc
+      # 2.35 package starts and computes correctly. Exit 1 (validation errors or wrong values)
+      # or exit 3 for any other reason fails the job. See docs/methods/release.md.
       - name: Selftest of the packaged binary on lavapipe
         working-directory: ${{ env.PKG_DIR }}
         run: |
-          if bin/ckmpm --selftest --require-validation; then
-            echo "selftest with validation layers passed"
-          else
-            echo "::warning::selftest with --require-validation failed on jammy; retrying without it"
+          set +e
+          out=$(bin/ckmpm --selftest --require-validation 2>&1)
+          rc=$?
+          set -e
+          echo "$out"
+          if [ "$rc" -eq 0 ]; then
+            echo "selftest path: strict (--require-validation) passed"
+          elif [ "$rc" -eq 3 ] && grep -qF 'VK_LAYER_KHRONOS_validation is not available' <<< "$out"; then
+            echo "::warning::validation layer not available on this runner; selftest path: plain --selftest (no validation)"
             bin/ckmpm --selftest
+            echo "selftest path: plain (validation layer unavailable)"
+          else
+            echo "::error::strict selftest failed with exit code $rc"
+            exit 1
           fi
 
       - uses: actions/upload-artifact@v4
