@@ -35,6 +35,9 @@ enable_testing()
 # --- ckmpm_core: everything except the entry point --------------------------
 add_library(ckmpm_core STATIC
     src/app/cli.cpp
+    src/gpu/buffer.cpp
+    src/gpu/commands.cpp
+    src/gpu/compute.cpp
     src/gpu/context.cpp
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
@@ -87,6 +90,7 @@ endif()
 add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
+    tests/test_gpu_math.cpp
     tests/test_shaders.cpp
     tests/test_sim_params.cpp
     tests/test_timer_math.cpp)
