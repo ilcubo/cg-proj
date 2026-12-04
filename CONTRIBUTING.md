@@ -107,7 +107,7 @@ Repository owner, once (Settings -> Branches). The `dev` branch must exist first
       `.github/` must be on `dev` first
 - [ ] `main` and `dev`: require a pull request before merging
 - [ ] `main` and `dev`: require status checks to pass: `Linux / GCC 14`,
-      `Linux / Clang 18`, `Windows / MSVC`, `Lint (pre-commit)`. Do not require
+      `Linux / Clang 19`, `Windows / MSVC`, `Lint (pre-commit)`. Do not require
       branches to be up to date (the back-merge step above covers `main`)
 - [ ] `main` and `dev`: block force pushes and deletion
 - [ ] Required approvals: 0 for now (see above)

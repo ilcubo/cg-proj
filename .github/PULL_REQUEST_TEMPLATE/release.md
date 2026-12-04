@@ -10,7 +10,7 @@
 -
 
 ## CI
-- [ ] CI green on Linux / GCC 14, Linux / Clang 18, Windows / MSVC
+- [ ] CI green on Linux / GCC 14, Linux / Clang 19, Windows / MSVC
 - [ ] Lint (pre-commit) green
 
 ## Manual smoke test

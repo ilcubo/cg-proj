@@ -11,7 +11,7 @@ dependencies only, warnings as errors):
 | Job | Runner | Compiler |
 |---|---|---|
 | Linux / GCC 14 | ubuntu-24.04 | `g++-14` |
-| Linux / Clang 18 | ubuntu-24.04 | `clang++-18` with libstdc++ 14 |
+| Linux / Clang 19 | ubuntu-24.04 | `clang++-19` with libstdc++ 14 |
 | Windows / MSVC | windows-2022 | `cl` (VS 2022, via `ilammy/msvc-dev-cmd`) |
 
 Each job: `cmake --preset ci`, `cmake --build --preset ci`,

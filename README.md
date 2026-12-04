@@ -46,7 +46,7 @@ this README inside the archive.
 | Platform | Toolchain | Notes |
 |---|---|---|
 | Windows 10/11 x64 | MSVC 19.40+ (Visual Studio 2022 17.10+) | static CRT (`/MT`) |
-| Linux x86_64 | GCC 14+ or Clang 18+, with libstdc++ 14+ or libc++ 18+ | release binary needs glibc >= 2.35 |
+| Linux x86_64 | GCC 14+ or Clang 19+, with libstdc++ 14+ or libc++ 19+ | release binary needs glibc >= 2.35 |
 | GPU | any driver with Vulkan 1.3 | `synchronization2`, `dynamicRendering`, `hostQueryReset`, timestamps |
 
 Clang against an older libstdc++ (for example Ubuntu 22.04's libstdc++ 12) does
@@ -314,7 +314,7 @@ the human check or correction. Project rules for AI assistants:
 
 ## CI and releases
 - CI (GitHub Actions) builds the `ci` preset and runs the unit tests on Linux
-  (GCC 14, Clang 18) and Windows (MSVC) for every push to `main`/`dev` and every
+  (GCC 14, Clang 19) and Windows (MSVC) for every push to `main`/`dev` and every
   pull request. Linux also runs `ckmpm --selftest --require-validation` on
   lavapipe (software Vulkan); Windows runners have no GPU, so there the selftest
   only has to exit cleanly (0 or 3). A `Lint (pre-commit)` job runs every hook.

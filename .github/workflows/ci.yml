@@ -30,12 +30,13 @@ jobs:
             cxx: g++-14
             compiler-packages: g++-14
             timeout: 40
-          - name: Linux / Clang 18
+          - name: Linux / Clang 19
             os: ubuntu-24.04
-            cc: clang-18
-            cxx: clang++-18
-            # Clang 18 uses the newest installed libstdc++; the code needs libstdc++ >= 14.
-            compiler-packages: clang-18 libstdc++-14-dev
+            cc: clang-19
+            cxx: clang++-19
+            # Clang 19+ is required: libstdc++'s <expected> is gated on __cpp_concepts >= 202002L,
+            # which Clang 18 does not define. Clang uses the newest installed libstdc++ (>= 14).
+            compiler-packages: clang-19 libstdc++-14-dev
             timeout: 40
           - name: Windows / MSVC
             os: windows-2022
