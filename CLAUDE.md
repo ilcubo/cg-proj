@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+## Project
+2110479 Computer Graphics term project. A reduced reproduction of **CK-MPM**
+(Liu, Wang, Li, ACM TOG 44(4), 2025) against quadratic MLS-MPM: 3D, Vulkan
+compute, C++23, targeting Intel Iris Xe and RTX 3050 Laptop, Windows + Linux.
+Only the finished project is submitted.
+
+Research question (spec §1, verbatim):
+
+> **On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does
+> CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost
+> or gain in accuracy?**
+
+Full design: `docs/target/specs/2026-12-04-ck-mpm-vulkan-design.md`.
+
+## Docs rule (important)
+- `docs/target/` = **what we aim for**: proposal, specs, plans, course template.
+  Change only when the target changes. Never put results here.
+- `docs/methods/` = **how we actually implemented things**: equations as
+  implemented, design decisions, deviations from target with the reason.
+- `docs/results/` = **measured results**: one file or dir per experiment with
+  date, commit, GPU/OS/driver, command, raw data path, table.
+- Log all AI help in `docs/ai-use-log.md` (with the human check/correction).
+
+## Build and run
+Makefile shortcuts (`PRESET ?= debug`, build dir `build/<preset>`):
+
+| Command | Does |
+|---|---|
+| `make configure` | `cmake --preset $(PRESET)` |
+| `make build` | build with `PRESET` |
+| `make release` | `PRESET=release` build |
+| `make run ARGS="..."` | build, then run `ckmpm` with `ARGS` |
+| `make selftest` | `ckmpm --selftest` (headless GPU check) |
+| `make test` | ctest |
+| `make lsp` | refresh `compile_commands.json` |
+| `make format` | clang-format |
+| `make package` | release archive |
+| `make clean` | remove build dir |
+
+Presets: `debug`, `release`, `ci`, `vs2022`. Windows without make, from a VS 2022
+Developer shell: `cmake --preset release` then `cmake --build --preset release`
+(or open the folder with the `vs2022` preset). Executable: `ckmpm`.
+
+## Conventions
+- C++23, namespace `ckmpm`.
+- GLSL lives in `shaders/` and is embedded at build time.
+- Debug builds run with Vulkan validation on.
+- Every GPU pass is wrapped in a timestamp scope.
+- No claims without numbers (record them in `docs/results/`).
+- The CPU reference checks the GPU, not the other way round.
+- No LICENSE file yet; do not add one.
+
+## Reference
+Prior 2D prototype at `~/Tmp/mpm_profile` (Rust/wgpu): reference for benchmark
+protocols and findings, not code to copy.
