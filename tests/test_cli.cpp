@@ -45,7 +45,7 @@ TEST_CASE("parse_cli: --adapter takes a value") {
     const auto r = parse({"--adapter", "RTX"});
     REQUIRE(r.has_value());
     REQUIRE(r->adapter.has_value());
-    CHECK(*r->adapter == "RTX");
+    CHECK(r->adapter == "RTX");
 }
 
 TEST_CASE("parse_cli: --adapter without a value is an error") {
@@ -76,7 +76,7 @@ TEST_CASE("parse_cli: --frames takes a positive count") {
     const auto r = parse({"--frames", "120", "--exercise-window"});
     REQUIRE(r.has_value());
     REQUIRE(r->frames.has_value());
-    CHECK(*r->frames == 120u);
+    CHECK(r->frames == 120U);
     CHECK(r->exercise_window);
 }
 

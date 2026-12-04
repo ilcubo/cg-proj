@@ -2,6 +2,7 @@
 
 #include "gpu/context.hpp"
 
+#include <array>
 #include <format>
 #include <stdexcept>
 
@@ -23,7 +24,7 @@ GpuTimer::GpuTimer(GpuContext &context, uint32_t max_scopes)
     info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
     info.queryType = VK_QUERY_TYPE_TIMESTAMP;
     info.queryCount = 2 * max_scopes_;
-    if (VkResult r = vkCreateQueryPool(device_, &info, nullptr, &pool_); r != VK_SUCCESS) {
+    if (const VkResult r = vkCreateQueryPool(device_, &info, nullptr, &pool_); r != VK_SUCCESS) {
         throw std::runtime_error(std::format("vkCreateQueryPool failed ({})", vk_result_name(r)));
     }
     // hostQueryReset: the pool starts in a defined (unavailable) state before its first use.
@@ -48,7 +49,7 @@ uint32_t GpuTimer::begin(VkCommandBuffer cmd, std::string_view name) {
             std::format("GpuTimer: more than {} scopes (at '{}')", max_scopes_, name));
     }
     const auto scope = static_cast<uint32_t>(scopes_.size());
-    scopes_.push_back({std::string(name), false});
+    scopes_.push_back({.name = std::string(name), .ended = false});
     vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool_, 2 * scope);
     return scope;
 }
@@ -57,7 +58,7 @@ void GpuTimer::end(VkCommandBuffer cmd, uint32_t scope) {
     if (scope >= scopes_.size() || scopes_[scope].ended) {
         throw std::logic_error(std::format("GpuTimer: end() on invalid or ended scope {}", scope));
     }
-    vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool_, 2 * scope + 1);
+    vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool_, (2 * scope) + 1);
     scopes_[scope].ended = true;
 }
 
@@ -68,15 +69,16 @@ std::vector<TimedScope> GpuTimer::resolve() {
         if (!scopes_[i].ended) {
             continue; // WAIT_BIT on a never-written query would block forever
         }
-        uint64_t ticks[2] = {};
-        const VkResult r =
-            vkGetQueryPoolResults(device_, pool_, 2 * i, 2, sizeof(ticks), ticks, sizeof(uint64_t),
-                                  VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+        std::array<uint64_t, 2> ticks{};
+        const VkResult r = vkGetQueryPoolResults(device_, pool_, 2 * i, 2, sizeof(ticks),
+                                                 ticks.data(), sizeof(uint64_t),
+                                                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
         if (r != VK_SUCCESS) {
             throw std::runtime_error(
                 std::format("vkGetQueryPoolResults failed ({})", vk_result_name(r)));
         }
-        out.push_back({scopes_[i].name, ticks_to_ms(ticks[0], ticks[1], period_ns_, valid_bits_)});
+        out.push_back({.name = scopes_[i].name,
+                       .ms = ticks_to_ms(ticks[0], ticks[1], period_ns_, valid_bits_)});
     }
     return out;
 }

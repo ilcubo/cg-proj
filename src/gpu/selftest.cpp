@@ -80,11 +80,11 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
     const VkDevice device = ctx.device();
     Resources res(device);
 
-    Buffer gpu(ctx.allocator(),
-               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0);
-    Buffer readback(ctx.allocator(), VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                    VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT |
-                        VMA_ALLOCATION_CREATE_MAPPED_BIT);
+    const Buffer gpu(ctx.allocator(),
+                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, 0);
+    const Buffer readback(ctx.allocator(), VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                          VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT |
+                              VMA_ALLOCATION_CREATE_MAPPED_BIT);
 
     const auto spirv = shaders::selftest_comp;
     VkShaderModuleCreateInfo shader_info{};
@@ -105,7 +105,8 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
     check(vkCreateDescriptorSetLayout(device, &set_layout_info, nullptr, &res.set_layout),
           "vkCreateDescriptorSetLayout");
 
-    VkPushConstantRange push_range{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(uint32_t)};
+    const VkPushConstantRange push_range{
+        .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT, .offset = 0, .size = sizeof(uint32_t)};
     VkPipelineLayoutCreateInfo layout_info{};
     layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     layout_info.setLayoutCount = 1;
@@ -126,7 +127,8 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
         vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_info, nullptr, &res.pipeline),
         "vkCreateComputePipelines");
 
-    VkDescriptorPoolSize pool_size{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1};
+    const VkDescriptorPoolSize pool_size{.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                                         .descriptorCount = 1};
     VkDescriptorPoolCreateInfo pool_info{};
     pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pool_info.maxSets = 1;
@@ -142,7 +144,8 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
     set_info.descriptorSetCount = 1;
     set_info.pSetLayouts = &res.set_layout;
     check(vkAllocateDescriptorSets(device, &set_info, &set), "vkAllocateDescriptorSets");
-    VkDescriptorBufferInfo buffer_desc{gpu.buffer, 0, VK_WHOLE_SIZE};
+    const VkDescriptorBufferInfo buffer_desc{
+        .buffer = gpu.buffer, .offset = 0, .range = VK_WHOLE_SIZE};
     VkWriteDescriptorSet write{};
     write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
     write.dstSet = set;
@@ -203,7 +206,7 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
     dep.pBufferMemoryBarriers = &to_copy;
     vkCmdPipelineBarrier2(cmd, &dep);
 
-    VkBufferCopy region{0, 0, kBytes};
+    const VkBufferCopy region{.srcOffset = 0, .dstOffset = 0, .size = kBytes};
     vkCmdCopyBuffer(cmd, gpu.buffer, readback.buffer, 1, &region);
 
     VkBufferMemoryBarrier2 to_host = to_copy;
@@ -232,9 +235,9 @@ std::pair<uint32_t, double> run_fill(GpuContext &ctx) {
     const auto *values = static_cast<const uint32_t *>(readback.info.pMappedData);
     uint32_t wrong = 0;
     for (uint32_t i = 0; i < kCount; ++i) {
-        if (values[i] != 2u * i) {
+        if (values[i] != 2U * i) {
             if (wrong < 5) {
-                std::println(stderr, "selftest: out[{}] = {}, expected {}", i, values[i], 2u * i);
+                std::println(stderr, "selftest: out[{}] = {}, expected {}", i, values[i], 2U * i);
             }
             ++wrong;
         }

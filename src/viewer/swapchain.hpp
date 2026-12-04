@@ -25,16 +25,20 @@ class Swapchain {
     // idle. Falls back to FIFO when `present_mode` is not supported.
     void recreate(uint32_t width, uint32_t height, VkPresentModeKHR present_mode);
 
-    VkSwapchainKHR handle() const { return swapchain_; }
-    VkFormat format() const { return format_; }
-    VkExtent2D extent() const { return extent_; }
-    VkPresentModeKHR present_mode() const { return present_mode_; }
-    uint32_t image_count() const { return static_cast<uint32_t>(images_.size()); }
-    VkImage image(uint32_t index) const { return images_[index]; }
-    VkImageView view(uint32_t index) const { return views_[index]; }
-    VkSemaphore render_finished(uint32_t index) const { return render_finished_[index]; }
+    [[nodiscard]] VkSwapchainKHR handle() const { return swapchain_; }
+    [[nodiscard]] VkFormat format() const { return format_; }
+    [[nodiscard]] VkExtent2D extent() const { return extent_; }
+    [[nodiscard]] VkPresentModeKHR present_mode() const { return present_mode_; }
+    [[nodiscard]] uint32_t image_count() const { return static_cast<uint32_t>(images_.size()); }
+    [[nodiscard]] VkImage image(uint32_t index) const { return images_[index]; }
+    [[nodiscard]] VkImageView view(uint32_t index) const { return views_[index]; }
+    [[nodiscard]] VkSemaphore render_finished(uint32_t index) const {
+        return render_finished_[index];
+    }
     // Present modes the surface supports, in the order FIFO, MAILBOX, IMMEDIATE.
-    std::span<const VkPresentModeKHR> supported_present_modes() const { return supported_modes_; }
+    [[nodiscard]] std::span<const VkPresentModeKHR> supported_present_modes() const {
+        return supported_modes_;
+    }
 
   private:
     void build(uint32_t width, uint32_t height, VkPresentModeKHR present_mode);
@@ -43,7 +47,7 @@ class Swapchain {
     GpuContext &context_;
     VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
     VkFormat format_ = VK_FORMAT_UNDEFINED;
-    VkExtent2D extent_{0, 0};
+    VkExtent2D extent_{.width = 0, .height = 0};
     VkPresentModeKHR present_mode_ = VK_PRESENT_MODE_FIFO_KHR;
     std::vector<VkImage> images_;
     std::vector<VkImageView> views_;

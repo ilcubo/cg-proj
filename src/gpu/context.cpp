@@ -92,7 +92,7 @@ std::optional<uint32_t> find_queue_family(VkPhysicalDevice device, VkSurfaceKHR 
         if (surface != VK_NULL_HANDLE) {
             VkBool32 present = VK_FALSE;
             if (vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &present) != VK_SUCCESS ||
-                !present) {
+                present == VK_FALSE) {
                 continue;
             }
         }
@@ -124,7 +124,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL GpuContext::debug_callback(
 
 std::expected<std::unique_ptr<GpuContext>, std::string>
 GpuContext::create(const GpuContextDesc &desc) {
-    if (VkResult r = volkInitialize(); r != VK_SUCCESS) {
+    if (const VkResult r = volkInitialize(); r != VK_SUCCESS) {
         return std::unexpected(std::format("Vulkan loader not found ({})", vk_result_name(r)));
     }
 
@@ -233,7 +233,7 @@ GpuContext::create(const GpuContextDesc &desc) {
     std::vector<Candidate> usable;
     for (auto &device : *candidates) {
         if (auto family = find_queue_family(device.physical_device, ctx->surface_)) {
-            usable.push_back({device, *family});
+            usable.push_back({.device = device, .family = *family});
         }
     }
     if (desc.adapter_substring) {
@@ -258,7 +258,7 @@ GpuContext::create(const GpuContextDesc &desc) {
         return device_type_rank(c.device.properties.deviceType);
     });
 
-    vkb::DeviceBuilder device_builder(chosen->device);
+    const vkb::DeviceBuilder device_builder(chosen->device);
     auto device = device_builder.build();
     if (!device) {
         return std::unexpected(vkb_error("cannot create Vulkan device", device.full_error()));
@@ -294,13 +294,13 @@ GpuContext::create(const GpuContextDesc &desc) {
     allocator_info.physicalDevice = ctx->physical_device_;
     allocator_info.device = ctx->device_;
     VmaVulkanFunctions functions{};
-    if (VkResult r = vmaImportVulkanFunctionsFromVolk(&allocator_info, &functions);
+    if (const VkResult r = vmaImportVulkanFunctionsFromVolk(&allocator_info, &functions);
         r != VK_SUCCESS) {
         return std::unexpected(
             std::format("vmaImportVulkanFunctionsFromVolk failed ({})", vk_result_name(r)));
     }
     allocator_info.pVulkanFunctions = &functions;
-    if (VkResult r = vmaCreateAllocator(&allocator_info, &ctx->allocator_); r != VK_SUCCESS) {
+    if (const VkResult r = vmaCreateAllocator(&allocator_info, &ctx->allocator_); r != VK_SUCCESS) {
         return std::unexpected(std::format("vmaCreateAllocator failed ({})", vk_result_name(r)));
     }
 

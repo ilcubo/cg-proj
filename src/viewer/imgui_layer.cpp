@@ -8,9 +8,9 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <cstdio>
 #include <format>
-#include <iterator>
 #include <print>
 #include <stdexcept>
 
@@ -30,18 +30,19 @@ ImGuiLayer::ImGuiLayer(GpuContext &context, SDL_Window *window, VkFormat color_f
                        uint32_t frames_in_flight)
     : device_(context.device()) {
     // The Vulkan backend (v1.93) uses separate sampled-image and sampler descriptors.
-    const VkDescriptorPoolSize sizes[] = {
-        {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 16},
-        {VK_DESCRIPTOR_TYPE_SAMPLER, 4},
-        {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16},
+    const std::array sizes = {
+        VkDescriptorPoolSize{.type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = 16},
+        VkDescriptorPoolSize{.type = VK_DESCRIPTOR_TYPE_SAMPLER, .descriptorCount = 4},
+        VkDescriptorPoolSize{.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                             .descriptorCount = 16},
     };
     VkDescriptorPoolCreateInfo pool_info{};
     pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pool_info.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
     pool_info.maxSets = 36;
-    pool_info.poolSizeCount = static_cast<uint32_t>(std::size(sizes));
-    pool_info.pPoolSizes = sizes;
-    if (VkResult r = vkCreateDescriptorPool(device_, &pool_info, nullptr, &pool_);
+    pool_info.poolSizeCount = static_cast<uint32_t>(sizes.size());
+    pool_info.pPoolSizes = sizes.data();
+    if (const VkResult r = vkCreateDescriptorPool(device_, &pool_info, nullptr, &pool_);
         r != VK_SUCCESS) {
         throw std::runtime_error(
             std::format("vkCreateDescriptorPool (imgui) failed ({})", vk_result_name(r)));
@@ -96,6 +97,9 @@ ImGuiLayer::~ImGuiLayer() {
     }
 }
 
+// These forward to Dear ImGui's global context, which this object owns: they are members (not
+// static) so they can only be called while the layer exists.
+// NOLINTBEGIN(readability-convert-member-functions-to-static)
 void ImGuiLayer::process_event(const SDL_Event &event) { ImGui_ImplSDL3_ProcessEvent(&event); }
 
 void ImGuiLayer::new_frame() {
@@ -109,5 +113,6 @@ void ImGuiLayer::end_frame() { ImGui::Render(); }
 void ImGuiLayer::record(VkCommandBuffer cmd) {
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
 }
+// NOLINTEND(readability-convert-member-functions-to-static)
 
 } // namespace ckmpm

@@ -111,7 +111,10 @@ class FrameRing {
 // Declared after every GPU resource, so it runs first on scope exit (also on exceptions).
 struct DeviceIdleGuard {
     VkDevice device;
+    explicit DeviceIdleGuard(VkDevice d) : device(d) {}
     ~DeviceIdleGuard() { vkDeviceWaitIdle(device); }
+    DeviceIdleGuard(const DeviceIdleGuard &) = delete;
+    DeviceIdleGuard &operator=(const DeviceIdleGuard &) = delete;
 };
 
 // --- statistics ----------------------------------------------------------------
@@ -127,7 +130,7 @@ struct GpuStat {
 class Stats {
   public:
     void add_cpu_frame(double ms) {
-        cpu_avg_ms_ = cpu_samples_ == 0 ? ms : cpu_avg_ms_ + kSmoothing * (ms - cpu_avg_ms_);
+        cpu_avg_ms_ = cpu_samples_ == 0 ? ms : cpu_avg_ms_ + (kSmoothing * (ms - cpu_avg_ms_));
         cpu_sum_ms_ += ms;
         ++cpu_samples_;
     }
@@ -140,7 +143,8 @@ class Stats {
                 }
             }
             if (stat == nullptr) {
-                stat = &gpu_.emplace_back(GpuStat{s.name, s.ms, s.ms, 0.0, 0});
+                stat = &gpu_.emplace_back(GpuStat{
+                    .name = s.name, .last_ms = s.ms, .avg_ms = s.ms, .sum_ms = 0.0, .samples = 0});
             }
             stat->last_ms = s.ms;
             stat->avg_ms += kSmoothing * (s.ms - stat->avg_ms);
@@ -148,11 +152,11 @@ class Stats {
             ++stat->samples;
         }
     }
-    double cpu_avg_ms() const { return cpu_avg_ms_; }
-    double cpu_mean_ms() const {
+    [[nodiscard]] double cpu_avg_ms() const { return cpu_avg_ms_; }
+    [[nodiscard]] double cpu_mean_ms() const {
         return cpu_samples_ == 0 ? 0.0 : cpu_sum_ms_ / static_cast<double>(cpu_samples_);
     }
-    const std::vector<GpuStat> &gpu() const { return gpu_; }
+    [[nodiscard]] const std::vector<GpuStat> &gpu() const { return gpu_; }
 
   private:
     double cpu_avg_ms_ = 0.0;
@@ -163,7 +167,7 @@ class Stats {
 
 // --- unattended window exercise (--exercise-window) ----------------------------
 
-enum class WindowAction {
+enum class WindowAction : std::uint8_t {
     Resize800x600,
     Resize1600x900,
     Maximize,
@@ -183,19 +187,19 @@ struct ExerciseStep {
 };
 
 constexpr std::array kExercise = {
-    ExerciseStep{30, WindowAction::Resize800x600},
-    ExerciseStep{60, WindowAction::Resize1600x900},
-    ExerciseStep{90, WindowAction::Maximize},
-    ExerciseStep{120, WindowAction::Restore},
-    ExerciseStep{150, WindowAction::Minimize},
-    ExerciseStep{180, WindowAction::Restore},
+    ExerciseStep{.at_iteration = 30, .action = WindowAction::Resize800x600},
+    ExerciseStep{.at_iteration = 60, .action = WindowAction::Resize1600x900},
+    ExerciseStep{.at_iteration = 90, .action = WindowAction::Maximize},
+    ExerciseStep{.at_iteration = 120, .action = WindowAction::Restore},
+    ExerciseStep{.at_iteration = 150, .action = WindowAction::Minimize},
+    ExerciseStep{.at_iteration = 180, .action = WindowAction::Restore},
     // Tiling Wayland compositors ignore minimize; hiding takes the same skip-render path.
-    ExerciseStep{210, WindowAction::Hide},
-    ExerciseStep{240, WindowAction::Show},
-    ExerciseStep{270, WindowAction::Resize1280x720},
-    ExerciseStep{290, WindowAction::PresentMailbox},
-    ExerciseStep{310, WindowAction::PresentImmediate},
-    ExerciseStep{330, WindowAction::PresentFifo},
+    ExerciseStep{.at_iteration = 210, .action = WindowAction::Hide},
+    ExerciseStep{.at_iteration = 240, .action = WindowAction::Show},
+    ExerciseStep{.at_iteration = 270, .action = WindowAction::Resize1280x720},
+    ExerciseStep{.at_iteration = 290, .action = WindowAction::PresentMailbox},
+    ExerciseStep{.at_iteration = 310, .action = WindowAction::PresentImmediate},
+    ExerciseStep{.at_iteration = 330, .action = WindowAction::PresentFifo},
 };
 constexpr uint64_t kExerciseEnd = 350; // a few frames after the last step
 
@@ -277,7 +281,11 @@ void image_barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout old_layout,
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    barrier.subresourceRange = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                                .baseMipLevel = 0,
+                                .levelCount = 1,
+                                .baseArrayLayer = 0,
+                                .layerCount = 1};
     VkDependencyInfo dep{};
     dep.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
     dep.imageMemoryBarrierCount = 1;
@@ -293,10 +301,10 @@ void begin_rendering(VkCommandBuffer cmd, VkImageView view, VkExtent2D extent,
     color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     color.loadOp = load_op;
     color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    color.clearValue.color = {{0.08f, 0.09f, 0.11f, 1.0f}};
+    color.clearValue.color = {{0.08F, 0.09F, 0.11F, 1.0F}};
     VkRenderingInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    info.renderArea = {{0, 0}, extent};
+    info.renderArea = {.offset = {.x = 0, .y = 0}, .extent = extent};
     info.layerCount = 1;
     info.colorAttachmentCount = 1;
     info.pColorAttachments = &color;
@@ -385,7 +393,7 @@ void build_panel(const GpuContext &ctx, const Swapchain &swapchain, const Stats 
     const VkExtent2D e = swapchain.extent();
     ImGui::Text("Swapchain: %ux%u, %u images", e.width, e.height, swapchain.image_count());
     if (ImGui::BeginCombo("Present mode", present_mode_name(requested_mode))) {
-        for (VkPresentModeKHR mode : swapchain.supported_present_modes()) {
+        for (const VkPresentModeKHR mode : swapchain.supported_present_modes()) {
             if (ImGui::Selectable(present_mode_name(mode), mode == requested_mode)) {
                 requested_mode = mode;
             }
@@ -408,7 +416,7 @@ WindowPixels window_pixels(SDL_Window *window) {
     if (!SDL_GetWindowSizeInPixels(window, &w, &h) || w <= 0 || h <= 0) {
         return {};
     }
-    return {static_cast<uint32_t>(w), static_cast<uint32_t>(h)};
+    return {.width = static_cast<uint32_t>(w), .height = static_cast<uint32_t>(h)};
 }
 
 int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
@@ -417,14 +425,14 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
 
     WindowPixels size = window_pixels(window);
     if (size.width == 0) {
-        size = {kInitialWidth, kInitialHeight};
+        size = {.width = kInitialWidth, .height = kInitialHeight};
     }
     VkPresentModeKHR requested_mode = VK_PRESENT_MODE_FIFO_KHR;
     Swapchain swapchain(ctx, size.width, size.height, requested_mode);
     WindowPixels swapchain_size = size; // size the swapchain was last requested for
     ImGuiLayer imgui(ctx, window, swapchain.format(), kFramesInFlight);
     FrameRing frames(ctx);
-    DeviceIdleGuard idle_guard{device}; // destroyed first: GPU idle before the rest
+    const DeviceIdleGuard idle_guard{device}; // destroyed first: GPU idle before the rest
 
     auto log_swapchain = [&](const char *what) {
         if (verbose) {
@@ -513,10 +521,14 @@ int run_loop(const Options &options, GpuContext &ctx, SDL_Window *window) {
         }
         skipping = false;
 
-        const char *reason = dirty_reason != nullptr                      ? dirty_reason
-                             : pixels != swapchain_size                   ? "resize"
-                             : requested_mode != swapchain.present_mode() ? "present mode"
-                                                                          : nullptr;
+        const char *reason = dirty_reason;
+        if (reason == nullptr) {
+            if (pixels != swapchain_size) {
+                reason = "resize";
+            } else if (requested_mode != swapchain.present_mode()) {
+                reason = "present mode";
+            }
+        }
         if (reason != nullptr) {
             vkDeviceWaitIdle(device);
             swapchain.recreate(pixels.width, pixels.height, requested_mode);
@@ -633,13 +645,13 @@ int run_viewer(const Options &options) {
 #else
     constexpr bool debug_build = true;
 #endif
-    SdlVideo sdl;
+    const SdlVideo sdl;
     if (!sdl.ok) {
         std::println(stderr, "ckmpm: SDL_Init(SDL_INIT_VIDEO) failed: {}", SDL_GetError());
         return 3;
     }
-    WindowPtr window(SDL_CreateWindow("ckmpm", kInitialWidth, kInitialHeight,
-                                      SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE));
+    const WindowPtr window(SDL_CreateWindow("ckmpm", kInitialWidth, kInitialHeight,
+                                            SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE));
     if (!window) {
         std::println(stderr, "ckmpm: SDL_CreateWindow failed: {}", SDL_GetError());
         return 3;

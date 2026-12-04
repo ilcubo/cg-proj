@@ -41,19 +41,19 @@ class GpuContext {
     GpuContext(const GpuContext &) = delete;
     GpuContext &operator=(const GpuContext &) = delete;
 
-    VkInstance instance() const { return instance_; }
-    VkPhysicalDevice physical_device() const { return physical_device_; }
-    VkDevice device() const { return device_; }
-    VmaAllocator allocator() const { return allocator_; }
-    VkQueue queue() const { return queue_; }
-    uint32_t queue_family() const { return queue_family_; }
-    VkSurfaceKHR surface() const { return surface_; } // VK_NULL_HANDLE when headless
-    double timestamp_period_ns() const { return timestamp_period_ns_; }
-    uint32_t timestamp_valid_bits() const { return timestamp_valid_bits_; }
-    const std::string &device_name() const { return device_name_; }
-    const std::string &driver_info() const { return driver_info_; }
-    bool validation_enabled() const { return validation_enabled_; }
-    uint32_t validation_error_count() const { return validation_errors_.load(); }
+    [[nodiscard]] VkInstance instance() const { return instance_; }
+    [[nodiscard]] VkPhysicalDevice physical_device() const { return physical_device_; }
+    [[nodiscard]] VkDevice device() const { return device_; }
+    [[nodiscard]] VmaAllocator allocator() const { return allocator_; }
+    [[nodiscard]] VkQueue queue() const { return queue_; }
+    [[nodiscard]] uint32_t queue_family() const { return queue_family_; }
+    [[nodiscard]] VkSurfaceKHR surface() const { return surface_; } // VK_NULL_HANDLE when headless
+    [[nodiscard]] double timestamp_period_ns() const { return timestamp_period_ns_; }
+    [[nodiscard]] uint32_t timestamp_valid_bits() const { return timestamp_valid_bits_; }
+    [[nodiscard]] const std::string &device_name() const { return device_name_; }
+    [[nodiscard]] const std::string &driver_info() const { return driver_info_; }
+    [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
+    [[nodiscard]] uint32_t validation_error_count() const { return validation_errors_.load(); }
 
   private:
     GpuContext() = default;
