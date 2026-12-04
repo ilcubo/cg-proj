@@ -31,12 +31,13 @@ them before the PR if they fall behind.
 1. Push your branch and open a PR with base `dev`. The default template
    (`.github/pull_request_template.md`) opens automatically; fill in every
    section or write "None" / "n/a".
-2. Required: the CI jobs and the `lint` job pass.
+2. Required: the CI jobs and `Lint (pre-commit)` pass.
 3. Approvals are not required for now (team decision, 2026-12-04). Revisit
    this when the team grows. Ask for a review anyway when the change touches
    simulation code or the Vulkan synchronization.
-4. Merge with **squash**. The PR title becomes the commit message, so it
-   follows the commit style below.
+4. Merge with **squash** (merge commits are only for the back-merge after a
+   release). The PR title becomes the commit message, so it follows the commit
+   style below.
 
 ## Commit and PR title style
 Conventional prefix, imperative summary, no trailing period:
@@ -63,8 +64,14 @@ Details are in [CLAUDE.md](CLAUDE.md#docs-rule-important).
 3. Merge with a **merge commit** (no squash), so `dev` and `main` keep a shared
    history.
 4. Tag `vX.Y.Z` on `main` after the merge and push the tag. The release
-   workflow publishes both archives. The tag must equal `PROJECT_VERSION`; a
-   `-suffix` (for example `v0.1.0-rc1`) makes it a pre-release.
+   workflow publishes both archives. The tag, after stripping `v` and any
+   `-suffix`, must equal `PROJECT_VERSION`; a suffix (for example `v0.1.0-rc1`)
+   makes it a pre-release.
+5. After each release, back-merge `main` into `dev`: open a PR `main` -> `dev`
+   and merge it with **Create a merge commit** (not squash). This puts the
+   release merge commit into `dev`'s history, so the next `dev` -> `main` PR
+   starts from a shared base. (Locally, only if protection allows it:
+   `git switch dev && git merge --no-ff main && git push`; prefer the PR.)
 
 Details and the checks the workflow runs: [docs/methods/release.md](docs/methods/release.md).
 CI jobs: [docs/methods/ci.md](docs/methods/ci.md).
@@ -73,15 +80,20 @@ CI jobs: [docs/methods/ci.md](docs/methods/ci.md).
 Repository owner, once (Settings -> Branches). The `dev` branch must exist first
 (`git push origin main:dev`, or create it in the GitHub UI).
 
-- [ ] Default branch for new PRs: `dev`
+- [ ] Repository default branch: `dev` (Settings -> General). This is also the
+      branch clones check out and the one GitHub reads PR templates from, so
+      `.github/` must be on `dev` first
 - [ ] `main` and `dev`: require a pull request before merging
-- [ ] `main` and `dev`: require status checks to pass, and require branches to
-      be up to date. Checks: `Linux / GCC 14`, `Linux / Clang 18`,
-      `Windows / MSVC`, `Lint (pre-commit)`
+- [ ] `main` and `dev`: require status checks to pass: `Linux / GCC 14`,
+      `Linux / Clang 18`, `Windows / MSVC`, `Lint (pre-commit)`. Do not require
+      branches to be up to date (the back-merge step above covers `main`)
 - [ ] `main` and `dev`: block force pushes and deletion
 - [ ] Required approvals: 0 for now (see above)
-- [ ] `dev`: allow squash merging only
-- [ ] `main`: allow merge commits only, and accept PRs from `dev` only (by
-      convention; GitHub cannot restrict the source branch)
+- [ ] Merge methods (repo-wide, not per branch): allow squash merging and merge
+      commits, disallow rebase merging. Squash for feature PRs into `dev`;
+      merge commits only for release PRs and the back-merge (convention)
+- [ ] Default commit message for squash merges: Pull request title
+- [ ] `main` takes PRs from `dev` only (by convention; GitHub cannot restrict
+      the source branch)
 - [ ] Do not restrict tag creation until the first release has been tried with a
       `-rc` tag

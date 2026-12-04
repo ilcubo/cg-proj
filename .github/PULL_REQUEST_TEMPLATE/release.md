@@ -30,3 +30,4 @@ Run the release build from this branch on real hardware.
 ## After merge
 - [ ] Tag `vX.Y.Z` on the `main` merge commit and push the tag (use `vX.Y.Z-<suffix>` for a pre-release)
 - [ ] The release workflow published both archives (`ckmpm-<version>-windows-x64.zip`, `ckmpm-<version>-linux-x86_64.tar.gz`)
+- [ ] Back-merge `main` into `dev` (PR `main` -> `dev`, **Create a merge commit**, not squash)
