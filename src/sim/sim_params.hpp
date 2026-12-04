@@ -2,6 +2,8 @@
 
 #include <glm/vec3.hpp>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 
@@ -26,6 +28,17 @@ struct SimParams {
   Kernel kernel = Kernel::Quadratic;
   Strategy strategy = Strategy::GLink;
 };
+
+// True while the GPU passes for `kernel` are placeholders (ballistic g2p, no
+// P2G physics; docs/methods/sim-base.md). Lane B flips one kernel at a time as
+// its real passes land, so a placeholder timing is never labelled real.
+inline constexpr std::array<bool, 2> kPlaceholderPhysics{
+    true,  // Kernel::Quadratic
+    true,  // Kernel::Compact
+};
+constexpr bool placeholder_physics(Kernel kernel) {
+  return kPlaceholderPhysics.at(static_cast<size_t>(kernel));
+}
 
 // Quantities computed from SimParams.
 struct Derived {

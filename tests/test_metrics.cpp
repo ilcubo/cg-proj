@@ -1,4 +1,5 @@
 #include "sim/metrics.hpp"
+#include "sim/sim_params.hpp"
 #include "sim/particles.hpp"
 
 #include <doctest/doctest.h>
@@ -24,7 +25,7 @@ ParticleState sample() {
 
 TEST_CASE("compare: identical states have zero error") {
   const ParticleState a = sample();
-  const Errors e = compare(a, a, 1.0);
+  const Errors e = compare(a, a, 1.0, 1e-6);
   CHECK(e.pos_rmse_norm == 0.0);
   CHECK(e.vel_rel_l2 == 0.0);
   CHECK(e.F_rel_fro == 0.0);
@@ -37,7 +38,7 @@ TEST_CASE("compare: a uniform shift of 1e-3 domain is 1e-3 position error") {
   for (auto& x : test.x) {
     x.x += 2e-3;  // domain 2.0
   }
-  const Errors e = compare(test, ref, 2.0);
+  const Errors e = compare(test, ref, 2.0, 1e-6);
   CHECK(e.pos_rmse_norm == doctest::Approx(1e-3));
 }
 
@@ -50,7 +51,7 @@ TEST_CASE("compare: velocity and F errors are relative") {
   for (auto& f : test.F) {
     f *= 1.02;
   }
-  const Errors e = compare(test, ref, 1.0);
+  const Errors e = compare(test, ref, 1.0, 1e-6);
   CHECK(e.vel_rel_l2 == doctest::Approx(0.01));
   CHECK(e.F_rel_fro == doctest::Approx(0.02));
   CHECK_FALSE(within(e, kTolerance));
@@ -58,19 +59,42 @@ TEST_CASE("compare: velocity and F errors are relative") {
 
 TEST_CASE("compare: zero reference velocity uses the floor, no NaN") {
   const ParticleState a = ParticleState::with_count(5);
-  const Errors e = compare(a, a, 1.0);
+  const Errors e = compare(a, a, 1.0, 0.01);
   CHECK(e.vel_rel_l2 == 0.0);
   ParticleState b = a;
   b.v[0].x = 1e-9;
-  const Errors f = compare(b, a, 1.0);
+  const Errors f = compare(b, a, 1.0, 0.01);
   CHECK(f.vel_rel_l2 > 0.0);
   CHECK(f.vel_rel_l2 < 1.0);
 }
 
+TEST_CASE("compare: a settled scene's FP32-sized velocity noise passes") {
+  // Reference at rest up to 1e-5 m/s; the test differs by 1e-5 m/s per
+  // particle. Against a floor of |g| dt per particle this is far inside the
+  // 1e-2 tolerance; against the norm of the reference alone it would be ~1.
+  const size_t n = 100;
+  ParticleState ref = ParticleState::with_count(n);
+  ParticleState test = ParticleState::with_count(n);
+  for (size_t p = 0; p < n; ++p) {
+    ref.v[p].y = 1e-5;
+    test.v[p].y = 2e-5;
+  }
+  const double scale = 9.81 * 8e-4;
+  const Errors e = compare(test, ref, 1.0, scale);
+  CHECK(e.vel_rel_l2 == doctest::Approx(1e-5 / scale));
+  CHECK(e.vel_rel_l2 < kTolerance.vel_rel_l2);
+}
+
+TEST_CASE("velocity_scale is |g| dt") {
+  const SimParams p;
+  const Derived d = derive(p);
+  CHECK(velocity_scale(p, d) == doctest::Approx(9.81 * d.dt));
+}
+
 TEST_CASE("compare: size mismatch throws") {
-  CHECK_THROWS_AS(
-      compare(ParticleState::with_count(2), ParticleState::with_count(3), 1.0),
-      std::invalid_argument);
+  CHECK_THROWS_AS(compare(ParticleState::with_count(2),
+                          ParticleState::with_count(3), 1.0, 1e-6),
+                  std::invalid_argument);
 }
 
 TEST_CASE("within: NaN is never within tolerance") {

@@ -16,11 +16,6 @@ namespace ckmpm {
 class GpuContext;
 class GpuTimer;
 
-// True while the material, p2g and grid_update passes are placeholders and g2p
-// is the ballistic stand-in (docs/methods/sim-base.md). Lane B sets it to false
-// once the real MPM passes land.
-inline constexpr bool kPlaceholderPhysics = true;
-
 // Owns the GPU particle and grid buffers and records the MPM substep passes.
 // Buffers are allocated once in create(); nothing is allocated while
 // recording.

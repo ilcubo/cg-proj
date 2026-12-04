@@ -16,10 +16,11 @@ void main() {
   vec3 v = pv[p].xyz + sim.gravity_dt.xyz * dt;
   vec3 x = px[p].xyz + v * dt;
   for (int axis = 0; axis < 3; ++axis) {
-    if (x[axis] < sim.wall_lo[axis]) {
+    // !(x >= lo): a NaN position is clamped too (equations section 6.5).
+    if (!(x[axis] >= sim.wall_lo[axis])) {
       x[axis] = sim.wall_lo[axis];
       v[axis] = 0.0;
-    } else if (x[axis] > sim.wall_hi[axis]) {
+    } else if (!(x[axis] <= sim.wall_hi[axis])) {
       x[axis] = sim.wall_hi[axis];
       v[axis] = 0.0;
     }

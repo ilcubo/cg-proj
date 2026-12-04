@@ -453,7 +453,7 @@ void build_sim_panel(const GpuSimulator& sim, const Stats& stats,
   const SimParams& p = sim.params();
   ImGui::Text("Kernel: %s%s",
               p.kernel == Kernel::Compact ? "CK (two grids)" : "quadratic",
-              kPlaceholderPhysics ? " (placeholder passes)" : "");
+              placeholder_physics(p.kernel) ? " (placeholder passes)" : "");
   ImGui::Text("Particles: %u, grid %u^3, dt %.3g s", sim.num_particles(),
               p.cells, sim.derived().dt);
   // Simulated time per frame over the frame interval.

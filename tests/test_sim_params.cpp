@@ -71,3 +71,9 @@ TEST_CASE("derive: dt_override wins over the CFL estimate") {
   p.dt_override = 1e-4;
   CHECK(derive(p).dt == 1e-4);
 }
+
+TEST_CASE("placeholder_physics: both kernels are placeholders in the base") {
+  static_assert(ckmpm::placeholder_physics(ckmpm::Kernel::Quadratic));
+  static_assert(ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
+  CHECK(ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
+}

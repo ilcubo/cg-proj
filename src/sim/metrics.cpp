@@ -10,8 +10,6 @@ namespace ckmpm {
 
 namespace {
 
-constexpr double kVelFloorPerSqrtN = 1e-6;
-
 double frobenius_sq(const glm::dmat3& m) {
   double sum = 0.0;
   for (int c = 0; c < 3; ++c) {
@@ -31,7 +29,7 @@ bool finite(const glm::dmat3& m) {
 }  // namespace
 
 Errors compare(const ParticleState& test, const ParticleState& ref,
-               double domain) {
+               double domain, double velocity_scale) {
   if (test.size() != ref.size()) {
     throw std::invalid_argument("compare: particle counts differ");
   }
@@ -56,15 +54,18 @@ Errors compare(const ParticleState& test, const ParticleState& ref,
   const auto count = static_cast<double>(n);
   Errors e{};
   e.pos_rmse_norm = std::sqrt(dx2 / count) / domain;
-  e.vel_rel_l2 =
-      std::sqrt(dv2) /
-      std::max(std::sqrt(v_ref2), kVelFloorPerSqrtN * std::sqrt(count));
+  e.vel_rel_l2 = std::sqrt(dv2) /
+                 std::max(std::sqrt(v_ref2), velocity_scale * std::sqrt(count));
   if (F_ref2 > 0.0) {
     e.F_rel_fro = std::sqrt(dF2 / F_ref2);
   } else {
     e.F_rel_fro = dF2 > 0.0 ? std::numeric_limits<double>::infinity() : 0.0;
   }
   return e;
+}
+
+double velocity_scale(const SimParams& params, const Derived& derived) {
+  return glm::length(params.gravity) * derived.dt;
 }
 
 Validity check_validity(const ParticleState& state) {

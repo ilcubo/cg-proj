@@ -33,19 +33,19 @@ SI units throughout. Defaults (`SimParams`, `src/sim/sim_params.hpp`):
 | `g` | gravity | (0, −9.81, 0) m/s² |
 
 Derived:
-- `μ = E / (2(1+ν))`, `λ = Eν / ((1+ν)(1−2ν))` (Lamé; py:19-20).
-- `V_p0 = dx³/ppc`, `m_p = ρ·V_p0`, the same for every particle (py:11-12 use
+- `μ = E / (2(1+ν))`, `λ = Eν / ((1+ν)(1−2ν))` (Lamé; py:22-23).
+- `V_p0 = dx³/ppc`, `m_p = ρ·V_p0`, the same for every particle (py:12-13 use
   the same rule with ppc = 8).
 
 ## 2. Time step
 
-`dt = cfl · dx / c`, `c = sqrt((λ + 2μ)/ρ)` (p-wave speed; py:65 writes the
+`dt = cfl · dx / c`, `c = sqrt((λ + 2μ)/ρ)` (p-wave speed; py:55-56 writes the
 same expression as `E(1−ν)/((1+ν)(1−2ν)ρ)`). The same dt is used for Q and
 CK in every comparison (spec §5).
 
 Default `cfl = 0.3`. **Open question for lane B:** the authors' demo is far
-more conservative: `dt = 0.1 · 0.5 · dx/c` (py:67), further capped by
-`0.5·dx/max|v_p|` (py:133) and `0.5·dx/max|v_i|` (py:262-266). The CK weight
+more conservative: `dt = 0.1 · 0.5 · dx/c` (py:58), further capped by
+`0.5·dx/max|v_p|` (py:97) and `0.5·dx/max|v_i|` (py:245). The CK weight
 gradient peaks at `2·inv_dx` against `1·inv_dx` for the quadratic spline
 (§4), so CK may need a smaller factor. Before any timing run, lane B finds the
 largest `cfl` that is stable for both kernels on the jelly-drop and beam
@@ -60,35 +60,39 @@ Node i sits at `x_i = i·dx` (grid offset 0).
   (`u ∈ [0.5, 1.5)`).
 - 1D weights for nodes `b, b+1, b+2`:
   `N0 = 0.5(1.5 − u)²`, `N1 = 0.75 − (u − 1)²`, `N2 = 0.5(u − 0.5)²`
-  (py:179).
+  (py:134).
 - 3D weight: product over axes; 27 nodes.
 - MLS inertia: `D_p = Σ_i w_ip d_ip d_ipᵀ = (dx²/4)·I` (constant), so
   `D_p⁻¹ = 4·inv_dx²·I` (Hu et al. 2018).
 
 ## 4. Compact kernel (CK): two staggered grids, 2×8 nodes
 
-1D kernel (kernel:39-44, py:73-79):
+1D kernel (kernel:39-44, py:65-66):
 
 `K1(r) = 1 − |r| + sin(2π|r|)/(2π)` for `|r| < 1`, else 0.
-`K1′(r) = sign(r)·(cos(2π|r|) − 1)` (kernel:61-64).
+`K1′(r) = sign(r)·(cos(2π|r|) − 1)` (kernel:72-75).
 
 Checks (lane B's unit tests): `K1(0) = 1`, `K1(1) = 0`,
 `K1(u) + K1(1−u) = 1` for `u ∈ [0,1]` (the sines cancel), `K1′(0) = K1′(1) = 0`,
 `K1″` continuous (C²). `max|K1′| = 2` at `|r| = 0.5`.
 
-Grids: `g = −` and `g = +` with sign `s_g = −1, +1`. Node i of grid g sits at
-`x_i = (i + s_g/4)·dx` (algo:1721: `xi = (d + gridIndex·0.25)·dx`).
+Grids: `g = −` and `g = +` with sign `s_g = −1, +1`. Index mapping: in
+this code grid index 0 is `+` (offset +1/4) and 1 is `−`
+(`make_uniforms`, `grid_offset[g]`); in the authors' code
+`consecutiveGridIndex` 0 is `−`. The order never matters for the maths;
+mind it only when comparing per-grid data with theirs. Node i of grid g sits at
+`x_i = (i + s_g/4)·dx` (algo:1722: `xi = (d + gridIndex·0.25)·dx`).
 
 Per particle and grid:
 - Base node: `b_g = floor(x_p·inv_dx − s_g/4)` per axis (algo:64-66; the
   authors truncate with a cast, which equals floor for positive coordinates).
 - Local `u = x_p·inv_dx − (b_g + s_g/4)`, `u ∈ [0, 1)`.
-- 1D weights for nodes `b_g` and `b_g+1`: `K1(u)` and `1 − K1(u)` (algo:1724-1732,
-  kernel:87-97; `1 − K1(u) = K1(1−u)`).
+- 1D weights for nodes `b_g` and `b_g+1`: `K1(u)` and `1 − K1(u)` (algo:1727-1735,
+  kernel:110; `1 − K1(u) = K1(1−u)`).
 - 3D weight: product over axes; 8 nodes per grid. On each grid the weights
   sum to 1, so each grid receives the particle's **full** mass and momentum.
 - MLS inertia, summed over **both** grids (16 nodes):
-  `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (algo:1735, 1631). It is **not** constant
+  `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (algo:1737, 1612). It is **not** constant
   (K1 does not reproduce linear functions on one grid), so it is computed and
   inverted per particle as a full 3×3 matrix.
 - Averaging: each grid alone is a full representation; G2P averages the two
@@ -103,7 +107,7 @@ Energy `Ψ(F) = μ/2 (tr(FᵀF) − 3) − μ ln J + λ/2 (ln J)²`, `J = det F`
 - Kirchhoff stress used in the transfer: `τ = P Fᵀ = μ(FFᵀ − I) + λ ln J · I`
   (no inverse, no SVD).
 
-Deviation: the authors' elastic examples use fixed-corotated (py:93-100,
+Deviation: the authors' elastic examples use fixed-corotated (py:85-91,
 material `kFixedCorotated`), which needs an SVD per particle. The spec
 (§2) fixes neo-Hookean for this project; both kernels use the same material,
 so the Q-vs-CK comparison is unaffected. Report this in the method write-up.
@@ -121,8 +125,19 @@ do not take `ln` of it.
 ### 6.3 P2G (MLS / APIC, per particle → nodes)
 Affine momentum matrix:
 - Q: `A_p = m_p C_p − dt·V_p0·(4·inv_dx²)·τ_p`.
-- CK: `A_p = m_p C_p − dt·V_p0·D̂_p⁻¹·τ_p` with `D̂_p = 0.5·D_p` from §4,
-  evaluated at the particle's current position (algo:1740-1743).
+- CK: `A_p = m_p C_p − dt·V_p0·τ_p·D̂_p⁻¹` with `D̂_p = 0.5·D_p` from §4,
+  evaluated at the particle's current position (algo:1740).
+  **Multiplication order.** MLS gives `∇w_ip ≈ w_ip·D̂_p⁻¹·d_ip`, so the
+  stress term of node i's momentum is `−dt·V_p0·w_ip·τ_p·D̂_p⁻¹·d_ip`: τ on
+  the left. The authors compute `D̂⁻¹·τ` instead
+  (`D.MatrixMultiplication(contribution)`, algo:1744). τ and D̂ are both
+  symmetric, so the two orders are transposes of each other and differ
+  whenever D̂ is not a multiple of I, which for CK it is not (off-diagonals
+  up to 23 %, §9). For Q, `D⁻¹ = 4·inv_dx²·I` and the order is irrelevant.
+  We use the derived order `τ·D̂⁻¹` (it is what MLS-MPM is; Hu et al. 2018).
+  Lane B checks the paper's equation for this term before implementing CK
+  P2G and records the result here; lane C's CPU reference has a unit test
+  with a non-diagonal D̂ so the GPU and CPU cannot silently disagree.
 
 For each node i the particle touches (27 for Q; 8 on each CK grid):
 - `m_i += w_ip m_p`
@@ -132,16 +147,16 @@ Lane B's strategies (G-link, G-coop, S-atom) change how these sums are
 gathered, never the sums themselves.
 
 ### 6.4 Grid update (per node, on every grid)
-1. If `m_i > 1e-8·m_p` (py:217-218): `v_i = (mv)_i/m_i`, else `v_i = 0`.
-2. `v_i += dt·g` (py:220).
+1. If `m_i > 1e-8·m_p` (py:151): `v_i = (mv)_i/m_i`, else `v_i = 0`.
+2. `v_i += dt·g` (py:154).
 3. Slip walls: for each axis a, if `x_i[a] < wall_lo` and `v_i[a] < 0`, set
    `v_i[a] = 0`; if `x_i[a] > wall_hi` and `v_i[a] > 0`, set `v_i[a] = 0`.
    `wall_lo = 3·dx`, `wall_hi = L − 3·dx`; `x_i` includes the CK grid offset,
    so both CK grids see the same planes.
    Deviation: the authors zero the whole velocity in a band of 8 cells
-   (sticky, py:222-228). The spec (§5) asks for slip walls.
+   (sticky, py:157-162). The spec (§5) asks for slip walls.
 4. Pinned nodes (cantilever): `v_i = 0` for nodes with `x_i[0] < x_pin`.
-Store `v_i` in place of `(mv)_i` (the authors do the same, py:229).
+Store `v_i` in place of `(mv)_i` (the authors do the same, py:158).
 
 ### 6.5 G2P (nodes → particle)
 - Q: `v_p = Σ_i w_ip v_i`, `B_p = Σ_i w_ip v_i d_ipᵀ`,
@@ -150,9 +165,12 @@ Store `v_i` in place of `(mv)_i` (the authors do the same, py:229).
   `v_p = 0.5·Σ_g Σ_i w_ip v_i`, `B_p = Σ_g Σ_i w_ip v_i d_ipᵀ`,
   `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (at the pre-advection position),
   `C_p = B_p D_p⁻¹` (the two 0.5 factors cancel).
-- Both: `F_p ← (I + dt·C_p) F_p` (algo:127-150), `x_p ← x_p + dt·v_p`.
-- Clamp `x_p` into `[wall_lo, wall_hi]` per axis as a safety net, and count
-  clamps (a non-zero count means the walls failed; report it).
+- Both: `F_p ← (I + dt·C_p) F_p` (algo:131-152), `x_p ← x_p + dt·v_p`.
+- Clamp `x_p` into `[wall_lo, wall_hi]` per axis as a safety net, written
+  as `!(x >= lo)` / `!(x <= hi)` so a NaN position is clamped too, and count
+  clamps (a non-zero count means the walls failed; report it). All grid
+  indexing goes through `clamp_base_node` / `node_index` in
+  `shaders/shared/sim_shared.h`, so no particle can index outside the grid.
 
 ## 7. Validity checks (spec §8)
 - No NaN/Inf in `x, v, F, C`.
@@ -166,6 +184,7 @@ Store `v_i` in place of `(mv)_i` (the authors do the same, py:229).
 | Material | fixed-corotated (SVD) | neo-Hookean | spec §2; same for both kernels |
 | Walls | sticky band of 8 cells | slip planes at 3 cells | spec §5 |
 | Python demo transfer | PIC with kernel gradients | MLS/APIC as in their CUDA code | spec §2 asks for APIC |
+| CK P2G stress term | `D̂⁻¹·τ` (algo:1744) | `τ·D̂⁻¹` | derived MLS order; see §6.3; pending lane B's check against the paper |
 | G2P2G fusion, sparse grid, CUDA atomics | yes | no (dense grid, separate passes; S-atom only on RTX) | spec non-goals |
 | dt | adaptive, 0.05·dx/c and velocity CFL | fixed, `cfl·dx/c` | matched dt for Q vs CK; see §2 |
 
@@ -176,5 +195,7 @@ Store `v_i` in place of `(mv)_i` (the authors do the same, py:229).
    23 % of the smallest diagonal entry: well conditioned, but genuinely not
    diagonal, so the full 3×3 inverse is required. Lane C repeats this in the
    CPU reference tests (sweep positions, assert `cond < 10`).
-3. The paper's exact claim for CK vs quadratic diffusion uses its own scenes;
+3. CK P2G multiplication order `τ·D̂⁻¹` vs the authors' `D̂⁻¹·τ` (§6.3):
+   confirm against the paper, owned by lane B.
+4. The paper's exact claim for CK vs quadratic diffusion uses its own scenes;
    ours (beam, jelly) are smaller. Note this when comparing.

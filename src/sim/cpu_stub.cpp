@@ -9,10 +9,12 @@ void cpu_stub_step(ParticleState& state, const SimParams& params,
     glm::dvec3 v = state.v[p] + (params.gravity * dt);
     glm::dvec3 x = state.x[p] + (v * dt);
     for (int axis = 0; axis < 3; ++axis) {
-      if (x[axis] < derived.wall_lo) {
+      // Written as !(x >= lo) so a NaN position is clamped too (v stays as
+      // it is elsewhere, so check_validity still sees any NaN velocity).
+      if (!(x[axis] >= derived.wall_lo)) {
         x[axis] = derived.wall_lo;
         v[axis] = 0.0;
-      } else if (x[axis] > derived.wall_hi) {
+      } else if (!(x[axis] <= derived.wall_hi)) {
         x[axis] = derived.wall_hi;
         v[axis] = 0.0;
       }

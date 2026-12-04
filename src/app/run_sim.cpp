@@ -194,7 +194,8 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       json_string(kOs), json_string(kernel_name(options.kernel)),
       json_string(strategy_name(options.strategy)), json_string(options.scene),
       sim.num_particles(), sim.params().cells, sim.derived().dt, options.steps,
-      passes, ms_per_substep, kPlaceholderPhysics ? "true" : "false");
+      passes, ms_per_substep,
+      placeholder_physics(options.kernel) ? "true" : "false");
   if (!out) {
     throw std::runtime_error(
         std::format("write to '{}' failed", path.string()));
@@ -208,7 +209,8 @@ bool check_against_cpu(const Options& options, const SimParams& params,
   for (uint32_t i = 0; i < options.steps; ++i) {
     cpu_stub_step(reference, params, derived);
   }
-  const Errors errors = compare(result, reference, params.domain);
+  const Errors errors = compare(result, reference, params.domain,
+                                velocity_scale(params, derived));
   const Validity validity = check_validity(result);
   std::println(
       "check vs CPU stub: pos={:.3e} vel={:.3e} F={:.3e} "
@@ -234,8 +236,9 @@ int run(GpuContext& gpu, const Options& options) {
   }
 
   const auto sim = GpuSimulator::create(gpu, params, initial);
-  std::println("kernel: {}{}", kernel_name(options.kernel),
-               kPlaceholderPhysics ? " (placeholder passes)" : "");
+  std::println(
+      "kernel: {}{}", kernel_name(options.kernel),
+      placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
   std::println("strategy: {}", strategy_name(options.strategy));
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);

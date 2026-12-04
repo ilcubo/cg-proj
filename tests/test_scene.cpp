@@ -95,3 +95,13 @@ TEST_CASE("cpu_stub_step: the upper wall clamps too") {
   CHECK(s.x[0].x == d.wall_hi);
   CHECK(s.v[0].x == 0.0);
 }
+
+TEST_CASE("cpu_stub_step: a NaN position is put on the lower wall") {
+  const SimParams p;
+  const Derived d = derive(p);
+  ParticleState s = ParticleState::with_count(1);
+  s.x[0] = {std::nan(""), 0.5, 0.5};
+  cpu_stub_step(s, p, d);
+  CHECK(s.x[0].x == d.wall_lo);
+  CHECK(s.v[0].x == 0.0);
+}

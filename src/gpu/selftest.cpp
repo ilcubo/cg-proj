@@ -15,6 +15,7 @@
 #include <ckmpm/shaders.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -84,6 +85,23 @@ std::pair<uint32_t, double> run_fill(GpuContext& ctx) {
 // enough for the block to land on the floor wall. Returns true on success.
 constexpr uint32_t kSimCheckSteps = 600;
 
+// A NaN position must end on the lower wall after one substep, as in
+// cpu_stub_step (never indexes or draws outside the domain).
+bool run_nan_clamp_check(GpuContext& ctx, const SimParams& params,
+                         const Derived& derived) {
+  ParticleState state = ParticleState::with_count(1);
+  state.x[0] = {std::nan(""), 0.5, 0.5};
+  const auto sim = GpuSimulator::create(ctx, params, state);
+  OneShot one_shot(ctx);
+  one_shot.run([&](VkCommandBuffer cmd) { sim->record(cmd, nullptr, 1); });
+  const ParticleState out = sim->download();
+  const bool ok =
+      out.x[0].x == static_cast<double>(static_cast<float>(derived.wall_lo)) &&
+      out.v[0].x == 0.0;
+  std::println("nan_clamp_check: x = {} ({})", out.x[0].x, ok ? "ok" : "FAIL");
+  return ok;
+}
+
 bool run_sim_check(GpuContext& ctx) {
   const SimParams params{};
   const Derived derived = derive(params);
@@ -97,7 +115,8 @@ bool run_sim_check(GpuContext& ctx) {
   for (uint32_t i = 0; i < kSimCheckSteps; ++i) {
     cpu_stub_step(reference, params, derived);
   }
-  const Errors errors = compare(gpu_state, reference, params.domain);
+  const Errors errors = compare(gpu_state, reference, params.domain,
+                                velocity_scale(params, derived));
   const Validity validity = check_validity(gpu_state);
   std::println("sim_check: pos={:.3e} vel={:.3e} F={:.3e} steps={}",
                errors.pos_rmse_norm, errors.vel_rel_l2, errors.F_rel_fro,
@@ -107,7 +126,7 @@ bool run_sim_check(GpuContext& ctx) {
   if (!ok) {
     std::println(stderr, "selftest: sim_check out of tolerance or invalid");
   }
-  return ok;
+  return ok && run_nan_clamp_check(ctx, params, derived);
 }
 
 }  // namespace

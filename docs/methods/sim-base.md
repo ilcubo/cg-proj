@@ -17,11 +17,12 @@ is a **placeholder**:
 | `grid_update` | placeholder: reads the grid, writes nothing | lane B: normalize, gravity, slip walls (§6.4) |
 | `g2p` | ballistic stand-in: `v += g·dt; x += v·dt`, clamp at the walls | lane B: G2P (§6.5) |
 
-`kPlaceholderPhysics` (`src/sim/gpu_simulator.hpp`) is `true` while any of
-these is a stand-in. Every run prints it (`kernel: q (placeholder passes)`)
-and `--bench` JSON records it as `placeholder_physics`, so no timing taken on
-the placeholder can be mistaken for an MPM result. Lane B sets it to `false`
-in the PR that lands the last real pass.
+`placeholder_physics(Kernel)` (`src/sim/sim_params.hpp`) is `true` for a
+kernel while any of its passes is a stand-in. Every run prints it
+(`kernel: ck (placeholder passes)`) and `--bench` JSON records it as
+`placeholder_physics`, so no timing taken on a placeholder can be mistaken
+for an MPM result. Lane B flips it per kernel, in the PR that lands that
+kernel's last real pass (Q will likely come before CK).
 
 `src/sim/cpu_stub.cpp` is the CPU twin of the ballistic `g2p` (same rule, in
 double). `--check` and the selftest compare the GPU against it. Lane C
@@ -61,7 +62,9 @@ Descriptor set 0, shared by every simulation pass:
 Push constants (`push`): `grid` (which grid this dispatch works on, CK: 0 or
 1) and `substep` (index within the recorded batch).
 
-Grid indexing: nodes per axis `n + 1` for `n` cells; node `(i, j, k)` of grid
+Grid indexing (GLSL helpers `clamp_base_node(base, stencil)` and
+`node_index(g, node)` in `sim_shared.h`; use them in every grid pass, they
+keep out-of-domain or NaN particles in bounds): nodes per axis `n + 1` for `n` cells; node `(i, j, k)` of grid
 `g` is at index `g·nodes_per_grid + (k·ny + j)·nx + i` and at position
 `(ijk + grid_offset[g])·dx`. Q: one grid, offset 0. CK: grid 0 at +1/4, grid
 1 at −1/4 (`make_uniforms`). Walls: `3·dx` and `L − 3·dx` on every axis.
@@ -137,8 +140,10 @@ F = a[6*n:15*n].reshape(n, 3, 3).transpose(0, 2, 1)  # column-major -> rows
 
 `compare(test, ref, domain)` in `src/sim/metrics.cpp`:
 - position: `sqrt(mean |Δx|²) / domain` ≤ 1e-3
-- velocity: `‖Δv‖₂ / max(‖v_ref‖₂, 1e-6·sqrt(n))` ≤ 1e-2 (the floor keeps a
-  reference at rest from dividing by zero: 1 µm/s RMS)
+- velocity: `‖Δv‖₂ / max(‖v_ref‖₂, s·sqrt(n))` ≤ 1e-2 with
+  `s = velocity_scale(params, derived) = |g|·dt` (the velocity one substep of
+  gravity adds). The floor keeps a reference at rest, or a settled scene
+  where FP32 noise dominates, from turning noise into an O(1) error.
 - F: `‖ΔF‖_F / ‖F_ref‖_F` ≤ 1e-2
 
 `check_validity` reports NaN/Inf and the smallest det F.
