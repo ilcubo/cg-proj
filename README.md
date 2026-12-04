@@ -94,6 +94,10 @@ because the runners have no GPU. A separate `lint` job runs every pre-commit
 hook on the whole tree. See
 [docs/methods/ci.md](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/ci.md).
 
+## Contributing
+Branch flow, pull requests, commit style and releases:
+[CONTRIBUTING.md](https://github.com/ilcubo/cg-proj/blob/main/CONTRIBUTING.md).
+
 ## Documentation
 The project rules (`CLAUDE.md`) and the docs live in the repository,
 <https://github.com/ilcubo/cg-proj>, and are not part of the release archive:

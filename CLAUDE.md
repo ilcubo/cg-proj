@@ -61,6 +61,11 @@ checks; clang-tidy needs `compile_commands.json` (`make configure`). CI's
 `lint` job enforces the same hooks on the whole tree, so fix findings rather
 than bypassing with `--no-verify`.
 
+## Development flow
+Branch from `dev` (`feat/`, `fix/`, `exp/`, `docs/`), PR into `dev` (squash, CI +
+hooks green), `dev` -> `main` only via a "Release vX.Y.Z" PR. Commit style
+and release steps: `CONTRIBUTING.md`.
+
 ## Conventions
 - C++23, namespace `ckmpm`.
 - GLSL lives in `shaders/` and is embedded at build time.
