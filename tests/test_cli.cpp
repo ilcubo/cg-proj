@@ -57,3 +57,15 @@ TEST_CASE("parse_cli: unknown option is an error naming it") {
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().find("--bogus") != std::string::npos);
 }
+
+TEST_CASE("parse_cli: --adapter followed by another option is an error") {
+    const auto r = parse({"--adapter", "--headless"});
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--adapter") != std::string::npos);
+}
+
+TEST_CASE("parse_cli: --adapter with an empty value is an error") {
+    const auto r = parse({"--adapter", ""});
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--adapter") != std::string::npos);
+}

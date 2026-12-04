@@ -25,7 +25,11 @@ enable_testing()
 
 # --- ckmpm_core: everything except the entry point --------------------------
 add_library(ckmpm_core STATIC
-    src/app/cli.cpp)
+    src/app/cli.cpp
+    src/gpu/context.cpp
+    src/gpu/selftest.cpp
+    src/gpu/timer.cpp
+    src/gpu/vma.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
 target_compile_definitions(ckmpm_core PUBLIC CKMPM_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ckmpm_core PUBLIC
@@ -53,7 +57,8 @@ endif()
 add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
-    tests/test_shaders.cpp)
+    tests/test_shaders.cpp
+    tests/test_timer_math.cpp)
 target_link_libraries(ckmpm_tests PRIVATE ckmpm_core doctest::doctest)
 ckmpm_set_warnings(ckmpm_tests)
 add_test(NAME ckmpm_tests COMMAND ckmpm_tests)

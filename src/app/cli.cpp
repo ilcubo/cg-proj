@@ -14,7 +14,7 @@ std::expected<Options, std::string> parse_cli(std::span<const std::string_view> 
         } else if (arg == "--require-validation") {
             options.require_validation = true;
         } else if (arg == "--adapter") {
-            if (i + 1 >= args.size()) {
+            if (i + 1 >= args.size() || args[i + 1].empty() || args[i + 1].starts_with("--")) {
                 return std::unexpected(std::string("--adapter needs a GPU name"));
             }
             options.adapter = std::string(args[++i]);

@@ -1,4 +1,5 @@
 #include "app/cli.hpp"
+#include "gpu/selftest.hpp"
 
 #include <cstdio>
 #include <print>
@@ -12,7 +13,10 @@ int main(int argc, char **argv) {
         std::println(stderr, "ckmpm: {}", options.error());
         return 2;
     }
-    // --selftest and the viewer are wired up in later tasks.
+    if (options->selftest) {
+        return ckmpm::run_selftest(*options);
+    }
+    // The viewer is wired up in a later task.
     std::println("ckmpm {}", CKMPM_VERSION);
     return 0;
 }
