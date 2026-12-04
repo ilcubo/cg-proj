@@ -1,0 +1,211 @@
+name: CI
+
+# Branch flow is feature -> dev -> main. Every push to dev/main and every pull request is built.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+# A newer run on the same ref supersedes the older one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux / GCC 14
+            os: ubuntu-24.04
+            cc: gcc-14
+            cxx: g++-14
+            compiler-packages: g++-14
+            timeout: 40
+          - name: Linux / Clang 19
+            os: ubuntu-24.04
+            cc: clang-19
+            cxx: clang++-19
+            # Clang 19+ is required: libstdc++'s <expected> is gated on __cpp_concepts >= 202002L,
+            # which Clang 18 does not define. Clang uses the newest installed libstdc++ (>= 14).
+            compiler-packages: clang-19 libstdc++-14-dev
+            timeout: 40
+          - name: Windows / MSVC
+            os: windows-2022
+            cc: cl
+            cxx: cl
+            compiler-packages: ""
+            timeout: 60
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # SDL3 is built from source (static); these are the X11/Wayland/audio/input headers it
+          # probes for (SDL docs/README-linux.md). glslang-tools provides glslangValidator, so
+          # glslang is not built from source. mesa-vulkan-drivers provides lavapipe (software
+          # Vulkan), vulkan-validationlayers the validation layers used by --require-validation.
+          sudo apt-get install -y --no-install-recommends \
+            ${{ matrix.compiler-packages }} \
+            ninja-build pkg-config glslang-tools \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev \
+            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers vulkan-tools
+
+      - name: Install Ninja (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+
+      - name: Enable MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Source-only cache: the fetched dependency checkouts (*-src) and their FetchContent
+      # sub-builds (*-subbuild, which hold the "already downloaded" stamps). Compiled objects in
+      # *-build are NOT cached: they depend on compiler and flags and Ninja would rebuild them
+      # anyway without the parent .ninja_log. Key = OS + compiler + dependency pins, so a pin
+      # change (cmake/Dependencies.cmake, cmake/Shaders.cmake for the glslang fallback) misses.
+      - name: Cache fetched dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/ci/_deps/*-src
+            build/ci/_deps/*-subbuild
+          key: deps-${{ runner.os }}-${{ matrix.cxx }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
+
+      - name: Configure
+        run: cmake --preset ci
+
+      - name: Build
+        run: cmake --build --preset ci
+
+      - name: Unit tests
+        run: ctest --preset ci --output-on-failure
+
+      # Windows runners have no GPU (and usually no Vulkan loader), so the selftest cannot pass
+      # there; it must still start and exit cleanly. Accept 0 (passed) or 3 (no Vulkan
+      # loader/device: GpuContext::create failed); anything else (1 = wrong data or validation
+      # errors, 2 = CLI error, a crash code) fails the job.
+      - name: Selftest smoke run, exit 0 or 3 accepted (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & build/ci/ckmpm.exe --selftest
+          $code = $LASTEXITCODE
+          switch ($code) {
+            0 { Write-Output "selftest exit code 0: passed (a Vulkan device was available)" }
+            3 { Write-Output "selftest exit code 3: no usable Vulkan loader/device on this runner (expected)" }
+            default { Write-Output "selftest exit code ${code}: unexpected, failing the job"; exit 1 }
+          }
+          exit 0
+
+      # Linux only: lavapipe (software Vulkan) gives the headless GPU selftest a device.
+      - name: Locate lavapipe ICD (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # lvp_icd.x86_64.json on Ubuntu, lvp_icd.json on Arch: glob instead of hard-coding.
+          # An empty match must fail here, never fall through to some other Vulkan driver.
+          shopt -s nullglob
+          files=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          if [ ${#files[@]} -lt 1 ]; then
+            echo "no lavapipe ICD found in /usr/share/vulkan/icd.d"
+            exit 1
+          fi
+          chosen=("${files[@]}")
+          if [ ${#files[@]} -gt 1 ]; then
+            # Several matches (for example i686 and x86_64): prefer the host architecture.
+            arch_files=()
+            for f in "${files[@]}"; do
+              case "$f" in *"$(uname -m)"*) arch_files+=("$f") ;; esac
+            done
+            if [ ${#arch_files[@]} -ge 1 ]; then chosen=("${arch_files[@]}"); fi
+          fi
+          icd=$(IFS=:; echo "${chosen[*]}")
+          echo "Using lavapipe ICD: $icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+
+      # Cheap diagnostics: Ubuntu 24.04 ships older Mesa and validation layers than a dev machine.
+      - name: Vulkan environment diagnostics (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          dpkg -l mesa-vulkan-drivers vulkan-validationlayers libvulkan1 | tail -n 3
+          ls -l /usr/share/vulkan/icd.d /usr/share/vulkan/explicit_layer.d
+          vulkaninfo --summary || echo "vulkaninfo failed (non-fatal)"
+
+      - name: GPU selftest on lavapipe with validation layers (Linux)
+        if: runner.os == 'Linux'
+        run: build/ci/ckmpm --selftest --require-validation
+
+  # Same hooks as a local commit (.pre-commit-config.yaml): clang-format, clang-tidy, actionlint,
+  # whitespace/YAML checks, on the whole tree with the pinned tool versions.
+  lint:
+    name: Lint (pre-commit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install configure dependencies
+        run: |
+          sudo apt-get update
+          # Same list as the build job minus the Vulkan runtime: configuring the debug preset
+          # fetches and configures SDL3, which probes for these headers. g++-14 provides the
+          # libstdc++ (std::expected, std::print) that clang-tidy parses the sources against.
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 ninja-build pkg-config glslang-tools \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # Same source-only cache design as the build jobs, for the debug tree.
+      - name: Cache fetched dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/debug/_deps/*-src
+            build/debug/_deps/*-subbuild
+          key: deps-lint-${{ runner.os }}-${{ env.CXX }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
+
+      # Configure only: clang-tidy needs compile_commands.json and the generated
+      # <ckmpm/shaders.hpp>, both written at configure time. Nothing is compiled. Fetched
+      # dependencies only, so the headers linted against are the pinned ones (as in the ci preset).
+      - name: Configure (compile_commands.json)
+        run: |
+          cmake --preset debug -DCKMPM_USE_SYSTEM_DEPS=OFF
+          # The hook skips clang-tidy without a database; in CI that must be an error.
+          test -f build/debug/compile_commands.json
+          test -f build/debug/generated/ckmpm/shaders.hpp
+
+      - name: pre-commit (all files)
+        run: pipx run pre-commit run --all-files --show-diff-on-failure

@@ -1,0 +1,55 @@
+---
+# clang-tidy configuration. The version is pinned in .pre-commit-config.yaml
+# (clang-tidy-staged hook); run it with `make lint` or through the git hook.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  readability-*,
+  cppcoreguidelines-*,
+  misc-*,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-union-access,
+  -misc-include-cleaner,
+  -misc-misplaced-const,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-invalid-enum-default-initialization,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-type-vararg,
+  -readability-function-cognitive-complexity
+# Why each check above is disabled (one line each):
+#   modernize-use-trailing-return-type: style preference; the code uses leading return types.
+#   readability-identifier-length: short names (i, r, w, h, cmd) are idiomatic in math/GPU code.
+#   readability-magic-numbers: sizes, colours, workgroup counts are literal by nature here.
+#   cppcoreguidelines-avoid-magic-numbers: alias of readability-magic-numbers.
+#   cppcoreguidelines-pro-type-reinterpret-cast: needed for SPIR-V words and C API handles.
+#   cppcoreguidelines-pro-bounds-pointer-arithmetic: Vulkan/C APIs hand out raw arrays.
+#   cppcoreguidelines-pro-type-union-access: VkClearValue/VkClearColorValue are unions.
+#   misc-include-cleaner: unreliable with volk/Vulkan umbrella headers.
+#   misc-misplaced-const: Vulkan handles are pointer typedefs; `const VkDevice` means a const handle.
+#   bugprone-easily-swappable-parameters: Vulkan helpers take several handles/layouts of one type.
+#   bugprone-invalid-enum-default-initialization: `Vk...Info x{}` zero-init is the Vulkan idiom.
+#   cppcoreguidelines-pro-bounds-array-to-pointer-decay: Vulkan char[N] names are C strings.
+#   cppcoreguidelines-pro-bounds-constant-array-index: per-frame/per-image indexing is by design.
+#   cppcoreguidelines-pro-bounds-avoid-unchecked-container-access: indices are range-checked.
+#   cppcoreguidelines-pro-type-vararg: ImGui::Text and friends are printf-style C varargs APIs.
+#   readability-function-cognitive-complexity: Vulkan setup is long linear VkResult checking.
+CheckOptions:
+  # A class that deletes copying gets no implicit moves; requiring `= delete` moves is noise.
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
+  # Plain RAII structs (all members public) are fine; mixed-visibility classes are still flagged.
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+WarningsAsErrors: '*'
+# Report diagnostics only in our own headers under src/, never in fetched or generated code.
+HeaderFilterRegex: '.*[/\\]src[/\\].*'
+ExcludeHeaderFilterRegex: '.*[/\\](build|_deps)[/\\].*'
+FormatStyle: file
+...
