@@ -1,0 +1,5 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// G-coop P2G with 8 threads per grid node (body: p2g_gcoop.glsl).
+#define CKMPM_COOP_WIDTH 8
+#include "p2g_gcoop.glsl"
