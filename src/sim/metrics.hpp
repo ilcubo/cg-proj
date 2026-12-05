@@ -36,9 +36,26 @@ Validity check_validity(const ParticleState& state);
 // Spec section 8: position RMSE <= 1e-3 (normalized), velocity L2 <= 1e-2,
 // F Frobenius <= 1e-2.
 inline constexpr Errors kTolerance{
-    .pos_rmse_norm = 1e-3, .vel_rel_l2 = 1e-2, .F_rel_fro = 1e-2};
+    .pos_rmse_norm = 1e-3,
+    .vel_rel_l2 = 1e-2,
+    .F_rel_fro = 1e-2,
+};
 
 // True iff every error is <= its tolerance; false if any is NaN.
 bool within(const Errors& errors, const Errors& tolerance);
+
+// Mechanical energies of one particle state (joules). Elastic is summed
+// neo-Hookean Psi(F) * V_p0; gravitational is -m_p * dot(g, x_p) (equals
+// +m_p * |g| * y for g = (0, -|g|, 0), relative to y = 0).
+struct Energies {
+  double kinetic;
+  double elastic;
+  double gravitational;
+  double total;
+};
+
+// Throws std::invalid_argument if state's x/v/F sizes differ.
+Energies energies(const ParticleState& state, const SimParams& params,
+                  const Derived& derived);
 
 }  // namespace ckmpm

@@ -27,6 +27,10 @@ struct SimParams {
   std::optional<double> dt_override;
   Kernel kernel = Kernel::Quadratic;
   Strategy strategy = Strategy::GLink;
+  // Pinned plane (spec section 5): grid nodes at x < pin_x (m) keep zero
+  // velocity, on every grid. Unset: nothing is pinned. Set by the cantilever
+  // scene; applied by the GPU grid update and the CPU reference.
+  std::optional<double> pin_x;
 };
 
 // True while the GPU passes for `kernel` are placeholders (ballistic g2p, no

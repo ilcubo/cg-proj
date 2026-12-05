@@ -43,6 +43,7 @@ add_library(ckmpm_core STATIC
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
     src/gpu/vma.cpp
+    src/sim/cpu_reference.cpp
     src/sim/cpu_stub.cpp
     src/sim/gpu_simulator.cpp
     src/sim/metrics.cpp
@@ -104,6 +105,7 @@ endif()
 add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
+    tests/test_cpu_reference.cpp
     tests/test_metrics.cpp
     tests/test_scene.cpp
     tests/test_snapshot.cpp

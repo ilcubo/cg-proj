@@ -32,9 +32,10 @@ positions. Real MPM will keep it a block.
 ![Block scene falling: four frames from the first 1.5 s of the viewer](img/viewer-block-fall.png)
 
 `src/sim/cpu_stub.cpp` is the CPU twin of the ballistic `g2p` (same rule, in
-double). `--check` and the selftest compare the GPU against it. Lane C
-replaces it with the real CPU reference (`cpu_stub_step` becomes the
-reference step for the chosen kernel).
+double). `--check` and the selftest compare the GPU against it until lane B
+lands real GPU passes. Lane C's double-precision MPM reference (`CpuReference`
+in `src/sim/cpu_reference.{hpp,cpp}`) and Python `.ckps` tools
+(`scripts/{ckps,compare_snapshots}.py`) are documented in `cpu-reference.md`.
 
 ## Who owns what
 
