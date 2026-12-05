@@ -97,11 +97,12 @@ struct PassTotals {
 };
 
 // A command buffer holding `substeps` substeps, recorded once, plus its
-// timer.
+// timer. Always times the whole batch; with `pass_timers` also every pass
+// (which puts timestamp writes between the passes).
 class RecordedBatch {
  public:
   RecordedBatch(GpuContext& ctx, VkCommandPool pool, const GpuSimulator& sim,
-                uint32_t substeps)
+                uint32_t substeps, bool pass_timers)
       : substeps_(substeps),
         timer_(ctx, (substeps * GpuSimulator::kMaxScopesPerSubstep) + 1) {
     VkCommandBufferAllocateInfo info{};
@@ -116,7 +117,7 @@ class RecordedBatch {
     vk_check(vkBeginCommandBuffer(cmd_, &begin), "vkBeginCommandBuffer");
     timer_.reset(cmd_);
     const uint32_t scope = timer_.begin(cmd_, kBatchScope);
-    sim.record(cmd_, &timer_, substeps);
+    sim.record(cmd_, pass_timers ? &timer_ : nullptr, substeps);
     timer_.end(cmd_, scope);
     vk_check(vkEndCommandBuffer(cmd_), "vkEndCommandBuffer");
   }
@@ -189,12 +190,13 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
       "\"strategy\": {}, \"scene\": {}, \"particles\": {}, \"cells\": {}, "
       "\"dt\": {:.9g}, \"steps\": {}, \"passes\": {{{}}}, "
-      "\"ms_per_substep\": {:.6f}, \"placeholder_physics\": {}}}\n",
+      "\"ms_per_substep\": {:.6f}, \"pass_timers\": {}, "
+      "\"placeholder_physics\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
       json_string(strategy_name(options.strategy)), json_string(options.scene),
       sim.num_particles(), sim.params().cells, sim.derived().dt, options.steps,
-      passes, ms_per_substep,
+      passes, ms_per_substep, options.pass_timers ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false");
   if (!out) {
     throw std::runtime_error(
@@ -244,11 +246,13 @@ int run(GpuContext& gpu, const Options& options) {
                sim->num_particles(), params.cells, sim->derived().dt);
 
   const PoolAndFence pf(gpu);
-  RecordedBatch full(gpu, pf.pool, *sim, std::min(kBatch, options.steps));
+  RecordedBatch full(gpu, pf.pool, *sim, std::min(kBatch, options.steps),
+                     options.pass_timers);
   std::unique_ptr<RecordedBatch> remainder;
   const uint32_t full_batches = options.steps / full.substeps();
   if (const uint32_t rest = options.steps % full.substeps(); rest != 0) {
-    remainder = std::make_unique<RecordedBatch>(gpu, pf.pool, *sim, rest);
+    remainder = std::make_unique<RecordedBatch>(gpu, pf.pool, *sim, rest,
+                                                options.pass_timers);
   }
 
   PassTotals totals;
@@ -266,11 +270,16 @@ int run(GpuContext& gpu, const Options& options) {
                              .count();
 
   const double ms_per_substep = totals.get(kBatchScope) / options.steps;
-  std::println("{:<12} {:>12} {:>16}", "pass", "total ms", "ms/substep");
-  for (const auto& [name, ms] : totals.totals) {
-    if (name != kBatchScope) {
-      std::println("{:<12} {:>12.4f} {:>16.6f}", name, ms, ms / options.steps);
+  if (options.pass_timers) {
+    std::println("{:<12} {:>12} {:>16}", "pass", "total ms", "ms/substep");
+    for (const auto& [name, ms] : totals.totals) {
+      if (name != kBatchScope) {
+        std::println("{:<12} {:>12.4f} {:>16.6f}", name, ms,
+                     ms / options.steps);
+      }
     }
+  } else {
+    std::println("(--no-pass-timers: per-pass times not measured)");
   }
   std::println("ms/substep (GPU, whole batch): {:.6f}", ms_per_substep);
   std::println("wall ms (submit + wait, {} substeps): {:.3f}", options.steps,
