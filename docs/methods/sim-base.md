@@ -130,14 +130,23 @@ it up.
 
 ## Snapshot format (`.ckps`)
 
-Little-endian. 64-byte header `{char magic[8] = "CKPS\0\0\0\1"; uint64 count,
-step; double time; uint32 kernel; uint8 pad[28]}` then float64 arrays
-`x[3n], v[3n], F[9n], C[9n]` (matrices column-major). NumPy:
+Format version 2 (the last magic byte), little-endian. 64-byte header
+`{char magic[8] = "CKPS\0\0\0\2"; uint64 count, step; double time; uint32
+kernel, cells, ppc, reserved; double domain, dt}` then float64 arrays
+`x[3n], v[3n], F[9n], C[9n]` (matrices column-major). `kernel` is 0 = q,
+1 = ck. The loader rejects other versions (version 1 had no configuration
+fields) and unknown kernels; `load_snapshot` returns the state and a
+`SnapshotInfo`, and `snapshot_mismatch(info, params)` says why a snapshot
+cannot be compared with a run (kernel, cells, ppc, domain or dt differ).
+Compare only snapshots whose configuration matches. NumPy:
 
 ```python
 import numpy as np
 h = np.fromfile(path, dtype=np.uint8, count=64)
+assert bytes(h[:4]) == b"CKPS" and h[7] == 2
 n = int(h[8:16].view(np.uint64)[0])
+kernel, cells, ppc = h[32:44].view(np.uint32)
+domain, dt = h[48:64].view(np.float64)
 a = np.fromfile(path, dtype="<f8", offset=64)
 x, v = a[:3*n].reshape(n, 3), a[3*n:6*n].reshape(n, 3)
 F = a[6*n:15*n].reshape(n, 3, 3).transpose(0, 2, 1)  # column-major -> rows

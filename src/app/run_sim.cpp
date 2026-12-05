@@ -292,7 +292,7 @@ int run(GpuContext& gpu, const Options& options) {
     ok = check_against_cpu(options, params, initial, result);
   }
   if (options.dump) {
-    save_snapshot(*options.dump, result, params.kernel);
+    save_snapshot(*options.dump, result, snapshot_info(params));
     std::println("snapshot: {}", options.dump->string());
   }
   if (options.bench) {
