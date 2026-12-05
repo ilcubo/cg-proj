@@ -36,6 +36,17 @@ VkShaderModule make_module(VkDevice device, std::span<const uint32_t> spirv) {
   return module;
 }
 
+// Destroys the module at scope exit, so a later failure cannot leak it.
+struct ShaderModule {
+  VkDevice device;
+  VkShaderModule handle;
+  ShaderModule(VkDevice d, std::span<const uint32_t> spirv)
+      : device(d), handle(make_module(d, spirv)) {}
+  ~ShaderModule() { vkDestroyShaderModule(device, handle, nullptr); }
+  ShaderModule(const ShaderModule&) = delete;
+  ShaderModule& operator=(const ShaderModule&) = delete;
+};
+
 std::array<BindingDesc, 1> position_binding(const Buffer& positions) {
   return {{{.binding = 0,
             .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
@@ -60,18 +71,27 @@ PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
   layout_info.pPushConstantRanges = &push;
   vk_check(vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout_),
            "vkCreatePipelineLayout");
+  try {
+    create_pipeline(color_format);
+  } catch (...) {
+    // The destructor does not run for a constructor that throws.
+    vkDestroyPipelineLayout(device_, layout_, nullptr);
+    throw;
+  }
+}
 
-  const VkShaderModule vert = make_module(device_, shaders::points_vert);
-  const VkShaderModule frag = make_module(device_, shaders::points_frag);
+void PointRenderer::create_pipeline(VkFormat color_format) {
+  const ShaderModule vert(device_, shaders::points_vert);
+  const ShaderModule frag(device_, shaders::points_frag);
   std::array<VkPipelineShaderStageCreateInfo, 2> stages{};
   for (auto& stage : stages) {
     stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stage.pName = "main";
   }
   stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-  stages[0].module = vert;
+  stages[0].module = vert.handle;
   stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-  stages[1].module = frag;
+  stages[1].module = frag.handle;
 
   VkPipelineVertexInputStateCreateInfo vertex_input{};
   vertex_input.sType =
@@ -124,14 +144,9 @@ PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
   info.pColorBlendState = &blend;
   info.pDynamicState = &dynamic;
   info.layout = layout_;
-  const VkResult result = vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1,
-                                                    &info, nullptr, &pipeline_);
-  vkDestroyShaderModule(device_, vert, nullptr);
-  vkDestroyShaderModule(device_, frag, nullptr);
-  if (result != VK_SUCCESS) {
-    vkDestroyPipelineLayout(device_, layout_, nullptr);
-  }
-  vk_check(result, "vkCreateGraphicsPipelines");
+  vk_check(vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &info, nullptr,
+                                     &pipeline_),
+           "vkCreateGraphicsPipelines");
 }
 
 PointRenderer::~PointRenderer() {

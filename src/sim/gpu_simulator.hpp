@@ -26,7 +26,8 @@ class GpuSimulator {
   static constexpr uint32_t kMaxScopesPerSubstep = 8;
 
   // Uploads `initial`. Throws std::runtime_error / std::invalid_argument on
-  // failure (Vulkan errors, empty state).
+  // failure (Vulkan errors, empty state, more particles or grid nodes than
+  // one dispatch can cover on this device).
   static std::unique_ptr<GpuSimulator> create(GpuContext& context,
                                               const SimParams& params,
                                               const ParticleState& initial);

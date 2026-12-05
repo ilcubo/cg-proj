@@ -143,6 +143,10 @@ std::unique_ptr<GpuSimulator> GpuSimulator::create(
     GpuContext& context, const SimParams& params,
     const ParticleState& initial) {
   const uint32_t count = checked_count(initial);
+  // Checked before anything is allocated.
+  check_dispatch(count, context.max_compute_groups_x(), "particles");
+  check_dispatch(derive(params).nodes_per_grid, context.max_compute_groups_x(),
+                 "grid nodes");
   std::unique_ptr<GpuSimulator> sim(new GpuSimulator(context, params, count));
   sim->upload(initial);
   return sim;

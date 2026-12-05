@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 #include "shared/sim_shared.h"
 
@@ -17,6 +18,12 @@ constexpr uint32_t groups_for(uint32_t items,
                               uint32_t local = gpu::kWorkgroupSize) {
   return (items / local) + (items % local != 0 ? 1U : 0U);
 }
+
+// Throws std::invalid_argument (naming `what`, the item count and the limit)
+// if `items` invocations need more than `max_groups` workgroups of
+// gpu::kWorkgroupSize, i.e. more than one 1D dispatch can launch
+// (maxComputeWorkGroupCount[0]).
+void check_dispatch(uint32_t items, uint32_t max_groups, std::string_view what);
 
 struct BindingDesc {
   uint32_t binding;

@@ -1,6 +1,7 @@
 #include "app/cli.hpp"
 
 #include <charconv>
+#include <optional>
 
 namespace ckmpm {
 
@@ -44,6 +45,10 @@ std::string bad_value(std::string_view name, std::string_view value,
 std::expected<Options, std::string> parse_cli(
     std::span<const std::string_view> args) {
   Options options;
+  // First option seen that only --run uses, and that only the viewer uses
+  // (checked after the loop, so the order of the options does not matter).
+  std::optional<std::string_view> run_only;
+  std::optional<std::string_view> viewer_only;
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
     if (arg == "--selftest") {
@@ -68,8 +73,10 @@ std::expected<Options, std::string> parse_cli(
         return Error(n.error());
       }
       options.frames = *n;
+      viewer_only = viewer_only.value_or(arg);
     } else if (arg == "--exercise-window") {
       options.exercise_window = true;
+      viewer_only = viewer_only.value_or(arg);
     } else if (arg == "--run") {
       options.run = true;
       options.headless = true;  // a run never opens a window
@@ -115,6 +122,7 @@ std::expected<Options, std::string> parse_cli(
         return Error(n.error());
       }
       options.steps = *n;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--dump" || arg == "--bench") {
       const auto value = take_value(args, i, arg, "a file path");
       if (!value) {
@@ -122,11 +130,27 @@ std::expected<Options, std::string> parse_cli(
       }
       (arg == "--dump" ? options.dump : options.bench) =
           std::filesystem::path(std::string(*value));
+      run_only = run_only.value_or(arg);
     } else if (arg == "--check") {
       options.check = true;
+      run_only = run_only.value_or(arg);
+    } else if (arg == "--no-pass-timers") {
+      options.pass_timers = false;
+      run_only = run_only.value_or(arg);
     } else {
       return Error("unknown option '" + std::string(arg) + "'");
     }
+  }
+  if (options.selftest && options.run) {
+    return Error(std::string("--selftest and --run cannot be combined"));
+  }
+  if (run_only && !options.run) {
+    return Error(std::string(*run_only) + " needs --run");
+  }
+  if (viewer_only && (options.run || options.selftest)) {
+    return Error(std::string(*viewer_only) +
+                 " is a viewer option; it cannot be combined with " +
+                 (options.run ? "--run" : "--selftest"));
   }
   return options;
 }

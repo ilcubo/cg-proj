@@ -64,6 +64,10 @@ class GpuContext {
   [[nodiscard]] uint32_t timestamp_valid_bits() const {
     return timestamp_valid_bits_;
   }
+  // maxComputeWorkGroupCount[0]: workgroups one 1D dispatch can launch.
+  [[nodiscard]] uint32_t max_compute_groups_x() const {
+    return max_compute_groups_x_;
+  }
   [[nodiscard]] const std::string& device_name() const { return device_name_; }
   [[nodiscard]] const std::string& driver_info() const { return driver_info_; }
   [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
@@ -89,6 +93,7 @@ class GpuContext {
   uint32_t queue_family_ = 0;
   double timestamp_period_ns_ = 0.0;
   uint32_t timestamp_valid_bits_ = 0;
+  uint32_t max_compute_groups_x_ = 0;
   std::string device_name_;
   std::string driver_info_;
   bool validation_enabled_ = false;

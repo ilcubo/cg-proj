@@ -30,6 +30,9 @@ class PointRenderer {
               VkExtent2D extent) const;
 
  private:
+  // Builds pipeline_ over layout_; throws (leaking nothing) on failure.
+  void create_pipeline(VkFormat color_format);
+
   VkDevice device_ = VK_NULL_HANDLE;
   DescriptorSet set_;
   VkPipelineLayout layout_ = VK_NULL_HANDLE;

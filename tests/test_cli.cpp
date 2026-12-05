@@ -144,3 +144,41 @@ TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
   CHECK(parse({"--strategy", "glink"})->strategy == ckmpm::Strategy::GLink);
   CHECK_FALSE(parse({"--strategy", "fast"}).has_value());
 }
+
+TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
+  for (const auto& args : {std::vector<std::string_view>{"--steps", "5"},
+                           std::vector<std::string_view>{"--dump", "a.ckps"},
+                           std::vector<std::string_view>{"--bench", "b.json"},
+                           std::vector<std::string_view>{"--check"},
+                           std::vector<std::string_view>{"--no-pass-timers"}}) {
+    CAPTURE(args[0]);
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find(args[0]) != std::string::npos);
+    CHECK(r.error().find("--run") != std::string::npos);
+  }
+}
+
+TEST_CASE(
+    "parse_cli: viewer-only options with --run or --selftest are errors") {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--run", "--frames", "3"},
+        std::vector<std::string_view>{"--run", "--exercise-window"},
+        std::vector<std::string_view>{"--selftest", "--frames", "3"}}) {
+    CAPTURE(args[1]);
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find(args[1]) != std::string::npos);
+  }
+}
+
+TEST_CASE("parse_cli: --selftest and --run together are an error") {
+  CHECK_FALSE(parse({"--selftest", "--run"}).has_value());
+}
+
+TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
+  CHECK(parse({"--run"})->pass_timers);
+  const auto r = parse({"--run", "--no-pass-timers"});
+  REQUIRE(r.has_value());
+  CHECK_FALSE(r->pass_timers);
+}

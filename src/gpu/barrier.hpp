@@ -41,11 +41,16 @@ inline void compute_to_transfer(VkCommandBuffer cmd) {
                  VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
 }
 
-// Copy writes -> compute reads, writes and uniform reads (upload).
-inline void transfer_to_compute(VkCommandBuffer cmd) {
+// Copy writes -> compute reads, writes and uniform reads, and vertex shader
+// storage reads (upload). The vertex stage matters when the viewer is paused:
+// after Reset the points are drawn from the uploaded positions with no
+// compute pass in between. A host fence wait alone does not make the copy
+// visible to later device work.
+inline void transfer_to_shaders(VkCommandBuffer cmd) {
   memory_barrier(
       cmd, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
-      VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+      VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT |
+          VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
       VK_ACCESS_2_SHADER_STORAGE_READ_BIT |
           VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_UNIFORM_READ_BIT);
 }

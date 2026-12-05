@@ -199,7 +199,12 @@ ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-windo
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
             [--steps <n>] [--check] [--dump <file.ckps>] [--bench <file.json>]
+            [--no-pass-timers]
 ```
+
+`--steps`, `--check`, `--dump`, `--bench` and `--no-pass-timers` need
+`--run`; `--frames` and `--exercise-window` are viewer-only. Anything else is
+rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
 |---|---|
@@ -212,6 +217,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
 | `--check` | also run the CPU version and print the spec's errors (position RMSE, velocity L2, F Frobenius); exit 1 if out of tolerance |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
+| `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |
 | `--adapter <name>` | use the GPU whose name contains `<name>` (case-insensitive), e.g. `--adapter nvidia`, `--adapter iris`. Default: discrete over integrated over software |
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
 | `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks) |

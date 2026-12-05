@@ -36,6 +36,9 @@ struct Options {
   std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
   std::optional<std::filesystem::path> bench;  // --bench <file.json>
   bool check = false;  // --check: compare against the CPU stub
+  // --no-pass-timers: time only whole batches (no per-pass timestamps, so
+  // nothing is inserted between passes).
+  bool pass_timers = true;
 };
 
 // Parses arguments (without argv[0]). Returns an error message on bad input.
