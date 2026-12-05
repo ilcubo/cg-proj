@@ -35,7 +35,8 @@ are chaotic divergence, not a GPU bug:
   sequence.
 - The GPU and CPU total energies stay within 6e-4 J of each other up to step
   2000; afterwards the gap is at most 2.2 J for Q (step 4450) and 0.07 J for
-  CK. Neither run ever gains energy between samples.
+  CK. Neither run ever gains energy between samples (every 50 steps; at finer
+  sampling small transient rises appear, see `../2026-12-05-energy-split/`).
 - CK's position error stops growing (about 3e-3 from step 3000) once the cube
   settles; Q's keeps growing (0.14 at step 5000) because its cube is still
   bouncing.

@@ -234,7 +234,7 @@ class TraceWriter {
           std::format("cannot open '{}' for writing", path.string()));
     }
     out_ << "step,time_s,kinetic_J,elastic_J,gravitational_J,total_J,"
-            "min_y_m,max_y_m,min_det_F,tip_dy_m";
+            "min_y_m,max_y_m,min_det_F,tip_dy_m,min_wall_gap_m";
     if (with_cpu_) {
       out_ << ",cpu_kinetic_J,cpu_elastic_J,cpu_gravitational_J,cpu_total_J,"
               "cpu_tip_dy_m";
@@ -252,10 +252,10 @@ class TraceWriter {
     }
     out_ << std::format(
         "{},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},"
-        "{:.9g},{:.9g}",
+        "{:.9g},{:.9g},{:.9g}",
         gpu_state.step, gpu_state.time, e.kinetic, e.elastic, e.gravitational,
         e.total, min_y, max_y, check_validity(gpu_state).min_det_F,
-        mean_dy(gpu_state, initial_, tip_));
+        mean_dy(gpu_state, initial_, tip_), min_wall_gap(gpu_state, derived_));
     if (with_cpu_ && cpu_state != nullptr) {
       const Energies c = energies(*cpu_state, params_, derived_);
       out_ << std::format(",{:.9g},{:.9g},{:.9g},{:.9g},{:.9g}", c.kinetic,

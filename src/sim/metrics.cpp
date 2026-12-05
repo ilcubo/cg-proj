@@ -152,4 +152,14 @@ double mean_dy(const ParticleState& state, const ParticleState& initial,
   return sum / static_cast<double>(indices.size());
 }
 
+double min_wall_gap(const ParticleState& state, const Derived& derived) {
+  double gap = std::numeric_limits<double>::infinity();
+  for (const auto& x : state.x) {
+    for (int a = 0; a < 3; ++a) {
+      gap = std::min({gap, x[a] - derived.wall_lo, derived.wall_hi - x[a]});
+    }
+  }
+  return gap;
+}
+
 }  // namespace ckmpm
