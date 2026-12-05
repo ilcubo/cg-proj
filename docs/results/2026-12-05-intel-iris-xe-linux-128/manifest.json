@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05T10:30:31.877153+00:00",
+  "status_label": "validated",
+  "git": {
+    "commit": "6ec13ca70b6a888911ef5b2057c4bd53ee084889",
+    "dirty": true
+  },
+  "os": {
+    "system": "Linux",
+    "release": "7.3.6-arch1-2",
+    "machine": "x86_64"
+  },
+  "power_mode": "balanced",
+  "host_hash": "f74e1459a728",
+  "device_meta": {
+    "device": "Intel(R) Iris(R) Xe Graphics (TGL GT2)",
+    "driver": "Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)",
+    "os": "linux",
+    "float32_atomic_add": false,
+    "placeholder_physics": false
+  },
+  "binary": "build/release/ckmpm",
+  "command": "scripts/bench/run_bench.py --binary build/release/ckmpm --out-dir docs/results/2026-12-05-intel-iris-xe-linux-128 --blocks 5 --warmup 32 --min-gpu-ms 500 --cases uniform:128 clustered:128",
+  "blocks": 5,
+  "seed": 42,
+  "warmup_steps": 32,
+  "min_gpu_ms": 500.0,
+  "steps_by_case": {
+    "uniform:128": 48,
+    "clustered:128": 48
+  },
+  "kernels": [
+    "q",
+    "ck"
+  ],
+  "supported_strategies": [
+    "glink",
+    "gcoop"
+  ],
+  "skipped_strategies": {
+    "satom": "ckmpm: GpuSimulator: Strategy::SAtom requires VK_EXT_shader_atomic_float (shaderBufferFloat32AtomicAdd), which is not supported on 'Intel(R) Iris(R) Xe Graphics (TGL GT2)'"
+  },
+  "block_orders": [
+    [
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      }
+    ],
+    [
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 128,
+        "kernel": "q",
+        "strategy": "glink"
+      }
+    ]
+  ]
+}

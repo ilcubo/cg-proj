@@ -59,6 +59,9 @@ Median ms/substep, IQR <= 0.26 ms everywhere (n = 5 per configuration).
    `p2g` than G-link on >= 1 scene: **met** (2.02x). CK >= 10 % lower
    ms/substep than Q at 64^3: **met** (22.3 %, 23.4 %).
 
+128^3 (`uniform`, `clustered`): [`../2026-12-05-intel-iris-xe-linux-128/`](../2026-12-05-intel-iris-xe-linux-128/)
+(CK's saving falls to 13.6 % and 5.5 %).
+
 ## Change from the preliminary run
 
 | Case (best strategy each) | Preliminary CK saving | Validated CK saving |
