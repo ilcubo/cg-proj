@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <stdexcept>
@@ -97,4 +98,17 @@ TEST_CASE("find_bin_for_item: maps flat particle index to non-empty bin") {
   check_counts(std::array<uint32_t, 1>{7});              // singleton
   check_counts(
       std::array<uint32_t, 8>{0, 64, 0, 64, 0, 1, 0, 64});  // clustered
+}
+
+TEST_CASE("p2g_gcoop_shader: one SPIR-V module per width") {
+  std::vector<const uint32_t*> seen;
+  for (const uint32_t w : {8U, 16U, 32U, 64U, 128U}) {
+    const auto words = ckmpm::p2g_gcoop_shader(w);
+    REQUIRE(words.size() > 5);
+    CHECK(words[0] == 0x07230203U);
+    CHECK(std::ranges::find(seen, words.data()) == seen.end());
+    seen.push_back(words.data());
+  }
+  CHECK_THROWS_AS((void)ckmpm::p2g_gcoop_shader(24), std::invalid_argument);
+  CHECK_THROWS_AS((void)ckmpm::p2g_gcoop_shader(256), std::invalid_argument);
 }

@@ -110,3 +110,23 @@ than Q at matched resolution in all four cases on this GPU.
   there); compare within one run.
 - One GPU only. The RTX 3050 (32-wide warps, float atomics) may prefer other
   widths.
+
+## Recheck after the width became compile-time
+
+These runs used G-coop's width as a specialization constant. That
+broke the v1.0.0 release selftest on Ubuntu 22.04 (its validation layers
+reject the `LocalSizeId` SPIR-V it produces), so each width is now a separate
+shader with the same code (`docs/methods/p2g-strategies.md` §1). Spot check on
+2026-12-06, release build of `fix/gcoop-width-variants`, CK only, 3 blocks,
+same protocol ([`recheck-compile-time-width/`](recheck-compile-time-width/)):
+
+| CK case | G-coop W=16 / G-link (above → recheck) | G-coop W=32 / G-link (above → recheck) |
+|---|---:|---:|
+| clustered 32^3 | 0.846 → 0.816 | 1.021 → 0.970 |
+| uniform 64^3 | 3.78 → 3.89 | 4.51 → 4.55 |
+
+All absolute times, G-link's included (which the change does not touch), were
+8-15 % lower in this later session (e.g. G-link uniform 64^3 2.245 → 1.903
+ms), so compare ratios: they agree within 5 % and the ordering is unchanged
+(W = 16 beats W = 32 and G-link on clustered 32^3; G-link wins uniform
+64^3). The tables above stand.

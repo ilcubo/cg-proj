@@ -28,12 +28,12 @@ constexpr uint32_t kMaxScanElements =
 
 uint32_t ceil_div(uint32_t a, uint32_t b) { return (a + b - 1U) / b; }
 
-std::span<const uint32_t> p2g_shader_for(Strategy strategy) {
-  switch (strategy) {
+std::span<const uint32_t> p2g_shader_for(const SimParams& params) {
+  switch (params.strategy) {
     case Strategy::GLink:
       return shaders::p2g_comp;
     case Strategy::GCoop:
-      return shaders::p2g_gcoop_comp;
+      return p2g_gcoop_shader(params.coop_width);
     case Strategy::SAtom:
       return shaders::p2g_satom_comp;
     case Strategy::GCser:
@@ -45,13 +45,6 @@ std::span<const uint32_t> p2g_shader_for(Strategy strategy) {
 // G-coop and G-cser read contiguous bins (count/scan/fill).
 bool uses_bins(Strategy strategy) {
   return strategy == Strategy::GCoop || strategy == Strategy::GCser;
-}
-
-std::vector<uint32_t> p2g_spec_constants(const SimParams& params) {
-  if (params.strategy == Strategy::GCoop) {
-    return {params.coop_width};
-  }
-  return {};
 }
 
 std::array<BindingDesc, 16> bindings(
@@ -170,6 +163,25 @@ uint32_t checked_count(const ParticleState& state) {
 }
 
 }  // namespace
+
+std::span<const uint32_t> p2g_gcoop_shader(uint32_t width) {
+  switch (width) {
+    case 8:
+      return shaders::p2g_gcoop_w8_comp;
+    case 16:
+      return shaders::p2g_gcoop_w16_comp;
+    case 32:
+      return shaders::p2g_gcoop_w32_comp;
+    case 64:
+      return shaders::p2g_gcoop_w64_comp;
+    case 128:
+      return shaders::p2g_gcoop_w128_comp;
+    default:
+      throw std::invalid_argument(std::format(
+          "p2g_gcoop_shader: coop_width {} is not 8, 16, 32, 64 or 128",
+          width));
+  }
+}
 
 ScanPlan make_scan_plan(uint32_t count) {
   if (count == 0 || count > kMaxScanElements) {
@@ -306,8 +318,8 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
                   sizeof(gpu::SimPush)),
       material_(context, shaders::material_comp, set_.layout(),
                 sizeof(gpu::SimPush)),
-      p2g_(context, p2g_shader_for(params.strategy), set_.layout(),
-           sizeof(gpu::SimPush), p2g_spec_constants(params)),
+      p2g_(context, p2g_shader_for(params), set_.layout(),
+           sizeof(gpu::SimPush)),
       grid_update_(context, shaders::grid_update_comp, set_.layout(),
                    sizeof(gpu::SimPush)),
       g2p_(context, shaders::g2p_comp, set_.layout(), sizeof(gpu::SimPush)) {

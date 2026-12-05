@@ -59,11 +59,8 @@ class DescriptorSet {
 // of the shader must be gpu::kWorkgroupSize if groups_for is used.
 class ComputePipeline {
  public:
-  // `spec_constants[i]` sets the uint specialization constant with
-  // constant_id i (none by default).
   ComputePipeline(GpuContext& context, std::span<const uint32_t> spirv,
-                  VkDescriptorSetLayout set_layout, uint32_t push_size,
-                  std::span<const uint32_t> spec_constants = {});
+                  VkDescriptorSetLayout set_layout, uint32_t push_size);
   ~ComputePipeline();
   ComputePipeline(const ComputePipeline&) = delete;
   ComputePipeline& operator=(const ComputePipeline&) = delete;

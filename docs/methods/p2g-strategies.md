@@ -60,13 +60,16 @@ particle lists and workgroup-level cooperation:
 4. **`shaders/bins_fill.comp`**: one thread per particle atomically increments
    `bin_cursor[b]` and writes particle index `p` into
    `bin_indices[g * num_particles + slot]`.
-5. **`shaders/p2g_gcoop.comp`**: dispatched in 3D as
-   `(nodes_per_axis, nodes_per_axis, nodes_per_axis)` workgroups of
-   `W` threads (`1` workgroup per grid node `ijk`). `W` is specialization
-   constant 0 (`local_size_x_id = 0`, `SimParams::coop_width`, `--coop-width`,
-   a power of two in [8, 128], default `kCoopWorkgroupSize = 32`); `LocalSizeId`
-   needs the Vulkan 1.3 `maintenance4` feature, which `GpuContext` enables
-   (it is mandatory in 1.3):
+5. **`shaders/p2g_gcoop.glsl`** (body) **via `shaders/p2g_gcoop_w<W>.comp`**:
+   dispatched in 3D as `(nodes_per_axis, nodes_per_axis, nodes_per_axis)`
+   workgroups of `W` threads (`1` workgroup per grid node `ijk`). `W` is
+   `SimParams::coop_width` (`--coop-width`, 8, 16, 32, 64 or 128, default
+   `kCoopWorkgroupSize = 32`); each width is its own shader, compiled with
+   `CKMPM_COOP_WIDTH = W`, and `p2g_gcoop_shader(W)` picks it. (v1.0.0
+   first used a specialization constant, `local_size_x_id`; in SPIR-V 1.6 that
+   is `OpExecutionModeId LocalSizeId`, which the Ubuntu 22.04 validation
+   layers reject, so the release selftest failed. Same shader code
+   otherwise.)
    - The `nbins` neighbour bins (`<= 27` for Q, `<= 8` for CK) are loaded in a
      loop strided by `W` (so `W = 8` or `16` still covers Q's 27 bins), which
      reads `bin_count`, `bin_offset` and the bin coordinates into shared memory
@@ -175,7 +178,7 @@ G-cser and (where supported) S-atom, at:
 
 ## 5. Deviations from the design spec
 
-1. **3D workgroup dispatch and `local_size_x = 32` for `p2g_gcoop.comp`**:
+1. **3D workgroup dispatch and the default width 32 for G-coop**:
    Vulkan guarantees `maxComputeWorkGroupCount[0] >= 65535` (and `llvmpipe`
    enforces `65535` on all three axes), whereas $64^3$ has $M = 274{,}625 > 65{,}535$
    grid nodes. Dispatching `(nodes_per_axis, nodes_per_axis, nodes_per_axis)` in

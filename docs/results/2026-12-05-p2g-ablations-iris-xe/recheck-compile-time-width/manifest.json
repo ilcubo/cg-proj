@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05T17:18:30.273112+00:00",
+  "status_label": "validated",
+  "git": {
+    "commit": "2287ece6321c5d73ee0bcdfae406fe97391e5bae",
+    "dirty": true
+  },
+  "os": {
+    "system": "Linux",
+    "release": "7.3.6-arch1-2",
+    "machine": "x86_64"
+  },
+  "power_mode": "balanced",
+  "host_hash": "f74e1459a728",
+  "device_meta": {
+    "device": "Intel(R) Iris(R) Xe Graphics (TGL GT2)",
+    "driver": "Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)",
+    "os": "linux",
+    "float32_atomic_add": false,
+    "placeholder_physics": false
+  },
+  "binary": "build/release/ckmpm",
+  "command": "scripts/bench/run_bench.py --binary build/release/ckmpm --out-dir /tmp/claude-1000/s/272549613080/scratchpad/gcoop-recheck --blocks 3 --warmup 32 --min-gpu-ms 500 --kernels ck --cases clustered:32 uniform:64 --strategies glink gcoop16 gcoop",
+  "blocks": 3,
+  "seed": 42,
+  "warmup_steps": 32,
+  "min_gpu_ms": 500.0,
+  "steps_by_case": {
+    "clustered:32": 896,
+    "uniform:64": 256
+  },
+  "kernels": [
+    "ck"
+  ],
+  "supported_strategies": [
+    "glink",
+    "gcoop16",
+    "gcoop"
+  ],
+  "skipped_strategies": {},
+  "block_orders": [
+    [
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      }
+    ]
+  ]
+}

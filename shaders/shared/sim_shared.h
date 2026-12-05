@@ -59,8 +59,8 @@ CKMPM_CONST_U32 kEmptyBin = 0xFFFFFFFFU;
 
 // Must match local_size_x of every simulation shader.
 CKMPM_CONST_U32 kWorkgroupSize = 64;
-// Default G-coop workgroup width; the pipeline overrides it with
-// SimParams::coop_width (specialization constant 0, local_size_x_id).
+// Default G-coop workgroup width (SimParams::coop_width); each width has its
+// own shader, shaders/p2g_gcoop_w<W>.comp.
 CKMPM_CONST_U32 kCoopWorkgroupSize = 32;
 CKMPM_CONST_U32 kScanLocalSize = 128;
 CKMPM_CONST_U32 kScanBlockSize = 256;

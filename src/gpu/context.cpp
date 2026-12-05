@@ -231,9 +231,6 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
   features13.synchronization2 = VK_TRUE;
   features13.dynamicRendering = VK_TRUE;
-  // Mandatory in Vulkan 1.3; needed for LocalSizeId (G-coop's
-  // specialization-constant workgroup width).
-  features13.maintenance4 = VK_TRUE;
 
   vkb::PhysicalDeviceSelector selector(*instance);
   selector.set_minimum_version(1, 3)
@@ -249,8 +246,8 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   auto candidates = selector.select_devices();
   if (!candidates) {
     return std::unexpected(vkb_error(
-        "no Vulkan 1.3 device with synchronization2, dynamicRendering, "
-        "maintenance4 and hostQueryReset",
+        "no Vulkan 1.3 device with synchronization2, dynamicRendering and "
+        "hostQueryReset",
         candidates.full_error()));
   }
 
