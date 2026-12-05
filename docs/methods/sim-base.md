@@ -22,14 +22,15 @@ using the portable baseline P2G strategy **G-link** (`Strategy::GLink`):
 implemented (`GpuSimulator::create` throws `std::invalid_argument` for other
 strategies).
 
-`src/sim/cpu_stub.cpp` is still the ballistic CPU twin (`v += g·dt; x += v·dt`,
-wall clamp). It matches real MPM only during free fall before particles come
-within 3·dx of a wall; `selftest` checks free fall against it plus rest, mass
-conservation, 2000-step drop, pinned block, and NaN clamp for both kernels.
-`--check` still compares against the stub and fails after wall contact until
-it is switched to lane C's double-precision MPM reference (`CpuReference` in
+`src/sim/cpu_stub.*` has been removed. Both `--check` / `--check-every <n>`
+(`src/app/run_sim.cpp`) and `selftest` (`src/gpu/selftest.cpp`) now validate
+the GPU against the double-precision MPM reference (`CpuReference` in
 `src/sim/cpu_reference.{hpp,cpp}`; Python `.ckps` tools in
-`scripts/{ckps,compare_snapshots}.py`; see `cpu-reference.md`).
+`scripts/{ckps,compare_snapshots}.py`; see `cpu-reference.md`). `selftest`
+runs `free_fall[q|ck]` and `reference_drop[q|ck]` (400-step contact drop on a
+15³ block) against `CpuReference` within spec §8 tolerances, plus rest, mass
+conservation, 2000-step drop (with zero safety clamps), pinned block, and NaN
+safety-clamp checks for both kernels.
 
 ## Who owns what
 
@@ -99,7 +100,9 @@ Callers:
   recorded once and resubmitted, plus one remainder buffer; an extra `batch`
   scope around each buffer gives the completed GPU ms per substep.
 - Viewer: 8 substeps per frame, then compute→vertex, then the points.
-- Selftest: 600 substeps in one buffer, compared with the CPU stub.
+- Selftest: per-kernel free-fall and 400-step contact checks against
+  `CpuReference` (15³ block), plus rest, mass, 2000-step drop, pin, and NaN
+  safety-clamp checks.
 
 ## How to
 

@@ -35,7 +35,9 @@ struct Options {
   uint32_t steps = 100;                        // --steps <n>, n > 0
   std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
   std::optional<std::filesystem::path> bench;  // --bench <file.json>
-  bool check = false;  // --check: compare against the CPU stub
+  bool check = false;  // --check: compare against the CPU reference
+  std::optional<uint32_t> check_every;  // --check-every <n>: compare every n
+                                        // steps (implies --check)
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;

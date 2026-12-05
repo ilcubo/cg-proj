@@ -44,7 +44,6 @@ add_library(ckmpm_core STATIC
     src/gpu/timer.cpp
     src/gpu/vma.cpp
     src/sim/cpu_reference.cpp
-    src/sim/cpu_stub.cpp
     src/sim/gpu_simulator.cpp
     src/sim/metrics.cpp
     src/sim/scene.cpp

@@ -6,7 +6,7 @@
 #include "gpu/compute.hpp"
 #include "gpu/context.hpp"
 #include "gpu/timer.hpp"
-#include "sim/cpu_stub.hpp"
+#include "sim/cpu_reference.hpp"
 #include "sim/gpu_simulator.hpp"
 #include "sim/metrics.hpp"
 #include "sim/scene.hpp"
@@ -124,6 +124,7 @@ uint32_t free_fall_steps(const ParticleState& initial, const SimParams& params,
 
 bool check_free_fall(GpuContext& ctx, Kernel kernel) {
   SimParams params{};
+  params.cells = 15;
   params.kernel = kernel;
   const Derived derived = derive(params);
   ParticleState reference = make_scene(params, "block");
@@ -133,9 +134,8 @@ bool check_free_fall(GpuContext& ctx, Kernel kernel) {
   run_steps(ctx, *sim, steps);
   const ParticleState gpu_state = sim->download();
 
-  for (uint32_t i = 0; i < steps; ++i) {
-    cpu_stub_step(reference, params, derived);
-  }
+  CpuReference cpu(params);
+  cpu.run(reference, steps);
   const Errors errors = compare(gpu_state, reference, params.domain,
                                 velocity_scale(params, derived));
   const Validity validity = check_validity(gpu_state);
@@ -144,6 +144,36 @@ bool check_free_fall(GpuContext& ctx, Kernel kernel) {
   std::println("free_fall[{}]: pos={:.3e} vel={:.3e} F={:.3e} steps={} ({})",
                kernel_label(kernel), errors.pos_rmse_norm, errors.vel_rel_l2,
                errors.F_rel_fro, gpu_state.step, ok ? "PASS" : "FAIL");
+  return ok;
+}
+
+bool check_reference_drop(GpuContext& ctx, Kernel kernel) {
+  constexpr uint32_t kSteps = 400;
+  SimParams params{};
+  params.cells = 15;
+  params.kernel = kernel;
+  const Derived derived = derive(params);
+  ParticleState reference = make_scene(params, "block");
+
+  const auto sim = GpuSimulator::create(ctx, params, reference);
+  run_steps(ctx, *sim, kSteps);
+  const ParticleState gpu_state = sim->download();
+  const SimCounters counters = sim->download_counters();
+
+  CpuReference cpu(params);
+  cpu.run(reference, kSteps);
+  const Errors errors = compare(gpu_state, reference, params.domain,
+                                velocity_scale(params, derived));
+  const Validity validity = check_validity(gpu_state);
+  const bool ok = within(errors, kTolerance) && validity.finite &&
+                  validity.min_det_F > 0.0 && gpu_state.step == kSteps &&
+                  counters.clamps == 0 && counters.invalid_j == 0;
+  std::println(
+      "reference_drop[{}]: pos={:.3e} vel={:.3e} F={:.3e} min_det_F={:.4f} "
+      "clamps={} steps={} ({})",
+      kernel_label(kernel), errors.pos_rmse_norm, errors.vel_rel_l2,
+      errors.F_rel_fro, validity.min_det_F, counters.clamps, gpu_state.step,
+      ok ? "PASS" : "FAIL");
   return ok;
 }
 
@@ -220,8 +250,12 @@ bool check_drop(GpuContext& ctx, Kernel kernel) {
   const SimCounters counters = sim->download_counters();
   const Validity validity = check_validity(out);
 
-  const auto lo = static_cast<double>(static_cast<float>(derived.wall_lo));
-  const auto hi = static_cast<double>(static_cast<float>(derived.wall_hi));
+  // Particles must stay within one cell of the nominal slip walls (well inside
+  // the [dx, L - dx] safety bound) with zero G2P safety clamps.
+  const auto lo =
+      static_cast<double>(static_cast<float>(derived.wall_lo - derived.dx));
+  const auto hi =
+      static_cast<double>(static_cast<float>(derived.wall_hi + derived.dx));
   bool in_bounds = true;
   double min_y = std::numeric_limits<double>::infinity();
   double max_y = -std::numeric_limits<double>::infinity();
@@ -236,6 +270,7 @@ bool check_drop(GpuContext& ctx, Kernel kernel) {
   }
   const double height_ratio = (max_y - min_y) / initial_height;
   const bool ok = validity.finite && validity.min_det_F > 0.0 && in_bounds &&
+                  counters.clamps == 0 && counters.invalid_j == 0 &&
                   height_ratio >= 0.5;
   std::println(
       "drop[{}]: min_det_F={:.4f} height_ratio={:.3f} in_bounds={} clamps={} "
@@ -280,8 +315,8 @@ bool check_pin(GpuContext& ctx, Kernel kernel) {
   return ok;
 }
 
-// A NaN position must end on the lower wall after one substep, as in
-// cpu_stub_step (never indexes or draws outside the domain).
+// A NaN position must end on the lower safety bound (dx) with zeroed velocity
+// after one substep (never indexes or draws outside the domain).
 bool check_nan_clamp(GpuContext& ctx, Kernel kernel) {
   SimParams params{};
   params.kernel = kernel;
@@ -292,11 +327,12 @@ bool check_nan_clamp(GpuContext& ctx, Kernel kernel) {
   OneShot one_shot(ctx);
   one_shot.run([&](VkCommandBuffer cmd) { sim->record(cmd, nullptr, 1); });
   const ParticleState out = sim->download();
+  const SimCounters counters = sim->download_counters();
   const bool ok =
-      out.x[0].x == static_cast<double>(static_cast<float>(derived.wall_lo)) &&
-      out.v[0].x == 0.0;
-  std::println("nan_clamp[{}]: x = {} ({})", kernel_label(kernel), out.x[0].x,
-               ok ? "PASS" : "FAIL");
+      out.x[0].x == static_cast<double>(static_cast<float>(derived.dx)) &&
+      out.v[0].x == 0.0 && counters.clamps == 1U;
+  std::println("nan_clamp[{}]: x = {} clamps = {} ({})", kernel_label(kernel),
+               out.x[0].x, counters.clamps, ok ? "PASS" : "FAIL");
   return ok;
 }
 
@@ -304,6 +340,7 @@ bool run_sim_checks(GpuContext& ctx) {
   bool all_ok = true;
   for (const Kernel k : {Kernel::Quadratic, Kernel::Compact}) {
     all_ok &= check_free_fall(ctx, k);
+    all_ok &= check_reference_drop(ctx, k);
     all_ok &= check_rest(ctx, k);
     all_ok &= check_mass(ctx, k);
     all_ok &= check_drop(ctx, k);

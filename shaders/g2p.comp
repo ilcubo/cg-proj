@@ -70,14 +70,16 @@ void main() {
   vec3 x_new = x_p + dt * v_new;
 
   bool clamped = false;
+  const float safe_lo = sim.h.x;
   for (int axis = 0; axis < 3; ++axis) {
+    const float safe_hi = float(sim.grid_dims[axis] - 2u) * sim.h.x;
     // !(x >= lo): a NaN position is clamped too (equations section 6.5).
-    if (!(x_new[axis] >= sim.wall_lo[axis])) {
-      x_new[axis] = sim.wall_lo[axis];
+    if (!(x_new[axis] >= safe_lo)) {
+      x_new[axis] = safe_lo;
       v_new[axis] = 0.0;
       clamped = true;
-    } else if (!(x_new[axis] <= sim.wall_hi[axis])) {
-      x_new[axis] = sim.wall_hi[axis];
+    } else if (!(x_new[axis] <= safe_hi)) {
+      x_new[axis] = safe_hi;
       v_new[axis] = 0.0;
       clamped = true;
     }

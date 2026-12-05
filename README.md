@@ -198,13 +198,13 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
-            [--steps <n>] [--check] [--dump <file.ckps>] [--bench <file.json>]
-            [--no-pass-timers]
+            [--steps <n>] [--check] [--check-every <n>] [--dump <file.ckps>]
+            [--bench <file.json>] [--no-pass-timers]
 ```
 
-`--steps`, `--check`, `--dump`, `--bench` and `--no-pass-timers` need
-`--run`; `--frames` and `--exercise-window` are viewer-only. Anything else is
-rejected (exit 2) rather than silently ignored.
+`--steps`, `--check`, `--check-every`, `--dump`, `--bench` and `--no-pass-timers`
+need `--run`; `--frames` and `--exercise-window` are viewer-only. Anything else
+is rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
 |---|---|
@@ -214,7 +214,8 @@ rejected (exit 2) rather than silently ignored.
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
 | `--strategy glink\|gcoop\|satom` | P2G strategy (default `glink`; only recorded until lane B implements the strategies) |
 | `--scene <name>` | initial particles; `block` (default) |
-| `--check` | also run the CPU version and print the spec's errors (position RMSE, velocity L2, F Frobenius); exit 1 if out of tolerance |
+| `--check` | also run the double-precision CPU reference (`CpuReference`) and print the spec §8 errors (position RMSE, velocity L2, F Frobenius) at the end; exit 1 if out of tolerance |
+| `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |

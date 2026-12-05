@@ -1,11 +1,9 @@
-#include "sim/cpu_stub.hpp"
 #include "sim/particles.hpp"
 #include "sim/scene.hpp"
 #include "sim/sim_params.hpp"
 
 #include <doctest/doctest.h>
 
-#include <cmath>
 #include <stdexcept>
 
 using namespace ckmpm;
@@ -56,52 +54,4 @@ TEST_CASE("make_block: rejects ppc != 8 and boxes outside the walls") {
                   std::invalid_argument);
   CHECK_THROWS_AS(make_block(q, {0.4, 0.4, 0.4}, {0.6, 0.6, 0.95}),
                   std::invalid_argument);
-}
-
-TEST_CASE("cpu_stub_step: free fall under gravity") {
-  const SimParams p;
-  const Derived d = derive(p);
-  ParticleState s = ParticleState::with_count(1);
-  s.x[0] = {0.5, 0.5, 0.5};
-  for (int i = 0; i < 10; ++i) {
-    cpu_stub_step(s, p, d);
-  }
-  CHECK(s.step == 10);
-  CHECK(s.time == doctest::Approx(10.0 * d.dt));
-  CHECK(s.v[0].y == doctest::Approx(-9.81 * 10.0 * d.dt));
-  CHECK(s.v[0].x == 0.0);
-  CHECK(s.x[0].y < 0.5);
-}
-
-TEST_CASE("cpu_stub_step: a particle at the floor stays at wall_lo") {
-  const SimParams p;
-  const Derived d = derive(p);
-  ParticleState s = ParticleState::with_count(1);
-  s.x[0] = {0.5, d.wall_lo, 0.5};
-  for (int i = 0; i < 5; ++i) {
-    cpu_stub_step(s, p, d);
-  }
-  CHECK(s.x[0].y == d.wall_lo);
-  CHECK(s.v[0].y == 0.0);
-}
-
-TEST_CASE("cpu_stub_step: the upper wall clamps too") {
-  const SimParams p;
-  const Derived d = derive(p);
-  ParticleState s = ParticleState::with_count(1);
-  s.x[0] = {d.wall_hi - 1e-9, 0.5, 0.5};
-  s.v[0] = {1.0, 0.0, 0.0};
-  cpu_stub_step(s, p, d);
-  CHECK(s.x[0].x == d.wall_hi);
-  CHECK(s.v[0].x == 0.0);
-}
-
-TEST_CASE("cpu_stub_step: a NaN position is put on the lower wall") {
-  const SimParams p;
-  const Derived d = derive(p);
-  ParticleState s = ParticleState::with_count(1);
-  s.x[0] = {std::nan(""), 0.5, 0.5};
-  cpu_stub_step(s, p, d);
-  CHECK(s.x[0].x == d.wall_lo);
-  CHECK(s.v[0].x == 0.0);
 }

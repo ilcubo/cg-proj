@@ -158,10 +158,22 @@ gathered, never the sums themselves.
 ### 6.4 Grid update (per node, on every grid)
 1. If `m_i > 1e-8·m_p` (py:151): `v_i = (mv)_i/m_i`, else `v_i = 0`.
 2. `v_i += dt·g` (py:154).
-3. Slip walls: for each axis a, if `x_i[a] < wall_lo` and `v_i[a] < 0`, set
-   `v_i[a] = 0`; if `x_i[a] > wall_hi` and `v_i[a] > 0`, set `v_i[a] = 0`.
+3. Slip walls: for each axis a, if `x_i[a] <= wall_lo` and `v_i[a] < 0`, set
+   `v_i[a] = 0`; if `x_i[a] >= wall_hi` and `v_i[a] > 0`, set `v_i[a] = 0`.
    `wall_lo = 3·dx`, `wall_hi = L − 3·dx`; `x_i` includes the CK grid offset,
-   so both CK grids see the same planes.
+   so both CK grids see the same planes. Both GPU and CPU implement the
+   inclusive test with a `1e-4·dx` tolerance (`x_i[a] <= wall_lo + 1e-4·dx`,
+   `x_i[a] >= wall_hi − 1e-4·dx`) so FP32 and FP64 constrain the exact same
+   boundary-plane nodes for non-power-of-two `cells` (every non-boundary node
+   is at least `0.25·dx` away).
+   Why inclusive (`<=` / `>=` rather than strict `<` / `>`): for Q, node
+   `j = 3` sits directly on `wall_lo` (and `j = n − 3` on `wall_hi`). Under a
+   strict inequality that boundary node stayed unconstrained, leaving 87.5 % of
+   a particle's Q velocity weight unconstrained at `wall_lo` (and triggering
+   ~175,000 G2P clamps over a 2,000-step drop when the clamp sat at `wall_lo`).
+   Including the plane constrains nodes `0..3` and `(n−3)..n` symmetrically for
+   Q; CK has no nodes on integer multiples of `dx`, so its constrained set is
+   unchanged.
    Deviation: the authors zero the whole velocity in a band of 8 cells
    (sticky, py:157-162). The spec (§5) asks for slip walls.
 4. Pinned nodes (cantilever): `v_i = 0` for nodes with `x_i[0] < x_pin`.
@@ -175,11 +187,20 @@ Store `v_i` in place of `(mv)_i` (the authors do the same, py:158).
   `D_p = Σ_g Σ_i w_ip d_ip d_ipᵀ` (at the pre-advection position),
   `C_p = B_p D_p⁻¹` (the two 0.5 factors cancel).
 - Both: `F_p ← (I + dt·C_p) F_p` (algo:131-152), `x_p ← x_p + dt·v_p`.
-- Clamp `x_p` into `[wall_lo, wall_hi]` per axis as a safety net (also zeroing
-  `v_p[a]`), written as `!(x >= lo)` / `!(x <= hi)` so a NaN position is
-  clamped too, and count clamps in GPU `counters[1]` (a non-zero count means
-  particles crossed the `wall_lo`/`wall_hi` plane; report it). All grid
-  indexing goes through `clamp_base_node` / `node_index` in
+- Clamp `x_p` into the far-away domain safety bound `[dx, L − dx]` per axis as
+  a numerical safety net (also zeroing `v_p[a]`), written as `!(x >= lo)` /
+  `!(x <= hi)` so a NaN position is clamped too, and count clamped particles
+  once per particle (GPU `counters[1]`, CPU `last_clamp_count()`).
+  Why `[dx, L − dx]` rather than `[wall_lo, wall_hi]`: in standard MLS-MPM and
+  the authors' CK-MPM code, contact is enforced on the grid, not by clamping
+  particles at `wall_lo`. Because a grid slip wall decelerates particles
+  smoothly over a ~0.5·dx transition band (e.g. CK particles dip ~0.03–0.15·dx
+  below `3·dx` during impact before rebounding), placing the particle clamp at
+  `wall_lo` creates a second, non-variational particle-level wall on top of the
+  grid wall. Placing the safety net at `[dx, L − dx]` keeps it 2·dx clear of
+  the slip walls (zero clamps during normal block drops for both Q and CK)
+  while still 0.5·dx inside the valid stencil domain `[0.5·dx, L − 0.5·dx]`.
+  All grid indexing also goes through `clamp_base_node` / `node_index` in
   `shaders/shared/sim_shared.h`, so no particle can index outside the grid.
 
 ## 7. Validity checks (spec §8)

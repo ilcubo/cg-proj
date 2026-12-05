@@ -134,6 +134,18 @@ std::expected<Options, std::string> parse_cli(
     } else if (arg == "--check") {
       options.check = true;
       run_only = run_only.value_or(arg);
+    } else if (arg == "--check-every") {
+      const auto value = take_value(args, i, arg, "a positive step interval");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "a positive step interval");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.check_every = *n;
+      options.check = true;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);

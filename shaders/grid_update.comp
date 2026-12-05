@@ -24,11 +24,12 @@ void main() {
   vec3 v = gm.xyz / m_i + sim.gravity_dt.xyz * sim.gravity_dt.w;
   const vec3 x_i =
       (vec3(node_coords(node)) + sim.grid_offset[g].xyz) * sim.h.x;
+  const float wall_eps = 1e-4 * sim.h.x;
   for (int a = 0; a < 3; ++a) {
-    if (x_i[a] < sim.wall_lo[a] && v[a] < 0.0) {
+    if (x_i[a] <= sim.wall_lo[a] + wall_eps && v[a] < 0.0) {
       v[a] = 0.0;
     }
-    if (x_i[a] > sim.wall_hi[a] && v[a] > 0.0) {
+    if (x_i[a] >= sim.wall_hi[a] - wall_eps && v[a] > 0.0) {
       v[a] = 0.0;
     }
   }
