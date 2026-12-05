@@ -219,6 +219,15 @@ Store `v_i` in place of `(mv)_i` (the authors do the same, py:158).
 | G2P2G fusion, sparse grid, CUDA atomics | yes | no (dense grid, separate passes; S-atom only on RTX) | spec non-goals |
 | dt | adaptive, 0.05·dx/c and velocity CFL | fixed, `cfl·dx/c` | matched dt for Q vs CK; see §2 |
 
+**Run-level check against the authors' Python demo**
+(`docs/results/2026-12-05-authors-crosscheck/`, test
+`tests/test_authors_crosscheck.cpp`): one substep from F = I, C = 0 (zero
+stress, no affine term, so the material and APIC rows above do not apply)
+gives the same positions and velocities as `python-src/python_demo.py` run in
+float64, for CK and Q: kernel weights, CK grid offsets, the two-grid average
+and gravity match. F differs by 6-11 % of the F update, from the F-update
+formula (their exact kernel gradient vs our `B·D⁻¹`).
+
 ## 9. Open questions
 1. **Resolved (lane B):** stable `cfl` for both kernels (§2) — `0.3` kept as
    default (`cfl ∈ {0.05, 0.1, 0.2, 0.3, 0.4}` all stable; `0.3` leaves margin

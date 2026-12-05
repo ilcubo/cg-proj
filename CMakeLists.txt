@@ -114,6 +114,7 @@ endif()
 # --- ckmpm_tests: doctest unit tests -----------------------------------------
 add_executable(ckmpm_tests
     tests/test_main.cpp
+    tests/test_authors_crosscheck.cpp
     tests/test_cli.cpp
     tests/test_cpu_reference.cpp
     tests/test_metrics.cpp
@@ -125,6 +126,8 @@ add_executable(ckmpm_tests
     tests/test_sim_params.cpp
     tests/test_timer_math.cpp)
 target_link_libraries(ckmpm_tests PRIVATE ckmpm_core doctest::doctest)
+target_compile_definitions(ckmpm_tests PRIVATE
+    CKMPM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 ckmpm_set_warnings(ckmpm_tests)
 add_test(NAME ckmpm_tests COMMAND ckmpm_tests)
 
