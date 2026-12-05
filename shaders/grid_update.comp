@@ -1,8 +1,7 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// placeholder: replaced by lane B (normalize, gravity, slip walls on grid
-// `push.grid`, docs/methods/mpm-equations.md section 6.4). Reads, writes
-// nothing.
+// Normalize momentum, apply gravity, slip walls, and pinned plane on grid
+// `push.grid` (docs/methods/mpm-equations.md section 6.4).
 #include "shared/sim_shared.h"
 layout(local_size_x = kWorkgroupSize) in;
 
@@ -11,5 +10,30 @@ void main() {
   if (node >= sim.grid_dims.w) {
     return;
   }
-  const vec4 g = grid[push.grid * sim.grid_dims.w + node];
+  const uint g = push.grid;
+  const uint idx = g * sim.grid_dims.w + node;
+  const vec4 gm = grid[idx];
+  const float m_i = gm.w;
+  if (!(m_i > 1e-8 * sim.h.z)) {
+    if (any(notEqual(gm.xyz, vec3(0.0)))) {
+      grid[idx] = vec4(0.0, 0.0, 0.0, m_i);
+    }
+    return;
+  }
+
+  vec3 v = gm.xyz / m_i + sim.gravity_dt.xyz * sim.gravity_dt.w;
+  const vec3 x_i =
+      (vec3(node_coords(node)) + sim.grid_offset[g].xyz) * sim.h.x;
+  for (int a = 0; a < 3; ++a) {
+    if (x_i[a] < sim.wall_lo[a] && v[a] < 0.0) {
+      v[a] = 0.0;
+    }
+    if (x_i[a] > sim.wall_hi[a] && v[a] > 0.0) {
+      v[a] = 0.0;
+    }
+  }
+  if (sim.pin.y > 0.5 && x_i.x < sim.pin.x) {
+    v = vec3(0.0);
+  }
+  grid[idx] = vec4(v, m_i);
 }

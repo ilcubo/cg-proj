@@ -2,16 +2,19 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 
 using ckmpm::derive;
 using ckmpm::Derived;
 using ckmpm::Kernel;
 using ckmpm::SimParams;
 
-static_assert(sizeof(ckmpm::gpu::SimUniforms) == 144);
+static_assert(sizeof(ckmpm::gpu::SimUniforms) == 160);
 static_assert(offsetof(ckmpm::gpu::SimUniforms, wall_hi) == 128);
+static_assert(offsetof(ckmpm::gpu::SimUniforms, pin) == 144);
 static_assert(sizeof(ckmpm::gpu::SimPush) == 8);
 
 namespace {
@@ -72,8 +75,82 @@ TEST_CASE("derive: dt_override wins over the CFL estimate") {
   CHECK(derive(p).dt == 1e-4);
 }
 
-TEST_CASE("placeholder_physics: both kernels are placeholders in the base") {
-  static_assert(ckmpm::placeholder_physics(ckmpm::Kernel::Quadratic));
-  static_assert(ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
-  CHECK(ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
+TEST_CASE("placeholder_physics: both kernels use real GPU physics") {
+  static_assert(!ckmpm::placeholder_physics(ckmpm::Kernel::Quadratic));
+  static_assert(!ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
+  CHECK_FALSE(ckmpm::placeholder_physics(ckmpm::Kernel::Quadratic));
+  CHECK_FALSE(ckmpm::placeholder_physics(ckmpm::Kernel::Compact));
+}
+
+TEST_CASE("make_uniforms: pin disabled when unset, enabled when set") {
+  SimParams p;
+  const Derived d = derive(p);
+  const auto u_unset = ckmpm::make_uniforms(p, d, 10);
+  CHECK(u_unset.pin.x == 0.0F);
+  CHECK(u_unset.pin.y == 0.0F);
+
+  p.pin_x = 0.25;
+  const auto u_set = ckmpm::make_uniforms(p, d, 10);
+  CHECK(u_set.pin.x == doctest::Approx(0.25F));
+  CHECK(u_set.pin.y == 1.0F);
+
+  p.pin_x = 0.0;
+  const auto u_zero = ckmpm::make_uniforms(p, d, 10);
+  CHECK(u_zero.pin.x == 0.0F);
+  CHECK(u_zero.pin.y == 1.0F);
+}
+
+TEST_CASE("shared bindings and empty bin sentinel") {
+  CHECK(ckmpm::gpu::kBindAffine == 6);
+  CHECK(ckmpm::gpu::kBindBinHead == 7);
+  CHECK(ckmpm::gpu::kBindBinNext == 8);
+  CHECK(ckmpm::gpu::kBindCounters == 9);
+  CHECK(ckmpm::gpu::kEmptyBin == 0xFFFF'FFFFU);
+}
+
+TEST_CASE("compact kernel K1 identities") {
+  const auto k1 = [](double r) {
+    const double a = std::abs(r);
+    if (a >= 1.0) {
+      return 0.0;
+    }
+    return (1.0 - a) +
+           (std::sin(2.0 * std::numbers::pi * a) / (2.0 * std::numbers::pi));
+  };
+  const auto dk1 = [](double r) {
+    const double a = std::abs(r);
+    if (a >= 1.0 || a == 0.0) {
+      return 0.0;
+    }
+    const double s = r < 0.0 ? -1.0 : 1.0;
+    return s * (std::cos(2.0 * std::numbers::pi * a) - 1.0);
+  };
+
+  CHECK(k1(0.0) == doctest::Approx(1.0));
+  CHECK(k1(1.0) == doctest::Approx(0.0).epsilon(1e-15));
+  CHECK(dk1(0.0) == doctest::Approx(0.0));
+  CHECK(dk1(1.0) == doctest::Approx(0.0).epsilon(1e-15));
+  CHECK(std::abs(dk1(0.5)) == doctest::Approx(2.0));
+
+  for (int i = 0; i <= 100; ++i) {
+    const double u = static_cast<double>(i) / 100.0;
+    CHECK(k1(u) + k1(1.0 - u) == doctest::Approx(1.0).epsilon(1e-14));
+  }
+
+  // Linear moment cancellation across the two staggered grids:
+  // 0.5 * sum_{g in {+0.25, -0.25}} sum_{o in {0, 1}} w_go * d_go == 0.
+  for (int i = 0; i <= 40; ++i) {
+    const double x = 5.0 + (static_cast<double>(i) / 40.0);
+    double moment = 0.0;
+    for (const double g_off : std::array{0.25, -0.25}) {
+      const double b = std::floor(x - g_off);
+      const double u = x - (b + g_off);
+      const double w0 = k1(u);
+      const double w1 = 1.0 - w0;
+      const double d0 = (b + g_off) - x;
+      const double d1 = (b + 1.0 + g_off) - x;
+      moment += 0.5 * ((w0 * d0) + (w1 * d1));
+    }
+    CHECK(moment == doctest::Approx(0.0).epsilon(1e-14));
+  }
 }

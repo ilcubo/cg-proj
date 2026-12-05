@@ -6,15 +6,23 @@
 #include "sim/particles.hpp"
 #include "sim/sim_params.hpp"
 
+#include <glm/vec4.hpp>
 #include <volk.h>
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace ckmpm {
 
 class GpuContext;
 class GpuTimer;
+
+// Validity/safety counters accumulated on the GPU (reset on upload).
+struct SimCounters {
+  uint32_t invalid_j = 0;  // particles with det(F) <= 0 in material pass
+  uint32_t clamps = 0;     // particles clamped to domain walls in g2p pass
+};
 
 // Owns the GPU particle and grid buffers and records the MPM substep passes.
 // Buffers are allocated once in create(); nothing is allocated while
@@ -52,6 +60,11 @@ class GpuSimulator {
   // Reads the particle state back (float -> double). Synchronous; the caller
   // makes sure no recorded work is still running.
   [[nodiscard]] ParticleState download();
+  // Reads the grid buffer back (xyz momentum/velocity, w mass;
+  // num_grids * nodes_per_grid entries). Synchronous.
+  [[nodiscard]] std::vector<glm::vec4> download_grid();
+  // Reads the GPU safety counters back. Synchronous.
+  [[nodiscard]] SimCounters download_counters();
 
   // vec4 per particle (xyz in m); for drawing.
   [[nodiscard]] const Buffer& positions() const { return x_; }
@@ -72,7 +85,10 @@ class GpuSimulator {
   OneShot one_shot_;
   Buffer uniforms_;
   Buffer x_, v_, F_, C_;
+  Buffer affine_;
   Buffer grid_;
+  Buffer bin_head_, bin_next_;
+  Buffer counters_;
   DescriptorSet set_;
   ComputePipeline clear_grid_, material_, p2g_, grid_update_, g2p_;
 };
