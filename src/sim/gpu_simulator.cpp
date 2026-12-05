@@ -36,8 +36,22 @@ std::span<const uint32_t> p2g_shader_for(Strategy strategy) {
       return shaders::p2g_gcoop_comp;
     case Strategy::SAtom:
       return shaders::p2g_satom_comp;
+    case Strategy::GCser:
+      return shaders::p2g_gcser_comp;
   }
   throw std::invalid_argument("GpuSimulator: unknown P2G strategy");
+}
+
+// G-coop and G-cser read contiguous bins (count/scan/fill).
+bool uses_bins(Strategy strategy) {
+  return strategy == Strategy::GCoop || strategy == Strategy::GCser;
+}
+
+std::vector<uint32_t> p2g_spec_constants(const SimParams& params) {
+  if (params.strategy == Strategy::GCoop) {
+    return {params.coop_width};
+  }
+  return {};
 }
 
 std::array<BindingDesc, 16> bindings(
@@ -244,42 +258,42 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_count_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
                     derived_.nodes_per_grid
               : kPlaceholderBytes,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_offset_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
                     derived_.nodes_per_grid
               : kPlaceholderBytes,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_cursor_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
                     derived_.nodes_per_grid
               : kPlaceholderBytes,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_indices_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
                     num_particles
               : kPlaceholderBytes,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_scan_l1_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) *
                     std::max<uint32_t>(scan_plan_.level0_blocks, 1U)
               : kPlaceholderBytes,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       bin_scan_l2_(Buffer::device_local(
           context,
-          params.strategy == Strategy::GCoop
+          uses_bins(params.strategy)
               ? sizeof(uint32_t) *
                     std::max<uint32_t>(scan_plan_.level1_blocks, 1U)
               : kPlaceholderBytes,
@@ -293,11 +307,11 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
       material_(context, shaders::material_comp, set_.layout(),
                 sizeof(gpu::SimPush)),
       p2g_(context, p2g_shader_for(params.strategy), set_.layout(),
-           sizeof(gpu::SimPush)),
+           sizeof(gpu::SimPush), p2g_spec_constants(params)),
       grid_update_(context, shaders::grid_update_comp, set_.layout(),
                    sizeof(gpu::SimPush)),
       g2p_(context, shaders::g2p_comp, set_.layout(), sizeof(gpu::SimPush)) {
-  if (params_.strategy == Strategy::GCoop) {
+  if (uses_bins(params_.strategy)) {
     gcoop_.emplace(context, set_.layout());
   }
   gpu_memory_bytes_ = uniforms_.size() + x_.size() + v_.size() + F_.size() +
@@ -328,8 +342,14 @@ std::unique_ptr<GpuSimulator> GpuSimulator::create(
   check_dispatch(count, context.max_compute_groups_x(), "particles");
   check_dispatch(derived.nodes_per_grid, context.max_compute_groups_x(),
                  "grid nodes");
+  if (params.strategy == Strategy::GCoop &&
+      !valid_coop_width(params.coop_width)) {
+    throw std::invalid_argument(std::format(
+        "GpuSimulator: coop_width {} is not a power of two in [8, 128]",
+        params.coop_width));
+  }
   ScanPlan scan_plan{};
-  if (params.strategy == Strategy::GCoop) {
+  if (uses_bins(params.strategy)) {
     scan_plan = make_scan_plan(derived.nodes_per_grid);
     check_dispatch(derived.num_grids * derived.nodes_per_grid,
                    context.max_compute_groups_x(), "bin clear");
@@ -377,7 +397,7 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
       for (uint32_t g = 0; g < derived_.num_grids; ++g) {
         pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
       }
-    } else if (params_.strategy == Strategy::GCoop && gcoop_.has_value()) {
+    } else if (uses_bins(params_.strategy) && gcoop_.has_value()) {
       const GCoopPipelines& gc = *gcoop_;
       pass("bins_clear", gc.bins_clear, {.grid = 0, .substep = s},
            groups_for(derived_.num_grids * derived_.nodes_per_grid));
@@ -416,7 +436,11 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
            particle_groups);
       const uint32_t na = derived_.nodes_per_axis;
       for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-        pass("p2g", p2g_, {.grid = g, .substep = s}, na, na, na);
+        if (params_.strategy == Strategy::GCoop) {
+          pass("p2g", p2g_, {.grid = g, .substep = s}, na, na, na);
+        } else {
+          pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
+        }
       }
     } else {
       pass("p2g", p2g_, {.grid = 0, .substep = s}, particle_groups);

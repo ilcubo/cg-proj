@@ -17,6 +17,8 @@ uint32_t strategy_code(Strategy strategy) {
       return gpu::kStrategyGCoop;
     case Strategy::SAtom:
       return gpu::kStrategySAtom;
+    case Strategy::GCser:
+      return gpu::kStrategyGCser;
   }
   throw std::invalid_argument("strategy_code: unknown Strategy");
 }

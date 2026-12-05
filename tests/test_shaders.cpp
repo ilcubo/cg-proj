@@ -13,7 +13,7 @@ TEST_CASE("embedded P2G strategy shaders are SPIR-V") {
       ckmpm::shaders::bins_clear_comp,      ckmpm::shaders::bins_count_comp,
       ckmpm::shaders::bins_scan_block_comp, ckmpm::shaders::bins_scan_add_comp,
       ckmpm::shaders::bins_fill_comp,       ckmpm::shaders::p2g_gcoop_comp,
-      ckmpm::shaders::p2g_satom_comp,
+      ckmpm::shaders::p2g_satom_comp,       ckmpm::shaders::p2g_gcser_comp,
   };
   for (const auto words : shaders) {
     REQUIRE(words.size() > 5);

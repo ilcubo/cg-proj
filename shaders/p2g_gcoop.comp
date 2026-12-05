@@ -1,18 +1,23 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// G-coop P2G gather into grid `push.grid`: one workgroup (32 threads) per
-// grid node, striding cooperatively across contiguous neighbor cell bins with
-// shared-memory reduction (docs/methods/p2g-strategies.md).
+// G-coop P2G gather into grid `push.grid`: one workgroup per grid node,
+// striding cooperatively across contiguous neighbor cell bins with
+// shared-memory reduction (docs/methods/p2g-strategies.md). The width is
+// specialization constant 0 (SimParams::coop_width, a power of two in
+// [8, 128]; default kCoopWorkgroupSize).
 #include "shared/sim_shared.h"
-layout(local_size_x = kCoopWorkgroupSize) in;
+layout(constant_id = 0) const uint kWidth = kCoopWorkgroupSize;
+layout(local_size_x_id = 0) in;
+// Neighbour bins per node: 27 for Q, 8 for CK.
+const uint kMaxBins = 27u;
 
-shared uint s_bin_count[32];
-shared uint s_bin_prefix[32];
-shared uint s_bin_start[32];
-shared ivec3 s_bin_coord[32];
+shared uint s_bin_count[kMaxBins];
+shared uint s_bin_prefix[kMaxBins];
+shared uint s_bin_start[kMaxBins];
+shared ivec3 s_bin_coord[kMaxBins];
 shared uint s_any;
 shared uint s_total;
-shared vec4 s_accum[kCoopWorkgroupSize];
+shared vec4 s_accum[kWidth];
 
 void main() {
   const ivec3 ijk = ivec3(gl_WorkGroupID);
@@ -41,20 +46,22 @@ void main() {
   }
   barrier();
 
-  ivec3 my_b = ivec3(0);
-  uint my_bidx = 0u;
-  uint my_cnt = 0u;
-  if (tid < nbins) {
+  // Strided, so widths below nbins (e.g. 8 or 16 threads for Q's 27 bins)
+  // still load every bin.
+  for (uint bi = tid; bi < nbins; bi += kWidth) {
     const uint sx = uint(b_span.x);
     const uint sy = uint(b_span.y);
-    const int bx = b_lo.x + int(tid % sx);
-    const uint rem = tid / sx;
+    const int bx = b_lo.x + int(bi % sx);
+    const uint rem = bi / sx;
     const int by = b_lo.y + int(rem % sy);
     const int bz = b_lo.z + int(rem / sy);
-    my_b = ivec3(bx, by, bz);
-    my_bidx = node_index(g, my_b);
-    my_cnt = bin_count[my_bidx];
-    if (my_cnt > 0u) {
+    const ivec3 b = ivec3(bx, by, bz);
+    const uint bidx = node_index(g, b);
+    const uint cnt = bin_count[bidx];
+    s_bin_count[bi] = cnt;
+    s_bin_coord[bi] = b;
+    s_bin_start[bi] = (cnt > 0u) ? bin_offset[bidx] : 0u;
+    if (cnt > 0u) {
       atomicOr(s_any, 1u);
     }
   }
@@ -63,14 +70,6 @@ void main() {
   if (s_any == 0u) {
     return;
   }
-
-  if (tid < nbins) {
-    s_bin_count[tid] = my_cnt;
-    s_bin_coord[tid] = my_b;
-    s_bin_start[tid] = (my_cnt > 0u) ? bin_offset[my_bidx] : 0u;
-  }
-
-  barrier();
   if (tid == 0u) {
     uint acc = 0u;
     for (uint i = 0u; i < nbins; ++i) {
@@ -107,7 +106,7 @@ void main() {
     }
     uint bi = lo;
 
-    for (uint k = tid; k < total; k += kCoopWorkgroupSize) {
+    for (uint k = tid; k < total; k += kWidth) {
       while (bi + 1u < nbins && k >= s_bin_prefix[bi + 1u]) {
         ++bi;
       }
@@ -135,7 +134,7 @@ void main() {
   }
 
   s_accum[tid] = vec4(mom, mass);
-  for (uint stride = kCoopWorkgroupSize >> 1u; stride >= 1u; stride >>= 1u) {
+  for (uint stride = kWidth >> 1u; stride >= 1u; stride >>= 1u) {
     barrier();
     if (tid < stride) {
       s_accum[tid] += s_accum[tid + stride];

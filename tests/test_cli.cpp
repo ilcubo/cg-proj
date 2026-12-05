@@ -288,3 +288,33 @@ TEST_CASE("parse_cli: the viewer takes --cells and --fullscreen") {
   CHECK_FALSE(parse({})->fullscreen);
   CHECK_FALSE(parse({"--selftest", "--cells", "64"}).has_value());
 }
+
+TEST_CASE("parse_cli: --strategy gcser and --coop-width for gcoop") {
+  CHECK(parse({"--strategy", "gcser"})->strategy == ckmpm::Strategy::GCser);
+  CHECK(parse({})->coop_width == 32U);
+  const auto r = parse({"--run", "--strategy", "gcoop", "--coop-width", "16"});
+  REQUIRE(r.has_value());
+  CHECK(r->coop_width == 16U);
+  // The viewer takes it too.
+  CHECK(parse({"--strategy", "gcoop", "--coop-width", "64"})->coop_width ==
+        64U);
+}
+
+TEST_CASE("parse_cli: --coop-width rejects bad widths and other strategies") {
+  for (const auto& args : {
+           std::vector<std::string_view>{"--strategy", "gcoop", "--coop-width",
+                                         "24"},
+           std::vector<std::string_view>{"--strategy", "gcoop", "--coop-width",
+                                         "4"},
+           std::vector<std::string_view>{"--strategy", "gcoop", "--coop-width",
+                                         "256"},
+           std::vector<std::string_view>{"--strategy", "gcoop", "--coop-width"},
+           std::vector<std::string_view>{"--coop-width", "16"},
+           std::vector<std::string_view>{"--strategy", "gcser", "--coop-width",
+                                         "16"},
+       }) {
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--coop-width") != std::string::npos);
+  }
+}

@@ -55,6 +55,8 @@ std::string_view strategy_name(Strategy s) {
       return "gcoop";
     case Strategy::SAtom:
       return "satom";
+    case Strategy::GCser:
+      return "gcser";
     case Strategy::GLink:
       break;
   }
@@ -192,7 +194,8 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   }
   out << std::format(
       "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
-      "\"strategy\": {}, \"scene\": {}, \"particles\": {}, \"cells\": {}, "
+      "\"strategy\": {}, \"coop_width\": {}, \"scene\": {}, \"particles\": {}, "
+      "\"cells\": {}, "
       "\"dt\": {:.9g}, \"steps\": {}, \"warmup_steps\": {}, "
       "\"substeps_per_batch\": {}, \"passes\": {{{}}}, "
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
@@ -201,10 +204,10 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "\"placeholder_physics\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
-      json_string(strategy_name(options.strategy)), json_string(options.scene),
-      sim.num_particles(), sim.params().cells, sim.derived().dt, options.steps,
-      options.warmup, kBatch, passes, totals.get(kBatchScope), ms_per_substep,
-      wall_ms, sim.gpu_memory_bytes(),
+      json_string(strategy_name(options.strategy)), sim.params().coop_width,
+      json_string(options.scene), sim.num_particles(), sim.params().cells,
+      sim.derived().dt, options.steps, options.warmup, kBatch, passes,
+      totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
       gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false");
@@ -327,6 +330,7 @@ int run(GpuContext& gpu, const Options& options) {
   params.cells = options.cells;
   params.kernel = options.kernel;
   params.strategy = options.strategy;
+  params.coop_width = options.coop_width;
   ParticleState initial;
   try {
     apply_scene_params(params, options.scene);
@@ -340,7 +344,11 @@ int run(GpuContext& gpu, const Options& options) {
   std::println(
       "kernel: {}{}", kernel_name(options.kernel),
       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
-  std::println("strategy: {}", strategy_name(options.strategy));
+  if (options.strategy == Strategy::GCoop) {
+    std::println("strategy: gcoop (width {})", options.coop_width);
+  } else {
+    std::println("strategy: {}", strategy_name(options.strategy));
+  }
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 

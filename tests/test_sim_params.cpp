@@ -154,3 +154,21 @@ TEST_CASE("compact kernel K1 identities") {
     CHECK(moment == doctest::Approx(0.0).epsilon(1e-14));
   }
 }
+
+TEST_CASE("valid_coop_width: powers of two from 8 to 128") {
+  for (const uint32_t w : {8U, 16U, 32U, 64U, 128U}) {
+    CHECK(ckmpm::valid_coop_width(w));
+  }
+  for (const uint32_t w : {0U, 1U, 4U, 24U, 48U, 256U}) {
+    CHECK_FALSE(ckmpm::valid_coop_width(w));
+  }
+  CHECK(ckmpm::SimParams{}.coop_width == ckmpm::gpu::kCoopWorkgroupSize);
+}
+
+TEST_CASE("make_uniforms: G-cser strategy id") {
+  ckmpm::SimParams p{};
+  p.strategy = ckmpm::Strategy::GCser;
+  const auto u = ckmpm::make_uniforms(p, ckmpm::derive(p), 10);
+  CHECK(ckmpm::gpu::kStrategyGCser == 3U);
+  CHECK(u.counts.w == ckmpm::gpu::kStrategyGCser);
+}

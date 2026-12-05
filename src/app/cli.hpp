@@ -31,11 +31,14 @@ struct Options {
   // strategy and scene).
   bool run = false;  // --run: headless simulation run, then exit
   Kernel kernel = Kernel::Quadratic;    // --kernel q|ck
-  Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|satom
-  std::string scene = "block";          // --scene <name>
-  uint32_t cells = 32;   // --cells <n>, n > 0 (--run and the viewer)
-  uint32_t steps = 100;  // --steps <n>, n > 0
-  uint32_t warmup = 0;   // --warmup <n>, n >= 0
+  Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|gcser|satom
+  // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
+  // --strategy gcoop).
+  uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  std::string scene = "block";  // --scene <name>
+  uint32_t cells = 32;          // --cells <n>, n > 0 (--run and the viewer)
+  uint32_t steps = 100;         // --steps <n>, n > 0
+  uint32_t warmup = 0;          // --warmup <n>, n >= 0
   std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
   std::optional<std::filesystem::path> bench;  // --bench <file.json>
   bool check = false;  // --check: compare against the CPU reference
