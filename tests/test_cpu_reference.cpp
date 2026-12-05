@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <ostream>
 #include <random>
 #include <span>
 #include <string_view>
@@ -140,7 +141,9 @@ TEST_CASE("cpu_reference: weights partition of unity and linear reproduction") {
       for (int oz = 0; oz < 3; ++oz) {
         for (int oy = 0; oy < 3; ++oy) {
           for (int ox = 0; ox < 3; ++ox) {
-            const double w = wx[ox] * wy[oy] * wz[oz];
+            const double w = wx[static_cast<std::size_t>(ox)] *
+                             wy[static_cast<std::size_t>(oy)] *
+                             wz[static_cast<std::size_t>(oz)];
             const glm::dvec3 d_ip =
                 (glm::dvec3(base + glm::ivec3(ox, oy, oz)) * d.dx) - xp;
             w_sum += w;
@@ -167,7 +170,9 @@ TEST_CASE("cpu_reference: weights partition of unity and linear reproduction") {
         for (int oz = 0; oz < 2; ++oz) {
           for (int oy = 0; oy < 2; ++oy) {
             for (int ox = 0; ox < 2; ++ox) {
-              const double w = wx[ox] * wy[oy] * wz[oz];
+              const double w = wx[static_cast<std::size_t>(ox)] *
+                               wy[static_cast<std::size_t>(oy)] *
+                               wz[static_cast<std::size_t>(oz)];
               const glm::dvec3 x_i =
                   (glm::dvec3(base + glm::ivec3(ox, oy, oz)) + off) * d.dx;
               w_sum += w;

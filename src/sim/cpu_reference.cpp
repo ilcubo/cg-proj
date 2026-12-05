@@ -14,6 +14,10 @@ namespace ckmpm {
 
 namespace {
 
+// Stencil loops count with int (offsets feed signed grid maths); array
+// indexing wants size_t, so convert once here (-Wsign-conversion on Clang).
+constexpr std::size_t at(int i) { return static_cast<std::size_t>(i); }
+
 constexpr std::array<double, 2> kCkOffsets{0.25, -0.25};
 constexpr double kGridMassEpsilon = 1e-8;
 
@@ -127,9 +131,9 @@ glm::dmat3 compact_inertia_D(glm::dvec3 x_p, const Derived& derived) {
       const double dz = (static_cast<double>(oz) - st.u.z) * dx;
       for (int oy = 0; oy < 2; ++oy) {
         const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-        const double wyz = st.wy[oy] * st.wz[oz];
+        const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
         for (int ox = 0; ox < 2; ++ox) {
-          const double w = st.wx[ox] * wyz;
+          const double w = st.wx[at(ox)] * wyz;
           const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                 dz);
           D += w * glm::outerProduct(d_ip, d_ip);
@@ -191,11 +195,11 @@ void CpuReference::step(ParticleState& state) {
         const size_t z_off = (bz + static_cast<size_t>(oz)) * nx;
         for (int oy = 0; oy < 3; ++oy) {
           const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-          const double wyz = st.wy[oy] * st.wz[oz];
+          const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
           const size_t yz_off =
               ((z_off + by + static_cast<size_t>(oy)) * nx) + bx;
           for (int ox = 0; ox < 3; ++ox) {
-            const double w = st.wx[ox] * wyz;
+            const double w = st.wx[at(ox)] * wyz;
             const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                   dz);
             grid_[yz_off + static_cast<size_t>(ox)] +=
@@ -212,9 +216,9 @@ void CpuReference::step(ParticleState& state) {
           const double dz = (static_cast<double>(oz) - st.u.z) * dx;
           for (int oy = 0; oy < 2; ++oy) {
             const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-            const double wyz = st.wy[oy] * st.wz[oz];
+            const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
             for (int ox = 0; ox < 2; ++ox) {
-              const double w = st.wx[ox] * wyz;
+              const double w = st.wx[at(ox)] * wyz;
               const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                     dz);
               D_p += w * glm::outerProduct(d_ip, d_ip);
@@ -236,11 +240,11 @@ void CpuReference::step(ParticleState& state) {
           const size_t z_off = (bz + static_cast<size_t>(oz)) * nx;
           for (int oy = 0; oy < 2; ++oy) {
             const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-            const double wyz = st.wy[oy] * st.wz[oz];
+            const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
             const size_t yz_off =
                 g_off + ((z_off + by + static_cast<size_t>(oy)) * nx) + bx;
             for (int ox = 0; ox < 2; ++ox) {
-              const double w = st.wx[ox] * wyz;
+              const double w = st.wx[at(ox)] * wyz;
               const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                     dz);
               grid_[yz_off + static_cast<size_t>(ox)] +=
@@ -317,11 +321,11 @@ void CpuReference::step(ParticleState& state) {
         const size_t z_off = (bz + static_cast<size_t>(oz)) * nx;
         for (int oy = 0; oy < 3; ++oy) {
           const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-          const double wyz = st.wy[oy] * st.wz[oz];
+          const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
           const size_t yz_off =
               ((z_off + by + static_cast<size_t>(oy)) * nx) + bx;
           for (int ox = 0; ox < 3; ++ox) {
-            const double w = st.wx[ox] * wyz;
+            const double w = st.wx[at(ox)] * wyz;
             const glm::dvec3 v_i(grid_[yz_off + static_cast<size_t>(ox)]);
             const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                   dz);
@@ -347,11 +351,11 @@ void CpuReference::step(ParticleState& state) {
           const size_t z_off = (bz + static_cast<size_t>(oz)) * nx;
           for (int oy = 0; oy < 2; ++oy) {
             const double dy = (static_cast<double>(oy) - st.u.y) * dx;
-            const double wyz = st.wy[oy] * st.wz[oz];
+            const double wyz = st.wy[at(oy)] * st.wz[at(oz)];
             const size_t yz_off =
                 g_off + ((z_off + by + static_cast<size_t>(oy)) * nx) + bx;
             for (int ox = 0; ox < 2; ++ox) {
-              const double w = st.wx[ox] * wyz;
+              const double w = st.wx[at(ox)] * wyz;
               const glm::dvec3 v_i(grid_[yz_off + static_cast<size_t>(ox)]);
               const glm::dvec3 d_ip((static_cast<double>(ox) - st.u.x) * dx, dy,
                                     dz);
