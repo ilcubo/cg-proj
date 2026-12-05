@@ -1,13 +1,18 @@
-#version 460
-#extension GL_GOOGLE_include_directive : require
 // G-coop P2G gather into grid `push.grid`: one workgroup per grid node,
 // striding cooperatively across contiguous neighbor cell bins with
-// shared-memory reduction (docs/methods/p2g-strategies.md). The width is
-// specialization constant 0 (SimParams::coop_width, a power of two in
-// [8, 128]; default kCoopWorkgroupSize).
+// shared-memory reduction (docs/methods/p2g-strategies.md).
+//
+// Body only: each p2g_gcoop_w<W>.comp defines CKMPM_COOP_WIDTH (threads per
+// node, a power of two in [8, 128]) and includes this file. A compile-time
+// width rather than a specialization constant, because `local_size_x_id`
+// becomes OpExecutionModeId LocalSizeId in SPIR-V 1.6, which older
+// validation layers (Ubuntu 22.04) reject.
+#ifndef CKMPM_COOP_WIDTH
+#error "define CKMPM_COOP_WIDTH before including p2g_gcoop.glsl"
+#endif
 #include "shared/sim_shared.h"
-layout(constant_id = 0) const uint kWidth = kCoopWorkgroupSize;
-layout(local_size_x_id = 0) in;
+const uint kWidth = CKMPM_COOP_WIDTH;
+layout(local_size_x = CKMPM_COOP_WIDTH) in;
 // Neighbour bins per node: 27 for Q, 8 for CK.
 const uint kMaxBins = 27u;
 

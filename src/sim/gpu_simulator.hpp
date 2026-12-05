@@ -43,6 +43,11 @@ ScanPlan make_scan_plan(uint32_t count);
 // given exclusive prefix sums `prefix` (skipping zero-count bins).
 uint32_t find_bin_for_item(std::span<const uint32_t> prefix, uint32_t k);
 
+// SPIR-V of G-coop P2G at `width` threads per node (one shader per width;
+// shaders/p2g_gcoop_w<W>.comp). Throws std::invalid_argument unless
+// valid_coop_width(width).
+std::span<const uint32_t> p2g_gcoop_shader(uint32_t width);
+
 // Owns the GPU particle and grid buffers and records the MPM substep passes.
 // Buffers are allocated once in create(); nothing is allocated while
 // recording.
