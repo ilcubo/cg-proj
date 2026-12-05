@@ -73,7 +73,9 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/grid_update.comp
     shaders/g2p.comp
     shaders/points.vert
-    shaders/points.frag)
+    shaders/points.frag
+    shaders/box.vert
+    shaders/box.frag)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------

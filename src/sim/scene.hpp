@@ -2,6 +2,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <span>
 #include <string_view>
 
 #include "sim/particles.hpp"
@@ -15,8 +16,15 @@ namespace ckmpm {
 // if the box is not inside [wall_lo, wall_hi] on every axis.
 ParticleState make_block(const SimParams& params, glm::dvec3 lo, glm::dvec3 hi);
 
-// "block": [0.35, 0.65] x [0.5, 0.8] x [0.35, 0.65] times params.domain.
-// Throws std::invalid_argument for an unknown name.
+// All scene names, for the CLI help and the viewer's scene picker.
+std::span<const std::string_view> scene_names();
+
+// Scene-specific parameters (e.g. pin_x for the cantilever); call before
+// derive()/make_scene. Throws std::invalid_argument for unknown names.
+void apply_scene_params(SimParams& params, std::string_view name);
+
+// Procedural scene generator. Throws std::invalid_argument for an unknown name,
+// listing all valid scene names.
 ParticleState make_scene(const SimParams& params, std::string_view name);
 
 }  // namespace ckmpm

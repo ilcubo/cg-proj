@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -29,6 +30,7 @@
 #include <print>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ckmpm {
@@ -359,23 +361,61 @@ struct SimView {
   const PointRenderer* points;
   bool step;  // record kSubstepsPerFrame substeps this frame
   glm::mat4 view_proj;
+  glm::vec3 box_lo;
+  glm::vec3 box_hi;
 };
 
-// Fixed camera on the domain [0, L]^3: from (0.5, 0.6, 2.2) L towards the
-// centre, 45 degree vertical field of view, Vulkan clip space (y down, z in
-// [0, 1]).
-glm::mat4 camera(double domain, VkExtent2D extent) {
-  const auto l = static_cast<float>(domain);
-  const glm::mat4 view =
-      glm::lookAt(glm::vec3(0.5F, 0.6F, 2.2F) * l, glm::vec3(0.5F) * l,
-                  glm::vec3(0.0F, 1.0F, 0.0F));
-  const float aspect =
-      static_cast<float>(extent.width) / static_cast<float>(extent.height);
-  glm::mat4 proj =
-      glm::perspectiveRH_ZO(glm::radians(45.0F), aspect, 0.01F * l, 10.0F * l);
-  proj[1][1] *= -1.0F;
-  return proj * view;
-}
+// Orbit camera around the domain centre (0.5, 0.5, 0.5) * L: left-drag to
+// rotate, mouse wheel to zoom, Vulkan clip space (y down, z in [0, 1]).
+struct OrbitCamera {
+  static constexpr float kDefaultYaw = 0.45F;      // rad (~26 deg)
+  static constexpr float kDefaultPitch = 0.30F;    // rad (~17 deg)
+  static constexpr float kDefaultDistance = 1.9F;  // in units of domain
+  static constexpr float kMinPitch = -1.48F;       // ~-85 deg
+  static constexpr float kMaxPitch = 1.48F;        // ~+85 deg
+  static constexpr float kMinDistance = 0.35F;
+  static constexpr float kMaxDistance = 6.0F;
+  static constexpr float kRotateSpeed = 0.006F;  // rad / pixel
+  static constexpr float kZoomFactor = 0.9F;     // per wheel notch
+
+  float yaw = kDefaultYaw;
+  float pitch = kDefaultPitch;
+  float distance = kDefaultDistance;
+  bool dragging = false;
+
+  void reset() {
+    yaw = kDefaultYaw;
+    pitch = kDefaultPitch;
+    distance = kDefaultDistance;
+  }
+
+  void orbit(float dx, float dy) {
+    yaw -= dx * kRotateSpeed;
+    pitch = std::clamp(pitch + (dy * kRotateSpeed), kMinPitch, kMaxPitch);
+  }
+
+  void zoom(float wheel_y) {
+    distance = std::clamp(distance * std::pow(kZoomFactor, wheel_y),
+                          kMinDistance, kMaxDistance);
+  }
+
+  [[nodiscard]] glm::mat4 view_proj(double domain, VkExtent2D extent) const {
+    const auto l = static_cast<float>(domain);
+    const glm::vec3 target = glm::vec3(0.5F) * l;
+    const float cp = std::cos(pitch);
+    const glm::vec3 offset(std::sin(yaw) * cp, std::sin(pitch),
+                           std::cos(yaw) * cp);
+    const glm::vec3 eye = target + (offset * (distance * l));
+    const glm::mat4 view =
+        glm::lookAt(eye, target, glm::vec3(0.0F, 1.0F, 0.0F));
+    const float aspect =
+        static_cast<float>(extent.width) / static_cast<float>(extent.height);
+    glm::mat4 proj = glm::perspectiveRH_ZO(glm::radians(45.0F), aspect,
+                                           0.01F * l, 20.0F * l);
+    proj[1][1] *= -1.0F;
+    return proj * view;
+  }
+};
 
 // Records one frame: the simulation substeps (unless paused), the particles
 // (with the clear) and ImGui, each pass in its own timer scope.
@@ -415,7 +455,8 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
 
   const uint32_t points_scope = timer.begin(cmd, "points");
   begin_rendering(cmd, image_view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
-  view.points->record(cmd, view.sim->num_particles(), view.view_proj, extent);
+  view.points->record(cmd, view.sim->num_particles(), view.view_proj, extent,
+                      view.box_lo, view.box_hi);
   vkCmdEndRendering(cmd);
   timer.end(cmd, points_scope);
 
@@ -445,15 +486,47 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
 // Simulation controls shown in the panel.
 struct SimControls {
   bool paused = false;
-  bool reset = false;  // set by the Reset button, consumed by the loop
+  bool reset = false;         // set by the Reset button, consumed by the loop
+  bool reset_camera = false;  // set by the Reset camera button
+  std::string scene;          // requested scene name
+  Kernel kernel = Kernel::Quadratic;
 };
+
+const char* kernel_label(Kernel k) {
+  return k == Kernel::Compact ? "ck (compact, 2 grids)" : "q (quadratic)";
+}
 
 void build_sim_panel(const GpuSimulator& sim, const Stats& stats,
                      SimControls& controls) {
   const SimParams& p = sim.params();
-  ImGui::Text("Kernel: %s%s",
-              p.kernel == Kernel::Compact ? "CK (two grids)" : "quadratic",
-              placeholder_physics(p.kernel) ? " (placeholder passes)" : "");
+  if (ImGui::BeginCombo("Scene", controls.scene.c_str())) {
+    for (const std::string_view name : scene_names()) {
+      const std::string label(name);
+      const bool selected = controls.scene == name;
+      if (ImGui::Selectable(label.c_str(), selected)) {
+        controls.scene = label;
+      }
+      if (selected) {
+        ImGui::SetItemDefaultFocus();
+      }
+    }
+    ImGui::EndCombo();
+  }
+  if (ImGui::BeginCombo("Kernel", kernel_label(controls.kernel))) {
+    for (const Kernel k : {Kernel::Quadratic, Kernel::Compact}) {
+      const bool selected = controls.kernel == k;
+      if (ImGui::Selectable(kernel_label(k), selected)) {
+        controls.kernel = k;
+      }
+      if (selected) {
+        ImGui::SetItemDefaultFocus();
+      }
+    }
+    ImGui::EndCombo();
+  }
+  if (placeholder_physics(p.kernel)) {
+    ImGui::TextDisabled("Physics: placeholder passes");
+  }
   ImGui::Text("Particles: %u, grid %u^3, dt %.3g s", sim.num_particles(),
               p.cells, sim.derived().dt);
   // Simulated time per frame over the frame interval.
@@ -466,6 +539,10 @@ void build_sim_panel(const GpuSimulator& sim, const Stats& stats,
   ImGui::SameLine();
   if (ImGui::Button("Reset")) {
     controls.reset = true;
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Reset camera")) {
+    controls.reset_camera = true;
   }
 }
 
@@ -549,13 +626,24 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       size;  // size the swapchain was last requested for
   ImGuiLayer imgui(ctx, window, swapchain.format(), kFramesInFlight);
   FrameRing frames(ctx);
-  SimParams params{};
-  params.kernel = options.kernel;
-  params.strategy = options.strategy;
-  const ParticleState initial = make_scene(params, options.scene);
-  const auto sim = GpuSimulator::create(ctx, params, initial);
-  const PointRenderer points(ctx, swapchain.format(), sim->positions());
+  auto make_params = [&](std::string_view scene_name, Kernel k) {
+    SimParams p{};
+    p.kernel = k;
+    p.strategy = options.strategy;
+    apply_scene_params(p, scene_name);
+    return p;
+  };
+  std::string active_scene = options.scene;
+  Kernel active_kernel = options.kernel;
+  SimParams params = make_params(active_scene, active_kernel);
+  ParticleState initial = make_scene(params, active_scene);
+  auto sim = GpuSimulator::create(ctx, params, initial);
+  auto points = std::make_unique<PointRenderer>(ctx, swapchain.format(),
+                                                sim->positions());
   SimControls controls;
+  controls.scene = active_scene;
+  controls.kernel = active_kernel;
+  OrbitCamera cam;
   const DeviceIdleGuard idle_guard{
       device};  // destroyed first: GPU idle before the rest
 
@@ -598,6 +686,18 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
         dirty_reason =
             "window shown/restored/exposed";  // fresh WSI state after the
                                               // surface was unmapped
+      } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+                 event.button.button == SDL_BUTTON_LEFT &&
+                 !ImGui::GetIO().WantCaptureMouse) {
+        cam.dragging = true;
+      } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP &&
+                 event.button.button == SDL_BUTTON_LEFT) {
+        cam.dragging = false;
+      } else if (event.type == SDL_EVENT_MOUSE_MOTION && cam.dragging) {
+        cam.orbit(event.motion.xrel, event.motion.yrel);
+      } else if (event.type == SDL_EVENT_MOUSE_WHEEL &&
+                 !ImGui::GetIO().WantCaptureMouse) {
+        cam.zoom(event.wheel.y);
       }
     }
     if (!running) {
@@ -706,17 +806,37 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     imgui.new_frame();
     build_panel(ctx, swapchain, stats, requested_mode, *sim, controls);
     imgui.end_frame();
-    if (controls.reset) {
+    if (controls.reset_camera) {
+      cam.reset();
+      controls.reset_camera = false;
+    }
+    if (controls.scene != active_scene || controls.kernel != active_kernel) {
+      vkDeviceWaitIdle(device);  // no frame in flight reads the old buffers
+      points.reset();
+      sim.reset();
+      params = make_params(controls.scene, controls.kernel);
+      initial = make_scene(params, controls.scene);
+      sim = GpuSimulator::create(ctx, params, initial);
+      points = std::make_unique<PointRenderer>(ctx, swapchain.format(),
+                                               sim->positions());
+      active_scene = controls.scene;
+      active_kernel = controls.kernel;
+      controls.reset = false;
+    } else if (controls.reset) {
       vkDeviceWaitIdle(device);  // no frame in flight reads the buffers
       sim->upload(initial);
       controls.reset = false;
     }
 
     check(vkResetFences(device, 1, &frame.fence), "vkResetFences");
-    const SimView view{.sim = sim.get(),
-                       .points = &points,
-                       .step = !controls.paused,
-                       .view_proj = camera(params.domain, swapchain.extent())};
+    const Derived& d = sim->derived();
+    const SimView view{
+        .sim = sim.get(),
+        .points = points.get(),
+        .step = !controls.paused,
+        .view_proj = cam.view_proj(params.domain, swapchain.extent()),
+        .box_lo = glm::vec3(static_cast<float>(d.wall_lo)),
+        .box_hi = glm::vec3(static_cast<float>(d.wall_hi))};
     record_frame(device, frame, swapchain, image_index, imgui, view);
 
     VkSemaphoreSubmitInfo wait{};
