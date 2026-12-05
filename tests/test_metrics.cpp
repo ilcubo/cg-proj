@@ -239,3 +239,15 @@ TEST_CASE("min_wall_gap: smallest distance from any particle to any wall") {
   CHECK(min_wall_gap(ParticleState{}, d) ==
         std::numeric_limits<double>::infinity());
 }
+
+TEST_CASE("grid_mass_rel_err: worst grid's relative mass error") {
+  // Two grids of 3 nodes; total particle mass 2.0.
+  const std::vector<glm::vec4> grid{
+      {0, 0, 0, 1.0F}, {0, 0, 0, 0.5F}, {0, 0, 0, 0.5F},     // exact
+      {0, 0, 0, 1.0F}, {0, 0, 0, 0.5F}, {0, 0, 0, 0.502F}};  // +0.1 %
+  CHECK(grid_mass_rel_err(grid, 2, 3, 2.0) ==
+        doctest::Approx(1e-3).epsilon(1e-3));
+  CHECK(grid_mass_rel_err(std::span(grid).first(3), 1, 3, 2.0) == 0.0);
+  CHECK_THROWS_AS((void)grid_mass_rel_err(grid, 3, 3, 2.0),
+                  std::invalid_argument);
+}

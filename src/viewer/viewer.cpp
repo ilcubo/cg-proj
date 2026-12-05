@@ -628,6 +628,7 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   FrameRing frames(ctx);
   auto make_params = [&](std::string_view scene_name, Kernel k) {
     SimParams p{};
+    p.cells = options.cells;
     p.kernel = k;
     p.strategy = options.strategy;
     apply_scene_params(p, scene_name);
@@ -897,6 +898,9 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   if (verbose) {
     std::println("frames rendered: {} ({} loop iterations)", rendered,
                  iteration);
+    std::println("swapchain extent: {}x{}; scene {} ({} particles, {} cells)",
+                 swapchain.extent().width, swapchain.extent().height,
+                 active_scene, sim->num_particles(), params.cells);
     std::println("frame interval ms (mean, includes vsync waits): {:.3f}",
                  stats.cpu_mean_ms());
     for (const auto& g : stats.gpu()) {
@@ -927,7 +931,8 @@ int run_viewer(const Options& options) {
   }
   const WindowPtr window(
       SDL_CreateWindow("ckmpm", kInitialWidth, kInitialHeight,
-                       SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE));
+                       SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE |
+                           (options.fullscreen ? SDL_WINDOW_FULLSCREEN : 0)));
   if (!window) {
     std::println(stderr, "ckmpm: SDL_CreateWindow failed: {}", SDL_GetError());
     return 3;

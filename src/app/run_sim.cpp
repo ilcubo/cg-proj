@@ -20,6 +20,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <print>
 #include <stdexcept>
 #include <string>
@@ -234,7 +235,8 @@ class TraceWriter {
           std::format("cannot open '{}' for writing", path.string()));
     }
     out_ << "step,time_s,kinetic_J,elastic_J,gravitational_J,total_J,"
-            "min_y_m,max_y_m,min_det_F,tip_dy_m,min_wall_gap_m";
+            "min_y_m,max_y_m,min_det_F,tip_dy_m,min_wall_gap_m,grid_mass_rel_"
+            "err";
     if (with_cpu_) {
       out_ << ",cpu_kinetic_J,cpu_elastic_J,cpu_gravitational_J,cpu_total_J,"
               "cpu_tip_dy_m";
@@ -242,7 +244,10 @@ class TraceWriter {
     out_ << '\n';
   }
 
-  void row(const ParticleState& gpu_state, const ParticleState* cpu_state) {
+  // `grid`: the GPU grid after the last step (empty for the initial row,
+  // before any P2G; the grid_mass_rel_err field is then left empty).
+  void row(const ParticleState& gpu_state, const ParticleState* cpu_state,
+           std::span<const glm::vec4> grid) {
     const Energies e = energies(gpu_state, params_, derived_);
     double min_y = std::numeric_limits<double>::infinity();
     double max_y = -std::numeric_limits<double>::infinity();
@@ -256,6 +261,14 @@ class TraceWriter {
         gpu_state.step, gpu_state.time, e.kinetic, e.elastic, e.gravitational,
         e.total, min_y, max_y, check_validity(gpu_state).min_det_F,
         mean_dy(gpu_state, initial_, tip_), min_wall_gap(gpu_state, derived_));
+    out_ << ',';
+    if (!grid.empty()) {
+      out_ << std::format(
+          "{:.9g}",
+          grid_mass_rel_err(
+              grid, derived_.num_grids, derived_.nodes_per_grid,
+              static_cast<double>(gpu_state.size()) * derived_.particle_mass));
+    }
     if (with_cpu_ && cpu_state != nullptr) {
       const Energies c = energies(*cpu_state, params_, derived_);
       out_ << std::format(",{:.9g},{:.9g},{:.9g},{:.9g},{:.9g}", c.kinetic,
@@ -419,7 +432,7 @@ int run(GpuContext& gpu, const Options& options) {
     if (options.trace) {
       trace.emplace(*options.trace, params, sim->derived(), initial,
                     cpu.has_value());
-      trace->row(initial, cpu ? &reference : nullptr);
+      trace->row(initial, cpu ? &reference : nullptr, {});
     }
     uint32_t done = 0;
     while (done < options.steps) {
@@ -438,7 +451,8 @@ int run(GpuContext& gpu, const Options& options) {
         first_violation = done;
       }
       if (trace && (due(done, trace_interval) || last)) {
-        trace->row(result, cpu ? &reference : nullptr);
+        const std::vector<glm::vec4> grid = sim->download_grid();
+        trace->row(result, cpu ? &reference : nullptr, grid);
       }
     }
   } else {

@@ -27,12 +27,16 @@ constexpr std::array<double, kClusterLattice> kClusterOffsets{0.125, 0.375,
                                                               0.625, 0.875};
 
 constexpr uint32_t kWallCells = 3;
-constexpr double kJellyInitVy = -1.0;        // m/s downward impact velocity
+constexpr double kJellyInitVy = -1.0;  // m/s downward impact velocity
+// jelly-wall / jelly-collide: the jelly drop's floor impact speed
+// (sqrt(1 + 2 g 0.28 m) = 2.55 m/s), rounded; no gravity.
+constexpr double kImpactSpeed = 2.5;         // m/s
 constexpr double kCantileverPinFrac = 0.25;  // pin_x = 0.25 * domain
 constexpr double kCantileverSmallE = 5.0e6;  // Pa (50x stiffer for small delta)
 
-constexpr std::array<std::string_view, 6> kSceneNames{
-    "block", "jelly", "cantilever", "cantilever-small", "uniform", "clustered",
+constexpr std::array<std::string_view, 8> kSceneNames{
+    "block",   "jelly",     "cantilever", "cantilever-small",
+    "uniform", "clustered", "jelly-wall", "jelly-collide",
 };
 
 std::string unknown_scene_message(std::string_view name) {
@@ -192,6 +196,11 @@ void apply_scene_params(SimParams& params, std::string_view name) {
     params.pin_x.reset();
     return;
   }
+  if (name == "jelly-wall" || name == "jelly-collide") {
+    params.pin_x.reset();
+    params.gravity = glm::dvec3(0.0);
+    return;
+  }
   if (name == "cantilever") {
     params.pin_x = kCantileverPinFrac * params.domain;
     return;
@@ -257,6 +266,30 @@ ParticleState make_scene(const SimParams& params, std::string_view name) {
                    glm::dvec3(0.625, 0.625, 0.625) * params.domain);
     std::ranges::fill(s.v, glm::dvec3(0.0, kJellyInitVy, 0.0));
     return s;
+  }
+  if (name == "jelly-wall") {
+    ParticleState s =
+        make_block(params, glm::dvec3(0.375, 0.375, 0.375) * params.domain,
+                   glm::dvec3(0.625, 0.625, 0.625) * params.domain);
+    std::ranges::fill(s.v, glm::dvec3(-kImpactSpeed, 0.0, 0.0));
+    return s;
+  }
+  if (name == "jelly-collide") {
+    // Two jelly cubes, mirror images about x = domain / 2, closing at
+    // 2 * kImpactSpeed: by symmetry each hits a frictionless plane at
+    // kImpactSpeed, the same impact as jelly-wall without a grid wall.
+    ParticleState left =
+        make_block(params, glm::dvec3(0.125, 0.375, 0.375) * params.domain,
+                   glm::dvec3(0.375, 0.625, 0.625) * params.domain);
+    const ParticleState right =
+        make_block(params, glm::dvec3(0.625, 0.375, 0.375) * params.domain,
+                   glm::dvec3(0.875, 0.625, 0.625) * params.domain);
+    std::ranges::fill(left.v, glm::dvec3(kImpactSpeed, 0.0, 0.0));
+    left.x.insert(left.x.end(), right.x.begin(), right.x.end());
+    left.F.insert(left.F.end(), right.F.begin(), right.F.end());
+    left.C.insert(left.C.end(), right.C.begin(), right.C.end());
+    left.v.resize(left.x.size(), glm::dvec3(-kImpactSpeed, 0.0, 0.0));
+    return left;
   }
   if (name == "cantilever" || name == "cantilever-small") {
     return make_block(params, glm::dvec3(0.125, 0.4375, 0.4375) * params.domain,

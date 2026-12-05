@@ -162,4 +162,21 @@ double min_wall_gap(const ParticleState& state, const Derived& derived) {
   return gap;
 }
 
+double grid_mass_rel_err(std::span<const glm::vec4> grid, uint32_t num_grids,
+                         uint32_t nodes_per_grid, double total_mass) {
+  if (grid.size() != static_cast<size_t>(num_grids) * nodes_per_grid) {
+    throw std::invalid_argument("grid_mass_rel_err: grid size mismatch");
+  }
+  double worst = 0.0;
+  for (uint32_t g = 0; g < num_grids; ++g) {
+    double mass = 0.0;
+    for (const glm::vec4& node : grid.subspan(
+             static_cast<size_t>(g) * nodes_per_grid, nodes_per_grid)) {
+      mass += static_cast<double>(node.w);
+    }
+    worst = std::max(worst, std::abs(mass - total_mass) / total_mass);
+  }
+  return worst;
+}
+
 }  // namespace ckmpm
