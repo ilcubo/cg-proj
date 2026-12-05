@@ -7,8 +7,10 @@
 
 #include <ckmpm/shaders.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <format>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -20,11 +22,31 @@ namespace {
 
 constexpr VkDeviceSize kVec4 = 4 * sizeof(float);
 constexpr VkDeviceSize kCounterCount = 4;
+constexpr VkDeviceSize kPlaceholderBytes = sizeof(uint32_t);
+constexpr uint32_t kMaxScanElements =
+    gpu::kScanBlockSize * gpu::kScanBlockSize * gpu::kScanBlockSize;
 
-std::array<BindingDesc, 10> bindings(
+uint32_t ceil_div(uint32_t a, uint32_t b) { return (a + b - 1U) / b; }
+
+std::span<const uint32_t> p2g_shader_for(Strategy strategy) {
+  switch (strategy) {
+    case Strategy::GLink:
+      return shaders::p2g_comp;
+    case Strategy::GCoop:
+      return shaders::p2g_gcoop_comp;
+    case Strategy::SAtom:
+      return shaders::p2g_satom_comp;
+  }
+  throw std::invalid_argument("GpuSimulator: unknown P2G strategy");
+}
+
+std::array<BindingDesc, 16> bindings(
     const Buffer& uniforms, const Buffer& x, const Buffer& v, const Buffer& F,
     const Buffer& C, const Buffer& grid, const Buffer& affine,
-    const Buffer& bin_head, const Buffer& bin_next, const Buffer& counters) {
+    const Buffer& bin_head, const Buffer& bin_next, const Buffer& counters,
+    const Buffer& bin_count, const Buffer& bin_offset, const Buffer& bin_cursor,
+    const Buffer& bin_indices, const Buffer& bin_scan_l1,
+    const Buffer& bin_scan_l2) {
   return {{
       {.binding = gpu::kBindUniforms,
        .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -56,6 +78,24 @@ std::array<BindingDesc, 10> bindings(
       {.binding = gpu::kBindCounters,
        .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
        .buffer = &counters},
+      {.binding = gpu::kBindBinCount,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_count},
+      {.binding = gpu::kBindBinOffset,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_offset},
+      {.binding = gpu::kBindBinCursor,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_cursor},
+      {.binding = gpu::kBindBinIndices,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_indices},
+      {.binding = gpu::kBindBinScanL1,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_scan_l1},
+      {.binding = gpu::kBindBinScanL2,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_scan_l2},
   }};
 }
 
@@ -117,11 +157,63 @@ uint32_t checked_count(const ParticleState& state) {
 
 }  // namespace
 
+ScanPlan make_scan_plan(uint32_t count) {
+  if (count == 0 || count > kMaxScanElements) {
+    throw std::invalid_argument(
+        std::format("make_scan_plan: element count {} outside [1, {}]", count,
+                    kMaxScanElements));
+  }
+  const uint32_t l0 = ceil_div(count, gpu::kScanBlockSize);
+  if (l0 == 1U) {
+    return {.level0_blocks = l0, .num_levels = 1};
+  }
+  const uint32_t l1 = ceil_div(l0, gpu::kScanBlockSize);
+  if (l1 == 1U) {
+    return {.level0_blocks = l0, .level1_blocks = l1, .num_levels = 2};
+  }
+  const uint32_t l2 = ceil_div(l1, gpu::kScanBlockSize);
+  return {.level0_blocks = l0,
+          .level1_blocks = l1,
+          .level2_blocks = l2,
+          .num_levels = 3};
+}
+
+uint32_t find_bin_for_item(std::span<const uint32_t> prefix, uint32_t k) {
+  if (prefix.empty()) {
+    throw std::invalid_argument("find_bin_for_item: empty prefix");
+  }
+  uint32_t lo = 0;
+  auto hi = static_cast<uint32_t>(prefix.size());
+  while (lo + 1U < hi) {
+    const uint32_t mid = (lo + hi) >> 1U;
+    if (prefix[mid] <= k) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+GpuSimulator::GCoopPipelines::GCoopPipelines(GpuContext& context,
+                                             VkDescriptorSetLayout set_layout)
+    : bins_clear(context, shaders::bins_clear_comp, set_layout,
+                 sizeof(gpu::SimPush)),
+      bins_count(context, shaders::bins_count_comp, set_layout,
+                 sizeof(gpu::SimPush)),
+      bins_scan_block(context, shaders::bins_scan_block_comp, set_layout,
+                      sizeof(gpu::SimPush)),
+      bins_scan_add(context, shaders::bins_scan_add_comp, set_layout,
+                    sizeof(gpu::SimPush)),
+      bins_fill(context, shaders::bins_fill_comp, set_layout,
+                sizeof(gpu::SimPush)) {}
+
 GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
-                           uint32_t num_particles)
+                           uint32_t num_particles, ScanPlan scan_plan)
     : params_(params),
       derived_(derive(params)),
       num_particles_(num_particles),
+      scan_plan_(scan_plan),
       one_shot_(context),
       uniforms_(Buffer::device_local(context, sizeof(gpu::SimUniforms),
                                      VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT)),
@@ -150,16 +242,70 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       counters_(Buffer::device_local(context, kCounterCount * sizeof(uint32_t),
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
-      set_(context, bindings(uniforms_, x_, v_, F_, C_, grid_, affine_,
-                             bin_head_, bin_next_, counters_)),
+      bin_count_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
+                    derived_.nodes_per_grid
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_offset_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
+                    derived_.nodes_per_grid
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_cursor_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
+                    derived_.nodes_per_grid
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_indices_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} *
+                    num_particles
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_scan_l1_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) *
+                    std::max<uint32_t>(scan_plan_.level0_blocks, 1U)
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_scan_l2_(Buffer::device_local(
+          context,
+          params.strategy == Strategy::GCoop
+              ? sizeof(uint32_t) *
+                    std::max<uint32_t>(scan_plan_.level1_blocks, 1U)
+              : kPlaceholderBytes,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      set_(context,
+           bindings(uniforms_, x_, v_, F_, C_, grid_, affine_, bin_head_,
+                    bin_next_, counters_, bin_count_, bin_offset_, bin_cursor_,
+                    bin_indices_, bin_scan_l1_, bin_scan_l2_)),
       clear_grid_(context, shaders::clear_grid_comp, set_.layout(),
                   sizeof(gpu::SimPush)),
       material_(context, shaders::material_comp, set_.layout(),
                 sizeof(gpu::SimPush)),
-      p2g_(context, shaders::p2g_comp, set_.layout(), sizeof(gpu::SimPush)),
+      p2g_(context, p2g_shader_for(params.strategy), set_.layout(),
+           sizeof(gpu::SimPush)),
       grid_update_(context, shaders::grid_update_comp, set_.layout(),
                    sizeof(gpu::SimPush)),
       g2p_(context, shaders::g2p_comp, set_.layout(), sizeof(gpu::SimPush)) {
+  if (params_.strategy == Strategy::GCoop) {
+    gcoop_.emplace(context, set_.layout());
+  }
+  gpu_memory_bytes_ = uniforms_.size() + x_.size() + v_.size() + F_.size() +
+                      C_.size() + affine_.size() + grid_.size() +
+                      bin_head_.size() + bin_next_.size() + counters_.size() +
+                      bin_count_.size() + bin_offset_.size() +
+                      bin_cursor_.size() + bin_indices_.size() +
+                      bin_scan_l1_.size() + bin_scan_l2_.size();
   const gpu::SimUniforms uniforms =
       make_uniforms(params_, derived_, num_particles_);
   one_shot_.upload(uniforms_, std::as_bytes(std::span(&uniforms, size_t{1})));
@@ -170,16 +316,35 @@ GpuSimulator::~GpuSimulator() = default;
 std::unique_ptr<GpuSimulator> GpuSimulator::create(
     GpuContext& context, const SimParams& params,
     const ParticleState& initial) {
-  if (params.strategy != Strategy::GLink) {
-    throw std::invalid_argument(
-        "GpuSimulator: only Strategy::GLink is implemented");
+  if (params.strategy == Strategy::SAtom && !context.float32_atomic_add()) {
+    throw std::runtime_error(std::format(
+        "GpuSimulator: Strategy::SAtom requires VK_EXT_shader_atomic_float "
+        "(shaderBufferFloat32AtomicAdd), which is not supported on '{}'",
+        context.device_name()));
   }
   const uint32_t count = checked_count(initial);
+  const Derived derived = derive(params);
   // Checked before anything is allocated.
   check_dispatch(count, context.max_compute_groups_x(), "particles");
-  check_dispatch(derive(params).nodes_per_grid, context.max_compute_groups_x(),
+  check_dispatch(derived.nodes_per_grid, context.max_compute_groups_x(),
                  "grid nodes");
-  std::unique_ptr<GpuSimulator> sim(new GpuSimulator(context, params, count));
+  ScanPlan scan_plan{};
+  if (params.strategy == Strategy::GCoop) {
+    scan_plan = make_scan_plan(derived.nodes_per_grid);
+    check_dispatch(derived.num_grids * derived.nodes_per_grid,
+                   context.max_compute_groups_x(), "bin clear");
+    const auto max_groups = context.max_compute_groups();
+    for (size_t axis = 0; axis < 3; ++axis) {
+      if (derived.nodes_per_axis > max_groups[axis]) {
+        throw std::invalid_argument(
+            std::format("p2g_gcoop grid axis {}: {} nodes exceed device "
+                        "maxComputeWorkGroupCount[{}] = {}",
+                        axis, derived.nodes_per_axis, axis, max_groups[axis]));
+      }
+    }
+  }
+  std::unique_ptr<GpuSimulator> sim(
+      new GpuSimulator(context, params, count, scan_plan));
   sim->upload(initial);
   return sim;
 }
@@ -191,11 +356,12 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
   const VkDescriptorSet set = set_.set();
 
   const auto pass = [&](std::string_view name, const ComputePipeline& pipeline,
-                        const gpu::SimPush& push, uint32_t groups) {
+                        const gpu::SimPush& push, uint32_t groups_x,
+                        uint32_t groups_y = 1, uint32_t groups_z = 1) {
     // Covers the previous pass, and the previous submission at the start.
     compute_to_compute(cmd);
     const uint32_t scope = timer != nullptr ? timer->begin(cmd, name) : 0;
-    pipeline.dispatch(cmd, set, &push, groups);
+    pipeline.dispatch(cmd, set, &push, groups_x, groups_y, groups_z);
     if (timer != nullptr) {
       timer->end(cmd, scope);
     }
@@ -206,9 +372,56 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
       pass("clear_grid", clear_grid_, {.grid = g, .substep = s}, node_groups);
     }
     pass("material", material_, {.grid = 0, .substep = s}, particle_groups);
-    for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-      pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
+
+    if (params_.strategy == Strategy::GLink) {
+      for (uint32_t g = 0; g < derived_.num_grids; ++g) {
+        pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
+      }
+    } else if (params_.strategy == Strategy::GCoop && gcoop_.has_value()) {
+      const GCoopPipelines& gc = *gcoop_;
+      pass("bins_clear", gc.bins_clear, {.grid = 0, .substep = s},
+           groups_for(derived_.num_grids * derived_.nodes_per_grid));
+      pass("bins_count", gc.bins_count, {.grid = 0, .substep = s},
+           particle_groups);
+      {
+        const uint32_t scope =
+            timer != nullptr ? timer->begin(cmd, "bins_scan") : 0;
+        for (uint32_t g = 0; g < derived_.num_grids; ++g) {
+          const gpu::SimPush p0{.grid = g, .substep = 0};
+          const gpu::SimPush p1{.grid = g, .substep = 1};
+          const gpu::SimPush p2{.grid = g, .substep = 2};
+          compute_to_compute(cmd);
+          gc.bins_scan_block.dispatch(cmd, set, &p0, scan_plan_.level0_blocks);
+          if (scan_plan_.num_levels >= 2U) {
+            compute_to_compute(cmd);
+            gc.bins_scan_block.dispatch(cmd, set, &p1,
+                                        scan_plan_.level1_blocks);
+            if (scan_plan_.num_levels == 3U) {
+              compute_to_compute(cmd);
+              gc.bins_scan_block.dispatch(cmd, set, &p2,
+                                          scan_plan_.level2_blocks);
+              compute_to_compute(cmd);
+              gc.bins_scan_add.dispatch(cmd, set, &p1,
+                                        scan_plan_.level1_blocks);
+            }
+            compute_to_compute(cmd);
+            gc.bins_scan_add.dispatch(cmd, set, &p0, scan_plan_.level0_blocks);
+          }
+        }
+        if (timer != nullptr) {
+          timer->end(cmd, scope);
+        }
+      }
+      pass("bins_fill", gc.bins_fill, {.grid = 0, .substep = s},
+           particle_groups);
+      const uint32_t na = derived_.nodes_per_axis;
+      for (uint32_t g = 0; g < derived_.num_grids; ++g) {
+        pass("p2g", p2g_, {.grid = g, .substep = s}, na, na, na);
+      }
+    } else {
+      pass("p2g", p2g_, {.grid = 0, .substep = s}, particle_groups);
     }
+
     for (uint32_t g = 0; g < derived_.num_grids; ++g) {
       pass("grid_update", grid_update_, {.grid = g, .substep = s}, node_groups);
     }

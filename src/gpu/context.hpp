@@ -6,6 +6,7 @@
 
 #include <vk_mem_alloc.h>
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <expected>
@@ -66,8 +67,12 @@ class GpuContext {
   }
   // maxComputeWorkGroupCount[0]: workgroups one 1D dispatch can launch.
   [[nodiscard]] uint32_t max_compute_groups_x() const {
-    return max_compute_groups_x_;
+    return max_compute_groups_[0];
   }
+  [[nodiscard]] std::array<uint32_t, 3> max_compute_groups() const {
+    return max_compute_groups_;
+  }
+  [[nodiscard]] bool float32_atomic_add() const { return float32_atomic_add_; }
   [[nodiscard]] const std::string& device_name() const { return device_name_; }
   [[nodiscard]] const std::string& driver_info() const { return driver_info_; }
   [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
@@ -93,7 +98,8 @@ class GpuContext {
   uint32_t queue_family_ = 0;
   double timestamp_period_ns_ = 0.0;
   uint32_t timestamp_valid_bits_ = 0;
-  uint32_t max_compute_groups_x_ = 0;
+  std::array<uint32_t, 3> max_compute_groups_{0, 0, 0};
+  bool float32_atomic_add_ = false;
   std::string device_name_;
   std::string driver_info_;
   bool validation_enabled_ = false;

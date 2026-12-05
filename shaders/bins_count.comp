@@ -1,0 +1,19 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Counts particles per base-node bin for G-coop contiguous binning.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec3 x = px[p].xyz;
+  if (sim.counts.z == kKernelQuadratic) {
+    atomicAdd(bin_count[node_index(0u, q_base(x))], 1u);
+  } else {
+    atomicAdd(bin_count[node_index(0u, ck_base(x, 0u))], 1u);
+    atomicAdd(bin_count[node_index(1u, ck_base(x, 1u))], 1u);
+  }
+}

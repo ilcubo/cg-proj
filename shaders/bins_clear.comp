@@ -1,0 +1,13 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Zeroes per-bin particle counts for all grids before G-coop counting.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint idx = gl_GlobalInvocationID.x;
+  if (idx >= sim.counts.y * sim.grid_dims.w) {
+    return;
+  }
+  bin_count[idx] = 0u;
+}

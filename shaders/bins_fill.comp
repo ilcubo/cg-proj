@@ -1,0 +1,26 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Scatters particle indices into contiguous per-bin slots using bin_cursor.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec3 x = px[p].xyz;
+  if (sim.counts.z == kKernelQuadratic) {
+    const uint b = node_index(0u, q_base(x));
+    const uint slot = atomicAdd(bin_cursor[b], 1u);
+    bin_indices[slot] = p;
+  } else {
+    const uint b0 = node_index(0u, ck_base(x, 0u));
+    const uint slot0 = atomicAdd(bin_cursor[b0], 1u);
+    bin_indices[slot0] = p;
+
+    const uint b1 = node_index(1u, ck_base(x, 1u));
+    const uint slot1 = atomicAdd(bin_cursor[b1], 1u);
+    bin_indices[sim.counts.x + slot1] = p;
+  }
+}

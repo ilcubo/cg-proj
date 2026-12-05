@@ -1,0 +1,104 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Block-level Blelloch exclusive prefix scan (256 elements per workgroup) for
+// G-coop contiguous bins. push.grid selects the grid; push.substep selects the
+// scan level (0 = bin_count -> bin_offset, 1 = bin_scan_l1, 2 = bin_scan_l2).
+#include "shared/sim_shared.h"
+layout(local_size_x = kScanLocalSize) in;
+
+shared uint s_data[kScanBlockSize];
+
+void main() {
+  const uint g = push.grid;
+  const uint level = push.substep;
+  const uint n0 = sim.grid_dims.w;
+  const uint n1 = (n0 + kScanBlockSize - 1u) / kScanBlockSize;
+  const uint n2 = (n1 + kScanBlockSize - 1u) / kScanBlockSize;
+
+  const uint lid = gl_LocalInvocationID.x;
+  const uint gid = gl_WorkGroupID.x;
+  const uint base = gid * kScanBlockSize;
+  const uint i0 = base + lid;
+  const uint i1 = base + lid + kScanLocalSize;
+
+  uint count = n0;
+  if (level == 1u) {
+    count = n1;
+  } else if (level == 2u) {
+    count = n2;
+  }
+
+  if (level == 0u) {
+    const uint g_base = g * n0;
+    s_data[lid] = (i0 < count) ? bin_count[g_base + i0] : 0u;
+    s_data[lid + kScanLocalSize] = (i1 < count) ? bin_count[g_base + i1] : 0u;
+  } else if (level == 1u) {
+    s_data[lid] = (i0 < count) ? bin_scan_l1[i0] : 0u;
+    s_data[lid + kScanLocalSize] = (i1 < count) ? bin_scan_l1[i1] : 0u;
+  } else {
+    s_data[lid] = (i0 < count) ? bin_scan_l2[i0] : 0u;
+    s_data[lid + kScanLocalSize] = (i1 < count) ? bin_scan_l2[i1] : 0u;
+  }
+
+  for (uint stride = 1u; stride < kScanBlockSize; stride <<= 1u) {
+    barrier();
+    const uint idx = (lid + 1u) * (stride << 1u) - 1u;
+    if (idx < kScanBlockSize) {
+      s_data[idx] += s_data[idx - stride];
+    }
+  }
+
+  barrier();
+  if (lid == 0u) {
+    const uint total = s_data[kScanBlockSize - 1u];
+    s_data[kScanBlockSize - 1u] = 0u;
+    if (level == 0u && n1 > 1u) {
+      bin_scan_l1[gid] = total;
+    } else if (level == 1u && n2 > 1u) {
+      bin_scan_l2[gid] = total;
+    }
+  }
+
+  for (uint stride = kScanBlockSize >> 1u; stride >= 1u; stride >>= 1u) {
+    barrier();
+    const uint idx = (lid + 1u) * (stride << 1u) - 1u;
+    if (idx < kScanBlockSize) {
+      const uint t = s_data[idx - stride];
+      s_data[idx - stride] = s_data[idx];
+      s_data[idx] += t;
+    }
+  }
+
+  barrier();
+  if (level == 0u) {
+    const uint g_base = g * n0;
+    if (i0 < count) {
+      const uint v0 = s_data[lid];
+      bin_offset[g_base + i0] = v0;
+      if (n1 == 1u) {
+        bin_cursor[g_base + i0] = v0;
+      }
+    }
+    if (i1 < count) {
+      const uint v1 = s_data[lid + kScanLocalSize];
+      bin_offset[g_base + i1] = v1;
+      if (n1 == 1u) {
+        bin_cursor[g_base + i1] = v1;
+      }
+    }
+  } else if (level == 1u) {
+    if (i0 < count) {
+      bin_scan_l1[i0] = s_data[lid];
+    }
+    if (i1 < count) {
+      bin_scan_l1[i1] = s_data[lid + kScanLocalSize];
+    }
+  } else {
+    if (i0 < count) {
+      bin_scan_l2[i0] = s_data[lid];
+    }
+    if (i1 < count) {
+      bin_scan_l2[i1] = s_data[lid + kScanLocalSize];
+    }
+  }
+}
