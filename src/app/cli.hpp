@@ -40,6 +40,10 @@ struct Options {
   bool check = false;  // --check: compare against the CPU reference
   std::optional<uint32_t> check_every;  // --check-every <n>: compare every n
                                         // steps (implies --check)
+  // --trace <file.csv>: write energies, extents and probes every
+  // --trace-every <n> steps (default 100; needs --trace).
+  std::optional<std::filesystem::path> trace;
+  uint32_t trace_every = 100;
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;

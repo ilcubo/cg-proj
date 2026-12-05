@@ -3,6 +3,10 @@
 #include "sim/particles.hpp"
 #include "sim/sim_params.hpp"
 
+#include <cstdint>
+#include <span>
+#include <vector>
+
 namespace ckmpm {
 
 // Accuracy of `test` against a reference (spec section 8).
@@ -57,5 +61,15 @@ struct Energies {
 // Throws std::invalid_argument if state's x/v/F sizes differ.
 Energies energies(const ParticleState& state, const SimParams& params,
                   const Derived& derived);
+
+// Free-end probe for beam scenes: indices (ascending) of the particles whose
+// initial x lies within half a cell of the largest initial x, i.e. the last
+// particle layer of a beam that is long along x. Empty for no particles.
+std::vector<uint32_t> tip_layer(const ParticleState& initial, double dx);
+
+// Mean y displacement (m) of the particles `indices` between `initial` and
+// `state` (same particle order); 0 for no indices.
+double mean_dy(const ParticleState& state, const ParticleState& initial,
+               std::span<const uint32_t> indices);
 
 }  // namespace ckmpm

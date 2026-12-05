@@ -194,6 +194,7 @@ TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
                            std::vector<std::string_view>{"--bench", "b.json"},
                            std::vector<std::string_view>{"--check"},
                            std::vector<std::string_view>{"--check-every", "50"},
+                           std::vector<std::string_view>{"--trace", "t.csv"},
                            std::vector<std::string_view>{"--no-pass-timers"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
@@ -252,5 +253,29 @@ TEST_CASE(
     const auto r = ckmpm::parse_cli(args);
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().find("--check-every") != std::string::npos);
+  }
+}
+
+TEST_CASE("parse_cli: --trace takes a path; --trace-every defaults to 100") {
+  const auto r = parse({"--run", "--trace", "t.csv"});
+  REQUIRE(r.has_value());
+  CHECK(r->trace.value_or("") == "t.csv");
+  CHECK(r->trace_every == 100U);
+  CHECK_FALSE(r->check);
+
+  const auto every = parse({"--run", "--trace", "t.csv", "--trace-every", "7"});
+  REQUIRE(every.has_value());
+  CHECK(every->trace_every == 7U);
+}
+
+TEST_CASE("parse_cli: --trace-every needs --trace and a positive interval") {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--run", "--trace-every", "10"},
+        std::vector<std::string_view>{"--run", "--trace", "t.csv",
+                                      "--trace-every", "0"},
+        std::vector<std::string_view>{"--run", "--trace"}}) {
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--trace") != std::string::npos);
   }
 }

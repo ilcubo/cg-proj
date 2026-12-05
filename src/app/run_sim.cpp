@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <print>
@@ -212,6 +213,72 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   }
 }
 
+// --trace: one CSV row per sample with the GPU state's energies, vertical
+// extent, smallest det F and the mean y displacement of the beam-tip layer
+// (tip_layer in sim/metrics.hpp); with --check-every, the CPU reference's
+// energies and tip displacement at the same step too.
+class TraceWriter {
+ public:
+  TraceWriter(const std::filesystem::path& path, const SimParams& params,
+              const Derived& derived, const ParticleState& initial,
+              bool with_cpu)
+      : out_(path),
+        params_(params),
+        derived_(derived),
+        initial_(initial),
+        tip_(tip_layer(initial, derived.dx)),
+        with_cpu_(with_cpu),
+        path_(path) {
+    if (!out_) {
+      throw std::runtime_error(
+          std::format("cannot open '{}' for writing", path.string()));
+    }
+    out_ << "step,time_s,kinetic_J,elastic_J,gravitational_J,total_J,"
+            "min_y_m,max_y_m,min_det_F,tip_dy_m";
+    if (with_cpu_) {
+      out_ << ",cpu_kinetic_J,cpu_elastic_J,cpu_gravitational_J,cpu_total_J,"
+              "cpu_tip_dy_m";
+    }
+    out_ << '\n';
+  }
+
+  void row(const ParticleState& gpu_state, const ParticleState* cpu_state) {
+    const Energies e = energies(gpu_state, params_, derived_);
+    double min_y = std::numeric_limits<double>::infinity();
+    double max_y = -std::numeric_limits<double>::infinity();
+    for (const auto& x : gpu_state.x) {
+      min_y = std::min(min_y, x.y);
+      max_y = std::max(max_y, x.y);
+    }
+    out_ << std::format(
+        "{},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},{:.9g},"
+        "{:.9g},{:.9g}",
+        gpu_state.step, gpu_state.time, e.kinetic, e.elastic, e.gravitational,
+        e.total, min_y, max_y, check_validity(gpu_state).min_det_F,
+        mean_dy(gpu_state, initial_, tip_));
+    if (with_cpu_ && cpu_state != nullptr) {
+      const Energies c = energies(*cpu_state, params_, derived_);
+      out_ << std::format(",{:.9g},{:.9g},{:.9g},{:.9g},{:.9g}", c.kinetic,
+                          c.elastic, c.gravitational, c.total,
+                          mean_dy(*cpu_state, initial_, tip_));
+    }
+    out_ << '\n';
+    if (!out_) {
+      throw std::runtime_error(
+          std::format("write to '{}' failed", path_.string()));
+    }
+  }
+
+ private:
+  std::ofstream out_;
+  SimParams params_;
+  Derived derived_;
+  ParticleState initial_;
+  std::vector<uint32_t> tip_;
+  bool with_cpu_;
+  std::filesystem::path path_;
+};
+
 // Compares one GPU state against the CPU reference at `step`, prints one line,
 // and returns true iff within spec tolerances and valid.
 bool evaluate_checkpoint(uint32_t step, const SimParams& params,
@@ -286,9 +353,28 @@ int run(GpuContext& gpu, const Options& options) {
   ParticleState result;
   std::optional<uint32_t> first_violation;
 
-  if (options.check_every) {
-    const uint32_t interval = *options.check_every;
-    const uint32_t batch_size = std::min({kBatch, options.steps, interval});
+  if (options.check_every || options.trace) {
+    const uint32_t check_interval = options.check_every.value_or(0U);
+    const uint32_t trace_interval = options.trace ? options.trace_every : 0U;
+    const auto due = [](uint32_t step, uint32_t interval) {
+      return interval != 0U && step % interval == 0U;
+    };
+    const auto next_stop = [&](uint32_t done) {
+      uint64_t next = options.steps;
+      for (const uint32_t interval : {check_interval, trace_interval}) {
+        if (interval != 0U) {
+          next = std::min<uint64_t>(
+              next, ((uint64_t{done} / interval) + 1U) * interval);
+        }
+      }
+      return static_cast<uint32_t>(next);
+    };
+    uint32_t batch_size = std::min(kBatch, options.steps);
+    for (const uint32_t interval : {check_interval, trace_interval}) {
+      if (interval != 0U) {
+        batch_size = std::min(batch_size, interval);
+      }
+    }
     RecordedBatch full(gpu, pf.pool, *sim, batch_size, options.pass_timers);
     std::vector<std::unique_ptr<RecordedBatch>> remainders;
     const auto run_segment = [&](uint32_t seg_steps) {
@@ -322,19 +408,37 @@ int run(GpuContext& gpu, const Options& options) {
                      .count();
     };
 
-    CpuReference cpu(params);
+    // The CPU reference steps along only for --check-every; a plain --check
+    // with --trace still compares once at the end (check_against_cpu).
+    std::optional<CpuReference> cpu;
+    if (options.check_every) {
+      cpu.emplace(params);
+    }
     ParticleState reference = initial;
+    std::optional<TraceWriter> trace;
+    if (options.trace) {
+      trace.emplace(*options.trace, params, sim->derived(), initial,
+                    cpu.has_value());
+      trace->row(initial, cpu ? &reference : nullptr);
+    }
     uint32_t done = 0;
     while (done < options.steps) {
-      const uint32_t seg = std::min(interval, options.steps - done);
+      const uint32_t seg = next_stop(done) - done;
       run_segment(seg);
-      cpu.run(reference, seg);
+      if (cpu) {
+        cpu->run(reference, seg);
+      }
       done += seg;
       result = sim->download();
-      if (!evaluate_checkpoint(done, params, cpu.derived(), result,
+      const bool last = done == options.steps;
+      if (cpu && (due(done, check_interval) || last) &&
+          !evaluate_checkpoint(done, params, cpu->derived(), result,
                                reference) &&
           !first_violation) {
         first_violation = done;
+      }
+      if (trace && (due(done, trace_interval) || last)) {
+        trace->row(result, cpu ? &reference : nullptr);
       }
     }
   } else {
@@ -390,6 +494,9 @@ int run(GpuContext& gpu, const Options& options) {
     std::println("check: {}", ok ? "PASS" : "FAIL");
   } else if (options.check) {
     ok = check_against_cpu(options, params, initial, result);
+  }
+  if (options.trace) {
+    std::println("trace: {}", options.trace->string());
   }
   if (options.dump) {
     save_snapshot(*options.dump, result, snapshot_info(params));

@@ -200,10 +200,11 @@ ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
             [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers]
+            [--trace <file.csv> [--trace-every <n>]]
 ```
 
-`--cells`, `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`
-and `--no-pass-timers` need `--run`; `--frames` and `--exercise-window` are
+`--cells`, `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
+`--trace`, `--trace-every` and `--no-pass-timers` need `--run`; `--frames` and `--exercise-window` are
 viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
@@ -219,6 +220,8 @@ viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
 | `--warmup <n>` | un-timed warm-up substeps before resetting to the initial state and timing (default 0) |
 | `--check` | also run the double-precision CPU reference (`CpuReference`) and print the spec §8 errors (position RMSE, velocity L2, F Frobenius) at the end; exit 1 if out of tolerance |
 | `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
+| `--trace <file.csv>` | write one CSV row every `--trace-every` steps (default 100, plus step 0 and the final step): energies, vertical extent, min det F, and `tip_dy_m`, the mean y displacement of the particle layer with the largest initial x (the beam tip in `cantilever*`). With `--check-every`, adds the CPU reference's energies and tip displacement |
+| `--trace-every <n>` | sampling interval for `--trace` (needs `--trace`) |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 using namespace ckmpm;
 
@@ -196,4 +197,29 @@ TEST_CASE("energies: kinetic, elastic, gravitational, and total") {
     bad.v.pop_back();
     CHECK_THROWS_AS(energies(bad, p, d), std::invalid_argument);
   }
+}
+
+TEST_CASE("tip_layer: particles within half a cell of the largest x") {
+  ParticleState s = ParticleState::with_count(5);
+  s.x[0] = {0.10, 0.5, 0.5};
+  s.x[1] = {0.70, 0.5, 0.5};
+  s.x[2] = {0.74, 0.4, 0.5};  // within 0.5 * dx (0.025) of 0.745
+  s.x[3] = {0.745, 0.6, 0.5};
+  s.x[4] = {0.71, 0.5, 0.5};  // 0.035 away: outside
+  const auto tip = tip_layer(s, 0.05);
+  REQUIRE(tip.size() == 2);
+  CHECK(tip[0] == 2U);
+  CHECK(tip[1] == 3U);
+  CHECK(tip_layer(ParticleState{}, 0.05).empty());
+}
+
+TEST_CASE("mean_dy: average vertical displacement of the chosen particles") {
+  const ParticleState initial = sample();
+  ParticleState now = initial;
+  now.x[1].y -= 0.02;
+  now.x[3].y -= 0.04;
+  now.x[0].y += 1.0;  // not selected
+  const std::vector<uint32_t> idx{1, 3};
+  CHECK(mean_dy(now, initial, idx) == doctest::Approx(-0.03));
+  CHECK(mean_dy(now, initial, {}) == 0.0);
 }

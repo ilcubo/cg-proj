@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -120,6 +121,35 @@ Energies energies(const ParticleState& state, const SimParams& params,
       .gravitational = gravitational,
       .total = kinetic + elastic + gravitational,
   };
+}
+
+std::vector<uint32_t> tip_layer(const ParticleState& initial, double dx) {
+  std::vector<uint32_t> tip;
+  if (initial.size() == 0) {
+    return tip;
+  }
+  double max_x = -std::numeric_limits<double>::infinity();
+  for (const auto& x : initial.x) {
+    max_x = std::max(max_x, x.x);
+  }
+  for (size_t i = 0; i < initial.size(); ++i) {
+    if (initial.x[i].x >= max_x - (0.5 * dx)) {
+      tip.push_back(static_cast<uint32_t>(i));
+    }
+  }
+  return tip;
+}
+
+double mean_dy(const ParticleState& state, const ParticleState& initial,
+               std::span<const uint32_t> indices) {
+  if (indices.empty()) {
+    return 0.0;
+  }
+  double sum = 0.0;
+  for (const uint32_t i : indices) {
+    sum += state.x.at(i).y - initial.x.at(i).y;
+  }
+  return sum / static_cast<double>(indices.size());
 }
 
 }  // namespace ckmpm
