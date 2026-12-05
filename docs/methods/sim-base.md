@@ -24,6 +24,13 @@ kernel while any of its passes is a stand-in. Every run prints it
 for an MPM result. Lane B flips it per kernel, in the PR that lands that
 kernel's last real pass (Q will likely come before CK).
 
+What the viewer shows with the placeholder passes (`block` scene, Iris Xe,
+debug build with validation): the block falls ballistically, coloured by
+speed, and flattens on the floor wall because the stand-in `g2p` only clamps
+positions. Real MPM will keep it a block.
+
+![Block scene falling: four frames from the first 1.5 s of the viewer](img/viewer-block-fall.png)
+
 `src/sim/cpu_stub.cpp` is the CPU twin of the ballistic `g2p` (same rule, in
 double). `--check` and the selftest compare the GPU against it. Lane C
 replaces it with the real CPU reference (`cpu_stub_step` becomes the
