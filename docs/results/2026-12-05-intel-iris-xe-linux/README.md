@@ -1,5 +1,8 @@
 # Intel Iris Xe (Linux) — Preliminary P2G Strategy & Kernel Benchmark
 
+> **Superseded** by [`../2026-12-05-intel-iris-xe-linux-validated/`](../2026-12-05-intel-iris-xe-linux-validated/):
+> these numbers predate the slip-wall fix and overstate CK's saving at 64^3.
+
 - **Status:** preliminary (pre-validation) — GPU physics has passed selftests, but
   a full GPU-vs-CPU reference check (Lane C) has not yet been run across scenes;
   timings may change if equations or material parameters are revised.
