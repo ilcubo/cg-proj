@@ -1,0 +1,8 @@
+scene: jelly-wall (4096 particles, 32 cells, dt 0.000808 s)
+scene: jelly-wall (4096 particles, 32 cells, dt 0.000808 s)
+scene: jelly-collide (8192 particles, 32 cells, dt 0.000808 s)
+scene: jelly-collide (8192 particles, 32 cells, dt 0.000808 s)
+scene: jelly-wall (32768 particles, 64 cells, dt 0.000404 s)
+scene: jelly-wall (32768 particles, 64 cells, dt 0.000404 s)
+scene: jelly-collide (65536 particles, 64 cells, dt 0.000404 s)
+scene: jelly-collide (65536 particles, 64 cells, dt 0.000404 s)

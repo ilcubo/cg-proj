@@ -84,10 +84,12 @@ only; loss in contact is wall loss plus the bulk loss at the same time.
    the bulk either: it was in the smooth cantilever bending mode, it is not
    after impacts at 64^3. Why (e.g. which frequencies each kernel damps) was
    not measured.
-4. **Not explained yet:** why CK's contact is lossier. One candidate is the
-   wall itself: CK's two grids put their last constrained node at 2.25 dx
-   and 2.75 dx (wall plane 3 dx), and G2P averages a constrained and a free
-   grid near the floor. Testing it would need a wall rule per grid; not done.
+4. **Not the wall rule.** The candidate explanation, CK's two grids
+   constraining their last wall nodes at 2.25 dx and 2.75 dx, was tested
+   with the same impact against a mirror image instead of a wall
+   (`../2026-12-05-impact-wall-vs-mirror/`): CK loses more than Q there too,
+   and more than at its own wall, so the extra loss is in CK's bulk response
+   to the impact.
 5. **Energy is not strictly monotone at fine sampling.** At 4 ms sampling
    7–12 % of intervals show a small rise (largest 0.52 J, 0.3 % of E0, mostly
    in flight while the body vibrates); the 50-step sampling of the earlier
