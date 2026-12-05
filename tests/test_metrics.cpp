@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 
@@ -123,4 +124,76 @@ TEST_CASE("check_validity: finite and min det F") {
   s = ParticleState::with_count(1);
   s.F[0] = glm::dmat3(-1.0);  // inverted element
   CHECK(check_validity(s).min_det_F < 0.0);
+}
+
+TEST_CASE("energies: kinetic, elastic, gravitational, and total") {
+  const SimParams p{};
+  const Derived d = derive(p);
+
+  SUBCASE("empty state gives zeros") {
+    const ParticleState empty;
+    const Energies e = energies(empty, p, d);
+    CHECK(e.kinetic == 0.0);
+    CHECK(e.elastic == 0.0);
+    CHECK(e.gravitational == 0.0);
+    CHECK(e.total == 0.0);
+  }
+
+  SUBCASE("rest state at F = I gives zero kinetic and elastic energy") {
+    ParticleState s = ParticleState::with_count(2);
+    s.x[0] = {0.2, 0.5, 0.3};
+    s.x[1] = {0.4, 1.5, 0.7};
+    const Energies e = energies(s, p, d);
+    CHECK(e.kinetic == 0.0);
+    CHECK(e.elastic == 0.0);
+    const double expected_grav = d.particle_mass * 9.81 * (0.5 + 1.5);
+    CHECK(e.gravitational == doctest::Approx(expected_grav));
+    CHECK(e.total == doctest::Approx(expected_grav));
+  }
+
+  SUBCASE("known kinetic and elastic deformation energy") {
+    ParticleState s = ParticleState::with_count(2);
+    s.x[0] = {0.1, 0.25, 0.3};
+    s.x[1] = {0.2, 0.75, 0.4};
+    s.v[0] = {1.0, -2.0, 2.0};  // |v|^2 = 9
+    s.v[1] = {-3.0, 0.0, 4.0};  // |v|^2 = 25
+    s.F[0] = glm::dmat3(1.0);   // Psi(I) = 0
+    s.F[1] = glm::dmat3(1.0);
+    s.F[1][0][0] = 1.5;
+    s.F[1][1][1] = 0.8;
+    s.F[1][2][2] = 1.0;
+
+    const double expected_kin = 0.5 * d.particle_mass * (9.0 + 25.0);
+    const double tr_ftf = (1.5 * 1.5) + (0.8 * 0.8) + 1.0;
+    const double j = 1.5 * 0.8 * 1.0;
+    const double ln_j = std::log(j);
+    const double psi = (0.5 * d.mu * (tr_ftf - 3.0)) - (d.mu * ln_j) +
+                       (0.5 * d.lambda * ln_j * ln_j);
+    const double expected_el = psi * d.particle_volume;
+    const double expected_grav = d.particle_mass * 9.81 * (0.25 + 0.75);
+
+    const Energies e = energies(s, p, d);
+    CHECK(e.kinetic == doctest::Approx(expected_kin));
+    CHECK(e.elastic == doctest::Approx(expected_el));
+    CHECK(e.gravitational == doctest::Approx(expected_grav));
+    CHECK(e.total ==
+          doctest::Approx(expected_kin + expected_el + expected_grav));
+  }
+
+  SUBCASE("zero gravity gives zero gravitational energy") {
+    SimParams zero_g = p;
+    zero_g.gravity = glm::dvec3(0.0);
+    const Derived dz = derive(zero_g);
+    ParticleState s = ParticleState::with_count(1);
+    s.x[0] = {0.3, 0.8, 0.4};
+    const Energies e = energies(s, zero_g, dz);
+    CHECK(e.gravitational == 0.0);
+    CHECK(e.total == 0.0);
+  }
+
+  SUBCASE("mismatched array sizes throw") {
+    ParticleState bad = ParticleState::with_count(2);
+    bad.v.pop_back();
+    CHECK_THROWS_AS(energies(bad, p, d), std::invalid_argument);
+  }
 }

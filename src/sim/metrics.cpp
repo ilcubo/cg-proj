@@ -69,8 +69,10 @@ double velocity_scale(const SimParams& params, const Derived& derived) {
 }
 
 Validity check_validity(const ParticleState& state) {
-  Validity result{.finite = true,
-                  .min_det_F = std::numeric_limits<double>::infinity()};
+  Validity result{
+      .finite = true,
+      .min_det_F = std::numeric_limits<double>::infinity(),
+  };
   for (size_t p = 0; p < state.size(); ++p) {
     if (!finite(state.x[p]) || !finite(state.v[p]) || !finite(state.F[p]) ||
         !finite(state.C[p])) {
@@ -86,6 +88,38 @@ bool within(const Errors& errors, const Errors& tolerance) {
   return errors.pos_rmse_norm <= tolerance.pos_rmse_norm &&
          errors.vel_rel_l2 <= tolerance.vel_rel_l2 &&
          errors.F_rel_fro <= tolerance.F_rel_fro;
+}
+
+Energies energies(const ParticleState& state, const SimParams& params,
+                  const Derived& derived) {
+  const size_t n = state.size();
+  if (state.v.size() != n || state.F.size() != n) {
+    throw std::invalid_argument("energies: particle array sizes differ");
+  }
+  double kinetic = 0.0;
+  double elastic = 0.0;
+  double gravitational = 0.0;
+  for (size_t p = 0; p < n; ++p) {
+    kinetic += 0.5 * derived.particle_mass * glm::dot(state.v[p], state.v[p]);
+    const double j = glm::determinant(state.F[p]);
+    if (j > 0.0 && std::isfinite(j)) {
+      const double ln_j = std::log(j);
+      const double psi = (0.5 * derived.mu * (frobenius_sq(state.F[p]) - 3.0)) -
+                         (derived.mu * ln_j) +
+                         (0.5 * derived.lambda * ln_j * ln_j);
+      elastic += psi * derived.particle_volume;
+    } else {
+      elastic += std::numeric_limits<double>::quiet_NaN();
+    }
+    gravitational +=
+        -derived.particle_mass * glm::dot(params.gravity, state.x[p]);
+  }
+  return {
+      .kinetic = kinetic,
+      .elastic = elastic,
+      .gravitational = gravitational,
+      .total = kinetic + elastic + gravitational,
+  };
 }
 
 }  // namespace ckmpm
