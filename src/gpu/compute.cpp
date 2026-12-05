@@ -4,11 +4,23 @@
 #include "gpu/context.hpp"
 #include "gpu/vk_check.hpp"
 
+#include <format>
 #include <map>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 namespace ckmpm {
+
+void check_dispatch(uint32_t items, uint32_t max_groups,
+                    std::string_view what) {
+  if (groups_for(items) > max_groups) {
+    throw std::invalid_argument(std::format(
+        "{}: {} items need {} workgroups of {}, the device allows {} per "
+        "dispatch",
+        what, items, groups_for(items), gpu::kWorkgroupSize, max_groups));
+  }
+}
 
 DescriptorSet::DescriptorSet(GpuContext& context,
                              std::span<const BindingDesc> bindings,

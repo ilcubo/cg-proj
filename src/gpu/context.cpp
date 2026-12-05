@@ -314,6 +314,8 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
       VK_API_VERSION_PATCH(props.properties.apiVersion));
   ctx->timestamp_period_ns_ =
       static_cast<double>(props.properties.limits.timestampPeriod);
+  ctx->max_compute_groups_x_ =
+      props.properties.limits.maxComputeWorkGroupCount[0];
 
   uint32_t family_count = 0;
   vkGetPhysicalDeviceQueueFamilyProperties(ctx->physical_device_, &family_count,
