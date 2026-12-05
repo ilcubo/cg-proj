@@ -19,10 +19,12 @@ namespace ckmpm {
 namespace {
 
 constexpr VkDeviceSize kVec4 = 4 * sizeof(float);
+constexpr VkDeviceSize kCounterCount = 4;
 
-std::array<BindingDesc, 6> bindings(const Buffer& uniforms, const Buffer& x,
-                                    const Buffer& v, const Buffer& F,
-                                    const Buffer& C, const Buffer& grid) {
+std::array<BindingDesc, 10> bindings(
+    const Buffer& uniforms, const Buffer& x, const Buffer& v, const Buffer& F,
+    const Buffer& C, const Buffer& grid, const Buffer& affine,
+    const Buffer& bin_head, const Buffer& bin_next, const Buffer& counters) {
   return {{
       {.binding = gpu::kBindUniforms,
        .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -42,6 +44,18 @@ std::array<BindingDesc, 6> bindings(const Buffer& uniforms, const Buffer& x,
       {.binding = gpu::kBindGrid,
        .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
        .buffer = &grid},
+      {.binding = gpu::kBindAffine,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &affine},
+      {.binding = gpu::kBindBinHead,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_head},
+      {.binding = gpu::kBindBinNext,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &bin_next},
+      {.binding = gpu::kBindCounters,
+       .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+       .buffer = &counters},
   }};
 }
 
@@ -119,11 +133,25 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
                               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       C_(Buffer::device_local(context, 3 * kVec4 * num_particles,
                               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      affine_(Buffer::device_local(context, 3 * kVec4 * num_particles,
+                                   VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       grid_(Buffer::device_local(
           context,
           kVec4 * VkDeviceSize{derived_.num_grids} * derived_.nodes_per_grid,
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
-      set_(context, bindings(uniforms_, x_, v_, F_, C_, grid_)),
+      bin_head_(Buffer::device_local(context,
+                                     sizeof(uint32_t) *
+                                         VkDeviceSize{derived_.num_grids} *
+                                         derived_.nodes_per_grid,
+                                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      bin_next_(Buffer::device_local(
+          context,
+          sizeof(uint32_t) * VkDeviceSize{derived_.num_grids} * num_particles,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      counters_(Buffer::device_local(context, kCounterCount * sizeof(uint32_t),
+                                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      set_(context, bindings(uniforms_, x_, v_, F_, C_, grid_, affine_,
+                             bin_head_, bin_next_, counters_)),
       clear_grid_(context, shaders::clear_grid_comp, set_.layout(),
                   sizeof(gpu::SimPush)),
       material_(context, shaders::material_comp, set_.layout(),
@@ -142,6 +170,10 @@ GpuSimulator::~GpuSimulator() = default;
 std::unique_ptr<GpuSimulator> GpuSimulator::create(
     GpuContext& context, const SimParams& params,
     const ParticleState& initial) {
+  if (params.strategy != Strategy::GLink) {
+    throw std::invalid_argument(
+        "GpuSimulator: only Strategy::GLink is implemented");
+  }
   const uint32_t count = checked_count(initial);
   // Checked before anything is allocated.
   check_dispatch(count, context.max_compute_groups_x(), "particles");
@@ -175,7 +207,7 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
     }
     pass("material", material_, {.grid = 0, .substep = s}, particle_groups);
     for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-      pass("p2g", p2g_, {.grid = g, .substep = s}, particle_groups);
+      pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
     }
     for (uint32_t g = 0; g < derived_.num_grids; ++g) {
       pass("grid_update", grid_update_, {.grid = g, .substep = s}, node_groups);
@@ -197,6 +229,8 @@ void GpuSimulator::upload(const ParticleState& state) {
   one_shot_.upload(v_, bytes_of(pack_vectors(state.v)));
   one_shot_.upload(F_, bytes_of(pack_matrices(state.F)));
   one_shot_.upload(C_, bytes_of(pack_matrices(state.C)));
+  const std::array<uint32_t, kCounterCount> zero_counters{};
+  one_shot_.upload(counters_, std::as_bytes(std::span(zero_counters)));
   step_ = state.step;
   time_ = state.time;
 }
@@ -216,6 +250,20 @@ ParticleState GpuSimulator::download() {
   state.step = step_;
   state.time = time_;
   return state;
+}
+
+std::vector<glm::vec4> GpuSimulator::download_grid() {
+  const size_t total =
+      static_cast<size_t>(derived_.num_grids) * derived_.nodes_per_grid;
+  std::vector<glm::vec4> out(total);
+  one_shot_.download(grid_, std::as_writable_bytes(std::span(out)));
+  return out;
+}
+
+SimCounters GpuSimulator::download_counters() {
+  std::array<uint32_t, kCounterCount> raw{};
+  one_shot_.download(counters_, std::as_writable_bytes(std::span(raw)));
+  return {.invalid_j = raw[0], .clamps = raw[1]};
 }
 
 }  // namespace ckmpm

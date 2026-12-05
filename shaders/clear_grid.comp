@@ -1,6 +1,6 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// Zeroes grid `push.grid` (mass and momentum).
+// Zeroes grid `push.grid` (mass and momentum) and clears its bin heads.
 #include "shared/sim_shared.h"
 layout(local_size_x = kWorkgroupSize) in;
 
@@ -9,5 +9,7 @@ void main() {
   if (node >= sim.grid_dims.w) {
     return;
   }
-  grid[push.grid * sim.grid_dims.w + node] = vec4(0.0);
+  const uint idx = push.grid * sim.grid_dims.w + node;
+  grid[idx] = vec4(0.0);
+  bin_head[idx] = kEmptyBin;
 }

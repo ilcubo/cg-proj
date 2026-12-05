@@ -70,6 +70,9 @@ gpu::SimUniforms make_uniforms(const SimParams& params, const Derived& derived,
   const float hi = f(derived.wall_hi);
   u.wall_lo = {lo, lo, lo, 0.0F};
   u.wall_hi = {hi, hi, hi, 0.0F};
+  if (params.pin_x.has_value()) {
+    u.pin = {f(*params.pin_x), 1.0F, 0.0F, 0.0F};
+  }
   return u;
 }
 

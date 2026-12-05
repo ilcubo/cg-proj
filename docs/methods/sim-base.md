@@ -6,36 +6,31 @@ Read this before adding a pass, a buffer or a scene.
 
 ## Current state
 
-The base runs every MPM pass in the right order on the GPU, but the physics
-is a **placeholder**:
+All five GPU MPM passes are implemented for **both** kernels (`q` and `ck`)
+using the portable baseline P2G strategy **G-link** (`Strategy::GLink`):
 
-| Pass | Now | Replaced by |
+| Pass | Now | Notes |
 |---|---|---|
-| `clear_grid` | real: zeroes the grid | (keep) |
-| `material` | placeholder: reads F, writes nothing | lane B: neo-Hookean τ (equations §6.2) |
-| `p2g` | placeholder: reads x, writes nothing | lane B: MLS P2G, per strategy (§6.3) |
-| `grid_update` | placeholder: reads the grid, writes nothing | lane B: normalize, gravity, slip walls (§6.4) |
-| `g2p` | ballistic stand-in: `v += g·dt; x += v·dt`, clamp at the walls | lane B: G2P (§6.5) |
+| `clear_grid` | real: zeroes `grid[]` and sets `bin_head[] = kEmptyBin` | per grid (`nodes_per_grid` threads) |
+| `material` | real: neo-Hookean τ, `A_p` (equations §6.2–6.3), G-link linked-list bin insertion | `num_particles` threads |
+| `p2g` | real: G-link serial gather over neighboring cell bins (Q: 27 cells, CK: 8 cells/grid) | per grid (`nodes_per_grid` threads) |
+| `grid_update` | real: normalize by `m_i`, gravity·dt, slip walls at `wall_lo/wall_hi`, `pin` plane | per grid (`nodes_per_grid` threads) |
+| `g2p` | real: APIC `v`, `C` (Q: `4·inv_dx·B_norm`, CK: `inv_dx·B_norm·D_norm⁻¹`), `F ← (I + dt·C)F`, advect + safety clamp | `num_particles` threads |
 
-`placeholder_physics(Kernel)` (`src/sim/sim_params.hpp`) is `true` for a
-kernel while any of its passes is a stand-in. Every run prints it
-(`kernel: ck (placeholder passes)`) and `--bench` JSON records it as
-`placeholder_physics`, so no timing taken on a placeholder can be mistaken
-for an MPM result. Lane B flips it per kernel, in the PR that lands that
-kernel's last real pass (Q will likely come before CK).
+`placeholder_physics(Kernel)` (`src/sim/sim_params.hpp`) is `false` for both
+`Kernel::Quadratic` and `Kernel::Compact`. `GCoop` and `SAtom` are not yet
+implemented (`GpuSimulator::create` throws `std::invalid_argument` for other
+strategies).
 
-What the viewer shows with the placeholder passes (`block` scene, Iris Xe,
-debug build with validation): the block falls ballistically, coloured by
-height (orange high, blue low), and flattens on the floor wall because the stand-in `g2p` only clamps
-positions. Real MPM will keep it a block.
-
-![Block scene falling: four frames from the first 1.5 s of the viewer](img/viewer-block-fall.png)
-
-`src/sim/cpu_stub.cpp` is the CPU twin of the ballistic `g2p` (same rule, in
-double). `--check` and the selftest compare the GPU against it until lane B
-lands real GPU passes. Lane C's double-precision MPM reference (`CpuReference`
-in `src/sim/cpu_reference.{hpp,cpp}`) and Python `.ckps` tools
-(`scripts/{ckps,compare_snapshots}.py`) are documented in `cpu-reference.md`.
+`src/sim/cpu_stub.*` has been removed. Both `--check` / `--check-every <n>`
+(`src/app/run_sim.cpp`) and `selftest` (`src/gpu/selftest.cpp`) now validate
+the GPU against the double-precision MPM reference (`CpuReference` in
+`src/sim/cpu_reference.{hpp,cpp}`; Python `.ckps` tools in
+`scripts/{ckps,compare_snapshots}.py`; see `cpu-reference.md`). `selftest`
+runs `free_fall[q|ck]` and `reference_drop[q|ck]` (400-step contact drop on a
+15³ block) against `CpuReference` within spec §8 tolerances, plus rest, mass
+conservation, 2000-step drop (with zero safety clamps), pinned block, and NaN
+safety-clamp checks for both kernels.
 
 ## Who owns what
 
@@ -60,12 +55,16 @@ Descriptor set 0, shared by every simulation pass:
 
 | Binding | GLSL name | Contents |
 |---|---|---|
-| `kBindUniforms` = 0 | `sim` (UBO, std140) | `SimUniforms`: `gravity_dt`, `h` (dx, inv_dx, m_p, V_p0), `material` (μ, λ, ρ), `grid_dims` (nodes per axis, `.w` nodes per grid), `counts` (particles, grids, kernel, strategy), `grid_offset[2]`, `wall_lo`, `wall_hi` |
+| `kBindUniforms` = 0 | `sim` (UBO, std140) | `SimUniforms`: `gravity_dt`, `h` (dx, inv_dx, m_p, V_p0), `material` (μ, λ, ρ), `grid_dims` (nodes per axis, `.w` nodes per grid), `counts` (particles, grids, kernel, strategy), `grid_offset[2]`, `wall_lo`, `wall_hi`, `pin` (x plane, y 1.0 enabled / 0.0 disabled) |
 | `kBindX` = 1 | `px[]` | vec4 per particle, xyz position (m) |
 | `kBindV` = 2 | `pv[]` | vec4 per particle, xyz velocity |
 | `kBindF` = 3 | `pF[]` | 3 vec4 columns per particle: column c at `3·p + c` |
 | `kBindC` = 4 | `pC[]` | as F |
 | `kBindGrid` = 5 | `grid[]` | vec4 per node: xyz momentum (velocity after `grid_update`), w mass; `num_grids · nodes_per_grid` entries |
+| `kBindAffine` = 6 | `pA[]` | 3 vec4 columns per particle: precomputed affine momentum matrix `A_p` |
+| `kBindBinHead` = 7 | `bin_head[]` | `uint` per node (`num_grids · nodes_per_grid` entries); `kEmptyBin = 0xFFFFFFFF` when empty |
+| `kBindBinNext` = 8 | `bin_next[]` | `uint` per particle per grid (`num_grids · num_particles` entries) for G-link linked lists |
+| `kBindCounters` = 9 | `counters[]` | 4 `uint`s: `[0]` invalid `det F ≤ 0` count, `[1]` safety-clamp count (reset on `upload()`) |
 
 Push constants (`push`): `grid` (which grid this dispatch works on, CK: 0 or
 1) and `substep` (index within the recorded batch).
@@ -89,7 +88,9 @@ clear_grid (per grid) → material → p2g (per grid) → grid_update (per grid)
 ```
 
 with a compute→compute barrier before every pass (the first one also covers
-the previous submission). Each pass is in a timer scope with exactly that
+the previous submission). `clear_grid`, `p2g` (G-link gather), and `grid_update`
+dispatch `nodes_per_grid` threads per grid; `material` and `g2p` dispatch
+`num_particles` threads. Each pass is in a timer scope with exactly that
 name; CK passes that run once per grid get two scopes with the same name.
 `kMaxScopesPerSubstep = 8`. `record` never resets the timer and never touches
 the step counter: callers call `advance_counters(n)` after the submission.
@@ -99,7 +100,9 @@ Callers:
   recorded once and resubmitted, plus one remainder buffer; an extra `batch`
   scope around each buffer gives the completed GPU ms per substep.
 - Viewer: 8 substeps per frame, then compute→vertex, then the points.
-- Selftest: 600 substeps in one buffer, compared with the CPU stub.
+- Selftest: per-kernel free-fall and 400-step contact checks against
+  `CpuReference` (15³ block), plus rest, mass, 2000-step drop, pin, and NaN
+  safety-clamp checks.
 
 ## How to
 

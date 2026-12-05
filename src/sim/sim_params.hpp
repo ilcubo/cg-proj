@@ -37,8 +37,8 @@ struct SimParams {
 // P2G physics; docs/methods/sim-base.md). Lane B flips one kernel at a time as
 // its real passes land, so a placeholder timing is never labelled real.
 inline constexpr std::array<bool, 2> kPlaceholderPhysics{
-    true,  // Kernel::Quadratic
-    true,  // Kernel::Compact
+    false,  // Kernel::Quadratic
+    false,  // Kernel::Compact
 };
 constexpr bool placeholder_physics(Kernel kernel) {
   return kPlaceholderPhysics.at(static_cast<size_t>(kernel));

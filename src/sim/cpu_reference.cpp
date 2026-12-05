@@ -259,6 +259,9 @@ void CpuReference::step(ParticleState& state) {
   // 2. Grid update: normalize, gravity, slip walls, pinned nodes
   const double mass_thresh = kGridMassEpsilon * m_p;
   const glm::dvec3 dv_gravity = dt * params_.gravity;
+  const double wall_eps = 1e-4 * dx;
+  const double wall_lo = derived_.wall_lo + wall_eps;
+  const double wall_hi = derived_.wall_hi - wall_eps;
   const bool has_pin = params_.pin_x.has_value();
   const double pin_x = has_pin ? *params_.pin_x : 0.0;
   for (uint32_t g = 0; g < derived_.num_grids; ++g) {
@@ -266,12 +269,12 @@ void CpuReference::step(ParticleState& state) {
     const size_t grid_base = static_cast<size_t>(g) * n_grid;
     for (size_t k = 0; k < nx; ++k) {
       const double x_z = (static_cast<double>(k) + off) * dx;
-      const bool z_lo = x_z < derived_.wall_lo;
-      const bool z_hi = x_z > derived_.wall_hi;
+      const bool z_lo = x_z <= wall_lo;
+      const bool z_hi = x_z >= wall_hi;
       for (size_t j = 0; j < nx; ++j) {
         const double x_y = (static_cast<double>(j) + off) * dx;
-        const bool y_lo = x_y < derived_.wall_lo;
-        const bool y_hi = x_y > derived_.wall_hi;
+        const bool y_lo = x_y <= wall_lo;
+        const bool y_hi = x_y >= wall_hi;
         const size_t row_base = grid_base + (((k * nx) + j) * nx);
         for (size_t i = 0; i < nx; ++i) {
           glm::dvec4& node = grid_[row_base + i];
@@ -282,8 +285,8 @@ void CpuReference::step(ParticleState& state) {
             if (has_pin && x_x < pin_x) {
               v = glm::dvec3(0.0);
             } else {
-              if ((x_x < derived_.wall_lo && v.x < 0.0) ||
-                  (x_x > derived_.wall_hi && v.x > 0.0)) {
+              if ((x_x <= wall_lo && v.x < 0.0) ||
+                  (x_x >= wall_hi && v.x > 0.0)) {
                 v.x = 0.0;
               }
               if ((y_lo && v.y < 0.0) || (y_hi && v.y > 0.0)) {
@@ -372,14 +375,22 @@ void CpuReference::step(ParticleState& state) {
 
     state.F[p] = (glm::dmat3(1.0) + (dt * C_new)) * state.F[p];
     glm::dvec3 x_new = x_p + (dt * v_new);
+    const double safe_lo = dx;
+    const double safe_hi = params_.domain - dx;
+    bool clamped = false;
     for (int a = 0; a < 3; ++a) {
-      if (!(x_new[a] >= derived_.wall_lo)) {
-        x_new[a] = derived_.wall_lo;
-        ++last_clamp_count_;
-      } else if (!(x_new[a] <= derived_.wall_hi)) {
-        x_new[a] = derived_.wall_hi;
-        ++last_clamp_count_;
+      if (!(x_new[a] >= safe_lo)) {
+        x_new[a] = safe_lo;
+        v_new[a] = 0.0;
+        clamped = true;
+      } else if (!(x_new[a] <= safe_hi)) {
+        x_new[a] = safe_hi;
+        v_new[a] = 0.0;
+        clamped = true;
       }
+    }
+    if (clamped) {
+      ++last_clamp_count_;
     }
     state.x[p] = x_new;
     state.v[p] = v_new;

@@ -109,6 +109,7 @@ TEST_CASE("parse_cli: --run defaults") {
   CHECK_FALSE(r->dump.has_value());
   CHECK_FALSE(r->bench.has_value());
   CHECK_FALSE(r->check);
+  CHECK_FALSE(r->check_every.has_value());
 }
 
 TEST_CASE("parse_cli: --run with kernel, steps, strategy, dump, bench") {
@@ -150,6 +151,7 @@ TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
                            std::vector<std::string_view>{"--dump", "a.ckps"},
                            std::vector<std::string_view>{"--bench", "b.json"},
                            std::vector<std::string_view>{"--check"},
+                           std::vector<std::string_view>{"--check-every", "50"},
                            std::vector<std::string_view>{"--no-pass-timers"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
@@ -181,4 +183,32 @@ TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
   const auto r = parse({"--run", "--no-pass-timers"});
   REQUIRE(r.has_value());
   CHECK_FALSE(r->pass_timers);
+}
+
+TEST_CASE(
+    "parse_cli: --check-every takes a positive interval and enables --check") {
+  const auto r = parse({"--run", "--steps", "200", "--check-every", "50"});
+  REQUIRE(r.has_value());
+  CHECK(r->check);
+  CHECK(r->check_every.value_or(0U) == 50U);
+
+  const auto both =
+      parse({"--run", "--check", "--check-every", "25", "--steps", "100"});
+  REQUIRE(both.has_value());
+  CHECK(both->check);
+  CHECK(both->check_every.value_or(0U) == 25U);
+}
+
+TEST_CASE(
+    "parse_cli: --check-every rejects missing, zero, negative, non-numeric") {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--run", "--check-every"},
+        std::vector<std::string_view>{"--run", "--check-every", "0"},
+        std::vector<std::string_view>{"--run", "--check-every", "-10"},
+        std::vector<std::string_view>{"--run", "--check-every", "12x"},
+        std::vector<std::string_view>{"--run", "--check-every", "--check"}}) {
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--check-every") != std::string::npos);
+  }
 }

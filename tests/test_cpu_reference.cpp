@@ -457,12 +457,17 @@ TEST_CASE("cpu_reference: block drop to floor with walls") {
     }
 
     CpuReference ref(p);
-    ref.run(s, 400);
+    uint64_t total_clamps = 0;
+    for (uint32_t step = 0; step < 400; ++step) {
+      ref.step(s);
+      total_clamps += ref.last_clamp_count();
+    }
 
     const Validity val = check_validity(s);
     CHECK(val.finite);
     CHECK(val.min_det_F > 0.0);
     CHECK(ref.last_invalid_J_count() == 0);
+    CHECK(total_clamps == 0);
 
     const std::span<const glm::dvec4> grid = ref.grid();
     for (uint32_t g = 0; g < d.num_grids; ++g) {
@@ -478,11 +483,88 @@ TEST_CASE("cpu_reference: block drop to floor with walls") {
     for (const glm::dvec3& x : s.x) {
       min_y_final = std::min(min_y_final, x.y);
       for (int axis = 0; axis < 3; ++axis) {
-        CHECK(x[axis] >= d.wall_lo);
-        CHECK(x[axis] <= d.wall_hi);
+        CHECK(x[axis] >= d.wall_lo - d.dx);
+        CHECK(x[axis] <= d.wall_hi + d.dx);
       }
     }
     CHECK(min_y_final < min_y_initial);
+  }
+}
+
+TEST_CASE("cpu_reference: slip walls constrain nodes on wall_lo and wall_hi") {
+  SimParams p = small_params(Kernel::Quadratic, 15);
+  p.gravity = glm::dvec3(0.0);
+  const Derived d = derive(p);
+  const size_t nx = d.nodes_per_axis;
+
+  // Particle near y = wall_lo = 3 * dx moving downward: node j = 3 lies on
+  // wall_lo and must have v_y >= 0 after grid update.
+  {
+    ParticleState s = ParticleState::with_count(1);
+    s.x[0] = glm::dvec3(7.5, 3.25, 7.5) * d.dx;
+    s.v[0] = glm::dvec3(0.0, -2.0, 0.0);
+    CpuReference ref(p);
+    ref.step(s);
+    const auto grid = ref.grid();
+    const size_t idx = (((7U * nx) + 3U) * nx) + 7U;
+    CHECK(grid[idx].w > 0.0);
+    CHECK(grid[idx].y >= 0.0);
+  }
+
+  // Symmetric check at upper wall: node j = cells - 3 = 12 lies on wall_hi and
+  // must have v_y <= 0 after grid update.
+  {
+    ParticleState s = ParticleState::with_count(1);
+    s.x[0] = glm::dvec3(7.5, 11.75, 7.5) * d.dx;
+    s.v[0] = glm::dvec3(0.0, 2.0, 0.0);
+    CpuReference ref(p);
+    ref.step(s);
+    const auto grid = ref.grid();
+    const size_t idx = (((7U * nx) + 12U) * nx) + 7U;
+    CHECK(grid[idx].w > 0.0);
+    CHECK(grid[idx].y <= 0.0);
+  }
+}
+
+TEST_CASE(
+    "cpu_reference: G2P safety clamp uses [dx, L-dx], zeroes velocity, and "
+    "counts once per particle") {
+  for (const Kernel k : kBothKernels) {
+    CAPTURE(kernel_label(k));
+    SimParams p = small_params(k, 16);
+    p.gravity = glm::dvec3(0.0);
+    const Derived d = derive(p);
+    const double safe_lo = d.dx;
+    const double safe_hi = p.domain - d.dx;
+
+    // NaN position is clamped to safe_lo with zeroed velocity component.
+    {
+      ParticleState s = ParticleState::with_count(1);
+      s.x[0] = {std::nan(""), 0.5, 0.5};
+      s.v[0] = {-1.0, 0.0, 0.0};
+      CpuReference ref(p);
+      ref.step(s);
+      CHECK(s.x[0].x == doctest::Approx(safe_lo));
+      CHECK(s.v[0].x == 0.0);
+      CHECK(ref.last_clamp_count() == 1);
+    }
+
+    // Particle outside safe_hi moving slowly inward keeps non-zero velocity on
+    // the grid (not blocked by the slip wall) yet still ends outside safe_hi on
+    // two axes: safety clamp must clamp both axes, zero both velocity
+    // components, and count once (per particle).
+    {
+      ParticleState s = ParticleState::with_count(1);
+      s.x[0] = {p.domain - (0.25 * d.dx), p.domain - (0.25 * d.dx), 0.5};
+      s.v[0] = {-0.05, -0.05, 0.0};
+      CpuReference ref(p);
+      ref.step(s);
+      CHECK(s.x[0].x == doctest::Approx(safe_hi));
+      CHECK(s.x[0].y == doctest::Approx(safe_hi));
+      CHECK(s.v[0].x == 0.0);
+      CHECK(s.v[0].y == 0.0);
+      CHECK(ref.last_clamp_count() == 1);
+    }
   }
 }
 

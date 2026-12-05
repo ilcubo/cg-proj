@@ -3,7 +3,7 @@
 #include "gpu/context.hpp"
 #include "gpu/timer.hpp"
 #include "gpu/vk_check.hpp"
-#include "sim/cpu_stub.hpp"
+#include "sim/cpu_reference.hpp"
 #include "sim/gpu_simulator.hpp"
 #include "sim/metrics.hpp"
 #include "sim/scene.hpp"
@@ -18,6 +18,7 @@
 #include <format>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <print>
 #include <stdexcept>
 #include <string>
@@ -204,23 +205,32 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   }
 }
 
-// Returns false if --check failed.
-bool check_against_cpu(const Options& options, const SimParams& params,
-                       ParticleState reference, const ParticleState& result) {
-  const Derived derived = derive(params);
-  for (uint32_t i = 0; i < options.steps; ++i) {
-    cpu_stub_step(reference, params, derived);
-  }
+// Compares one GPU state against the CPU reference at `step`, prints one line,
+// and returns true iff within spec tolerances and valid.
+bool evaluate_checkpoint(uint32_t step, const SimParams& params,
+                         const Derived& derived, const ParticleState& result,
+                         const ParticleState& reference) {
   const Errors errors = compare(result, reference, params.domain,
                                 velocity_scale(params, derived));
   const Validity validity = check_validity(result);
-  std::println(
-      "check vs CPU stub: pos={:.3e} vel={:.3e} F={:.3e} "
-      "min det F={:.6f} finite={}",
-      errors.pos_rmse_norm, errors.vel_rel_l2, errors.F_rel_fro,
-      validity.min_det_F, validity.finite);
   const bool ok =
       within(errors, kTolerance) && validity.finite && validity.min_det_F > 0.0;
+  std::println(
+      "check step {:>5} (t={:.6f}s): pos={:.3e} vel={:.3e} F={:.3e} "
+      "min_det_F={:.6f} finite={} {}",
+      step, result.time, errors.pos_rmse_norm, errors.vel_rel_l2,
+      errors.F_rel_fro, validity.min_det_F, validity.finite,
+      ok ? "PASS" : "FAIL");
+  return ok;
+}
+
+// Returns false if --check failed.
+bool check_against_cpu(const Options& options, const SimParams& params,
+                       ParticleState reference, const ParticleState& result) {
+  CpuReference cpu(params);
+  cpu.run(reference, options.steps);
+  const bool ok = evaluate_checkpoint(options.steps, params, cpu.derived(),
+                                      result, reference);
   std::println("check: {}", ok ? "PASS" : "FAIL");
   return ok;
 }
@@ -246,28 +256,86 @@ int run(GpuContext& gpu, const Options& options) {
                sim->num_particles(), params.cells, sim->derived().dt);
 
   const PoolAndFence pf(gpu);
-  RecordedBatch full(gpu, pf.pool, *sim, std::min(kBatch, options.steps),
-                     options.pass_timers);
-  std::unique_ptr<RecordedBatch> remainder;
-  const uint32_t full_batches = options.steps / full.substeps();
-  if (const uint32_t rest = options.steps % full.substeps(); rest != 0) {
-    remainder = std::make_unique<RecordedBatch>(gpu, pf.pool, *sim, rest,
-                                                options.pass_timers);
-  }
-
   PassTotals totals;
-  const auto wall_start = std::chrono::steady_clock::now();
-  for (uint32_t b = 0; b < full_batches; ++b) {
-    full.run(gpu, pf.fence, totals);
-    sim->advance_counters(full.substeps());
+  double wall_ms = 0.0;
+  ParticleState result;
+  std::optional<uint32_t> first_violation;
+
+  if (options.check_every) {
+    const uint32_t interval = *options.check_every;
+    const uint32_t batch_size = std::min({kBatch, options.steps, interval});
+    RecordedBatch full(gpu, pf.pool, *sim, batch_size, options.pass_timers);
+    std::vector<std::unique_ptr<RecordedBatch>> remainders;
+    const auto run_segment = [&](uint32_t seg_steps) {
+      const uint32_t full_batches = seg_steps / full.substeps();
+      const uint32_t rest = seg_steps % full.substeps();
+      RecordedBatch* rem = nullptr;
+      if (rest != 0) {
+        for (const auto& entry : remainders) {
+          if (entry->substeps() == rest) {
+            rem = entry.get();
+            break;
+          }
+        }
+        if (rem == nullptr) {
+          remainders.push_back(std::make_unique<RecordedBatch>(
+              gpu, pf.pool, *sim, rest, options.pass_timers));
+          rem = remainders.back().get();
+        }
+      }
+      const auto t0 = std::chrono::steady_clock::now();
+      for (uint32_t b = 0; b < full_batches; ++b) {
+        full.run(gpu, pf.fence, totals);
+        sim->advance_counters(full.substeps());
+      }
+      if (rem != nullptr) {
+        rem->run(gpu, pf.fence, totals);
+        sim->advance_counters(rem->substeps());
+      }
+      wall_ms += std::chrono::duration<double, std::milli>(
+                     std::chrono::steady_clock::now() - t0)
+                     .count();
+    };
+
+    CpuReference cpu(params);
+    ParticleState reference = initial;
+    uint32_t done = 0;
+    while (done < options.steps) {
+      const uint32_t seg = std::min(interval, options.steps - done);
+      run_segment(seg);
+      cpu.run(reference, seg);
+      done += seg;
+      result = sim->download();
+      if (!evaluate_checkpoint(done, params, cpu.derived(), result,
+                               reference) &&
+          !first_violation) {
+        first_violation = done;
+      }
+    }
+  } else {
+    RecordedBatch full(gpu, pf.pool, *sim, std::min(kBatch, options.steps),
+                       options.pass_timers);
+    std::unique_ptr<RecordedBatch> remainder;
+    const uint32_t full_batches = options.steps / full.substeps();
+    if (const uint32_t rest = options.steps % full.substeps(); rest != 0) {
+      remainder = std::make_unique<RecordedBatch>(gpu, pf.pool, *sim, rest,
+                                                  options.pass_timers);
+    }
+
+    const auto wall_start = std::chrono::steady_clock::now();
+    for (uint32_t b = 0; b < full_batches; ++b) {
+      full.run(gpu, pf.fence, totals);
+      sim->advance_counters(full.substeps());
+    }
+    if (remainder) {
+      remainder->run(gpu, pf.fence, totals);
+      sim->advance_counters(remainder->substeps());
+    }
+    wall_ms = std::chrono::duration<double, std::milli>(
+                  std::chrono::steady_clock::now() - wall_start)
+                  .count();
+    result = sim->download();
   }
-  if (remainder) {
-    remainder->run(gpu, pf.fence, totals);
-    sim->advance_counters(remainder->substeps());
-  }
-  const double wall_ms = std::chrono::duration<double, std::milli>(
-                             std::chrono::steady_clock::now() - wall_start)
-                             .count();
 
   const double ms_per_substep = totals.get(kBatchScope) / options.steps;
   if (options.pass_timers) {
@@ -285,10 +353,17 @@ int run(GpuContext& gpu, const Options& options) {
   std::println("wall ms (submit + wait, {} substeps): {:.3f}", options.steps,
                wall_ms);
 
-  const ParticleState result = sim->download();
   std::println("simulated: {} steps, {:.6f} s", result.step, result.time);
   bool ok = true;
-  if (options.check) {
+  if (options.check_every) {
+    if (first_violation) {
+      std::println("first violation: step {}", *first_violation);
+    } else {
+      std::println("first violation: none");
+    }
+    ok = !first_violation.has_value();
+    std::println("check: {}", ok ? "PASS" : "FAIL");
+  } else if (options.check) {
     ok = check_against_cpu(options, params, initial, result);
   }
   if (options.dump) {

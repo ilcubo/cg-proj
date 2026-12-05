@@ -31,18 +31,20 @@ Per substep (`step(ParticleState& state)`):
      `A_p = m_p C_p - dt * V_p0 * (tau * inv(D_hat))`.
 3. **Grid update** (each grid `g`):
    - Nodes with `m_i > 1e-8 * m_p`: normalize `v_i = (mv)_i / m_i`, add
-     `dt * g`, apply slip walls at `derived.wall_lo` and `derived.wall_hi`
-     (zero inward normal velocity component), and apply `params.pin_x` (`v_i = 0`
-     if `x_node.x < *pin_x`).
+     `dt * g`, apply inclusive slip walls at `derived.wall_lo` and
+     `derived.wall_hi` (`<= wall_lo + 1e-4 * dx`, `>= wall_hi - 1e-4 * dx`,
+     zeroing inward normal velocity component), and apply `params.pin_x`
+     (`v_i = 0` if `x_node.x < *pin_x`).
    - Empty/sub-threshold nodes keep zero velocity.
 4. **G2P, `F` update, advection**:
    - **Q**: `v_p = sum w_ip v_i`, `B_p = sum w_ip v_i d_ip^T`, `C_p = 4 * inv_dx^2 * B_p`.
    - **CK**: over all 16 nodes across both grids, `v_p = 0.5 * sum w_ip v_i`,
      `B_p = sum w_ip v_i d_ip^T`, `D_p = sum w_ip d_ip d_ip^T`,
      `C_p = B_p * inv(D_p)`.
-   - `F_p <- (I + dt * C_p) * F_p`, `x_p <- x_p + dt * v_p`, safety-net clamp to
-     `[wall_lo, wall_hi]` (counted in `last_clamp_count()`), `step += 1`,
-     `time += dt`.
+   - `F_p <- (I + dt * C_p) * F_p`, `x_p <- x_p + dt * v_p`, far-away
+     safety-net clamp to `[dx, L - dx]` (zeroing the clamped velocity component
+     and counting once per clamped particle in `last_clamp_count()`),
+     `step += 1`, `time += dt`.
 
 Public API:
 
@@ -73,8 +75,13 @@ class CpuReference {
   test, zeroing those sub-threshold boundary nodes produces a `~1.39e-9` relative
   momentum change and `~1.38e-8` `C` perturbation; shifting initial coordinates
   by `+0.125 * dx` avoids `u = 0` and recovers exact (`< 1e-12`) conservation.
-- **Slip-wall inequalities**: strict `x_node[a] < wall_lo` with `v[a] < 0`, and
-  `x_node[a] > wall_hi` with `v[a] > 0` (§6.4).
+- **Slip-wall inequalities and safety clamp (§6.4–6.5)**: inclusive
+  `x_node[a] <= wall_lo + 1e-4 * dx` with `v[a] < 0`, and
+  `x_node[a] >= wall_hi - 1e-4 * dx` with `v[a] > 0` (matching the GPU's FP32
+  check on non-power-of-two `cells`). The G2P safety clamp sits at `[dx, L - dx]`
+  (2·dx outside the slip walls, so normal contact triggers zero clamps), zeroes
+  `v_new[a]` on any clamped axis (fixing an earlier omission vs §6.5 and
+  `g2p.comp`), and increments `last_clamp_count()` once per clamped particle.
 - **CK linear reproduction**: holds across the two staggered grids combined
   (`0.5 * sum_g sum_i w_ip * d_ip = 0`), not on a single grid individually (where
   the residual is `-dx / (2*pi) * sin(2*pi*u_g)` per axis).
@@ -142,10 +149,17 @@ In `tests/test_cpu_reference.cpp` and `tests/test_metrics.cpp`:
    steps; elastic energy drops initially, kinetic rises, `det F > 0`, finite.
 10. `cpu_reference: block drop to floor with walls`: both kernels, `make_scene`
     `"block"` (`cells = 15`, 512 particles), 400 steps; finite, `min det F > 0`,
-    mass conserved to `< 1e-10`, all particles inside `[wall_lo, wall_hi]`.
-11. `cpu_reference: pinned region stays at rest under gravity`: both kernels,
+    mass conserved to `< 1e-10`, zero safety clamps, all particles inside
+    `[wall_lo - dx, wall_hi + dx]`.
+11. `cpu_reference: slip walls constrain nodes on wall_lo and wall_hi`: Q on
+    `cells = 15`, checks that boundary-plane nodes `j = 3` and `j = 12` obey
+    the slip-wall velocity constraint.
+12. `cpu_reference: G2P safety clamp uses [dx, L-dx], zeroes velocity, and counts once per particle`:
+    both kernels, NaN and out-of-bounds particles clamp to `[dx, L - dx]`, zero
+    the clamped velocity components, and count once per particle.
+13. `cpu_reference: pinned region stays at rest under gravity`: both kernels,
     `pin_x = 0.5`, pinned block stays at rest (`< 1e-12`), unpinned block falls.
-12. `energies: kinetic, elastic, gravitational, and total`: empty state, rest at
+14. `energies: kinetic, elastic, gravitational, and total`: empty state, rest at
     `F = I`, known `v` and diagonal `F`, zero gravity, mismatched size throw.
 
 ## 5. Performance (100 steps, default `block` scene)
