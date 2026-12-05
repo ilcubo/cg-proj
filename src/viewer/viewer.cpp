@@ -630,6 +630,7 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     SimParams p{};
     p.kernel = k;
     p.strategy = options.strategy;
+    p.coop_width = options.coop_width;
     apply_scene_params(p, scene_name);
     return p;
   };

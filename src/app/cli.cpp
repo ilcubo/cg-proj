@@ -63,6 +63,7 @@ std::expected<Options, std::string> parse_cli(
   std::optional<std::string_view> run_only;
   std::optional<std::string_view> viewer_only;
   bool trace_every_set = false;
+  bool coop_width_set = false;
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
     if (arg == "--selftest") {
@@ -107,7 +108,8 @@ std::expected<Options, std::string> parse_cli(
         return Error(bad_value(arg, *value, "q or ck"));
       }
     } else if (arg == "--strategy") {
-      const auto value = take_value(args, i, arg, "glink, gcoop or satom");
+      const auto value =
+          take_value(args, i, arg, "glink, gcoop, gcser or satom");
       if (!value) {
         return Error(value.error());
       }
@@ -117,8 +119,10 @@ std::expected<Options, std::string> parse_cli(
         options.strategy = Strategy::GCoop;
       } else if (*value == "satom") {
         options.strategy = Strategy::SAtom;
+      } else if (*value == "gcser") {
+        options.strategy = Strategy::GCser;
       } else {
-        return Error(bad_value(arg, *value, "glink, gcoop or satom"));
+        return Error(bad_value(arg, *value, "glink, gcoop, gcser or satom"));
       }
     } else if (arg == "--scene") {
       const auto value = take_value(args, i, arg, "a scene name");
@@ -201,6 +205,17 @@ std::expected<Options, std::string> parse_cli(
       options.trace_every = *n;
       trace_every_set = true;
       run_only = run_only.value_or(arg);
+    } else if (arg == "--coop-width") {
+      const auto value = take_value(args, i, arg, "8, 16, 32, 64 or 128");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "8, 16, 32, 64 or 128");
+      if (!n || !valid_coop_width(*n)) {
+        return Error(bad_value(arg, *value, "8, 16, 32, 64 or 128"));
+      }
+      options.coop_width = *n;
+      coop_width_set = true;
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);
@@ -210,6 +225,9 @@ std::expected<Options, std::string> parse_cli(
   }
   if (options.selftest && options.run) {
     return Error(std::string("--selftest and --run cannot be combined"));
+  }
+  if (coop_width_set && options.strategy != Strategy::GCoop) {
+    return Error(std::string("--coop-width needs --strategy gcoop"));
   }
   if (trace_every_set && !options.trace) {
     return Error(std::string("--trace-every needs --trace"));

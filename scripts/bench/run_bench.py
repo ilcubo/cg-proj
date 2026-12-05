@@ -18,6 +18,22 @@ from typing import Any
 
 
 ALL_STRATEGIES = ("glink", "gcoop", "satom")
+# Ablation labels (not in `auto`): `gcser` (contiguous bins, serial) and
+# `gcoop<N>` (G-coop with N threads per node; plain `gcoop` is the default 32).
+COOP_WIDTHS = (8, 16, 32, 64, 128)
+
+
+def strategy_args(label: str) -> list[str]:
+  """ckmpm arguments for a strategy label: `gcoop16` -> --strategy gcoop
+  --coop-width 16."""
+  if label.startswith("gcoop") and label != "gcoop":
+    width = label.removeprefix("gcoop")
+    if not width.isdigit() or int(width) not in COOP_WIDTHS:
+      raise ValueError(f"bad G-coop width in '{label}' (allowed: {COOP_WIDTHS})")
+    return ["--strategy", "gcoop", "--coop-width", width]
+  if label not in ALL_STRATEGIES + ("gcser",):
+    raise ValueError(f"unknown strategy '{label}'")
+  return ["--strategy", label]
 DEFAULT_CASES = ("block:32", "uniform:32", "clustered:32", "jelly:32")
 
 
@@ -108,8 +124,7 @@ def run_once(
       "--run",
       "--kernel",
       kernel,
-      "--strategy",
-      strategy,
+      *strategy_args(strategy),
       "--scene",
       scene,
       "--cells",

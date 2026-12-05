@@ -108,7 +108,8 @@ DescriptorSet::~DescriptorSet() {
 ComputePipeline::ComputePipeline(GpuContext& context,
                                  std::span<const uint32_t> spirv,
                                  VkDescriptorSetLayout set_layout,
-                                 uint32_t push_size)
+                                 uint32_t push_size,
+                                 std::span<const uint32_t> spec_constants)
     : device_(context.device()), push_size_(push_size) {
   VkShaderModule shader = VK_NULL_HANDLE;
   try {
@@ -139,6 +140,21 @@ ComputePipeline::ComputePipeline(GpuContext& context,
     pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
     pipeline_info.stage.module = shader;
     pipeline_info.stage.pName = "main";
+    std::vector<VkSpecializationMapEntry> entries;
+    entries.reserve(spec_constants.size());
+    for (uint32_t i = 0; i < spec_constants.size(); ++i) {
+      entries.push_back({.constantID = i,
+                         .offset = i * static_cast<uint32_t>(sizeof(uint32_t)),
+                         .size = sizeof(uint32_t)});
+    }
+    const VkSpecializationInfo spec_info{
+        .mapEntryCount = static_cast<uint32_t>(entries.size()),
+        .pMapEntries = entries.data(),
+        .dataSize = spec_constants.size_bytes(),
+        .pData = spec_constants.data()};
+    if (!spec_constants.empty()) {
+      pipeline_info.stage.pSpecializationInfo = &spec_info;
+    }
     pipeline_info.layout = layout_;
     vk_check(vkCreateComputePipelines(device_, VK_NULL_HANDLE, 1,
                                       &pipeline_info, nullptr, &pipeline_),
