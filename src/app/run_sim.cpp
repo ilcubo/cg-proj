@@ -241,6 +241,7 @@ int run(GpuContext& gpu, const Options& options) {
   params.strategy = options.strategy;
   ParticleState initial;
   try {
+    apply_scene_params(params, options.scene);
     initial = make_scene(params, options.scene);
   } catch (const std::invalid_argument& e) {
     std::println(stderr, "ckmpm: {}", e.what());

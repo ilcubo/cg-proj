@@ -4,9 +4,46 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <map>
 #include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
 
 using namespace ckmpm;
+
+namespace {
+
+uint32_t max_particles_per_cell(const ParticleState& s, double dx) {
+  std::map<std::tuple<int64_t, int64_t, int64_t>, uint32_t> counts;
+  uint32_t max_count = 0;
+  for (const auto& pos : s.x) {
+    const auto key = std::tuple{
+        static_cast<int64_t>(std::floor(pos.x / dx)),
+        static_cast<int64_t>(std::floor(pos.y / dx)),
+        static_cast<int64_t>(std::floor(pos.z / dx)),
+    };
+    max_count = std::max(max_count, ++counts[key]);
+  }
+  return max_count;
+}
+
+void check_inside_walls(const ParticleState& s, const Derived& d) {
+  REQUIRE(s.size() > 0);
+  for (size_t i = 0; i < s.size(); ++i) {
+    for (int axis = 0; axis < 3; ++axis) {
+      REQUIRE(s.x[i][axis] >= d.wall_lo);
+      REQUIRE(s.x[i][axis] <= d.wall_hi);
+    }
+  }
+}
+
+}  // namespace
 
 TEST_CASE("make_scene block: 9x10x9 cells of 8 particles inside the walls") {
   const SimParams p;
@@ -40,8 +77,120 @@ TEST_CASE("make_scene block: first cell is x 12, y 16, z 12 at 0.25/0.75 dx") {
   CHECK(s.x[7] == glm::dvec3(12.75, 16.75, 12.75) * dx);
 }
 
-TEST_CASE("make_scene: unknown name throws") {
-  CHECK_THROWS_AS(make_scene(SimParams{}, "teapot"), std::invalid_argument);
+TEST_CASE("make_scene: unknown name throws listing valid scenes") {
+  bool caught = false;
+  try {
+    (void)make_scene(SimParams{}, "teapot");
+  } catch (const std::invalid_argument& e) {
+    caught = true;
+    const std::string msg = e.what();
+    for (const std::string_view name : scene_names()) {
+      CHECK(msg.find(name) != std::string::npos);
+    }
+  }
+  CHECK(caught);
+
+  SimParams p;
+  CHECK_THROWS_AS(apply_scene_params(p, "teapot"), std::invalid_argument);
+}
+
+TEST_CASE(
+    "scene_names: every listed scene builds at 32^3 and 64^3 inside walls") {
+  const auto names = scene_names();
+  REQUIRE(names.size() >= 6);
+  for (const uint32_t cells : {32U, 64U}) {
+    for (const std::string_view name : names) {
+      SimParams p;
+      p.cells = cells;
+      apply_scene_params(p, name);
+      const Derived d = derive(p);
+      const ParticleState s = make_scene(p, name);
+      check_inside_walls(s, d);
+    }
+  }
+}
+
+TEST_CASE(
+    "jelly: cube of side 0.25*domain with documented counts and drop "
+    "velocity") {
+  for (const auto [cells, expected_n] :
+       std::array<std::pair<uint32_t, size_t>, 2>{
+           {{32U, 4096U}, {64U, 32768U}}}) {
+    SimParams p;
+    p.cells = cells;
+    apply_scene_params(p, "jelly");
+    CHECK_FALSE(p.pin_x.has_value());
+    const Derived d = derive(p);
+    const ParticleState s = make_scene(p, "jelly");
+    CHECK(s.size() == expected_n);
+    check_inside_walls(s, d);
+    CHECK(s.v.front().y < 0.0);
+  }
+}
+
+TEST_CASE(
+    "cantilever and cantilever-small: pin_x set with particles on both sides") {
+  for (const std::string_view name : {"cantilever", "cantilever-small"}) {
+    for (const auto [cells, expected_n] :
+         std::array<std::pair<uint32_t, size_t>, 2>{
+             {{32U, 2560U}, {64U, 20480U}}}) {
+      SimParams p;
+      p.cells = cells;
+      apply_scene_params(p, name);
+      REQUIRE(p.pin_x.has_value());
+      const double pin_x = p.pin_x.value_or(0.0);
+      const Derived d = derive(p);
+      const ParticleState s = make_scene(p, name);
+      CHECK(s.size() == expected_n);
+      check_inside_walls(s, d);
+      size_t pinned = 0;
+      size_t free_count = 0;
+      for (const auto& pos : s.x) {
+        if (pos.x < pin_x) {
+          ++pinned;
+        } else {
+          ++free_count;
+        }
+      }
+      CHECK(pinned > 0);
+      CHECK(free_count > 0);
+    }
+  }
+  SimParams base;
+  SimParams small;
+  apply_scene_params(base, "cantilever");
+  apply_scene_params(small, "cantilever-small");
+  CHECK(small.E > base.E);
+}
+
+TEST_CASE(
+    "uniform and clustered: exact core counts and >= 4x max occupancy ratio") {
+  for (const auto [cells, expected_n] :
+       std::array<std::pair<uint32_t, size_t>, 2>{
+           {{32U, 16384U}, {64U, 65536U}}}) {
+    SimParams p_u;
+    p_u.cells = cells;
+    apply_scene_params(p_u, "uniform");
+    const Derived d_u = derive(p_u);
+    const ParticleState u = make_scene(p_u, "uniform");
+
+    SimParams p_c;
+    p_c.cells = cells;
+    apply_scene_params(p_c, "clustered");
+    const Derived d_c = derive(p_c);
+    const ParticleState c = make_scene(p_c, "clustered");
+
+    CHECK(u.size() == expected_n);
+    CHECK(c.size() == expected_n);
+    CHECK(u.size() == c.size());
+    check_inside_walls(u, d_u);
+    check_inside_walls(c, d_c);
+
+    const uint32_t max_u = max_particles_per_cell(u, d_u.dx);
+    const uint32_t max_c = max_particles_per_cell(c, d_c.dx);
+    CHECK(max_u == 1U);
+    CHECK(max_c >= 4U * max_u);
+  }
 }
 
 TEST_CASE("make_block: rejects ppc != 8 and boxes outside the walls") {

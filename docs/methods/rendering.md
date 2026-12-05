@@ -37,17 +37,33 @@ encode. So a pass that computes linear colour must do one of:
 Do not switch the swapchain to an SRGB format to "fix" particle colours: that
 breaks ImGui (see above) and changes the clear colour.
 
-## Particles (simulation base)
-- Each particle is a 3-pixel flat-coloured square: 6 vertices per particle,
-  position pulled from the simulator's position buffer in the vertex shader
-  (no vertex buffers, no `largePoints` feature, no depth buffer).
-- Colour is a linear blue→orange ramp by height, encoded with
+## Particles and domain wireframe (lane D)
+- **Domain-wall wireframe:** 12 edges (24 vertices, `VK_PRIMITIVE_TOPOLOGY_LINE_LIST`,
+  `lineWidth = 1.0`, no vertex buffers) drawn by `shaders/box.vert` and
+  `shaders/box.frag` across `[wall_lo, wall_hi]^3` so the slip-wall planes are
+  visible. Drawn first inside the clearing render pass, with linear-to-sRGB
+  encoding in `box.frag` (option 2 above: opaque, no blending).
+- **Particles:** each particle is a 3-pixel flat-coloured square: 6 vertices per
+  particle, position pulled from the simulator's position buffer in
+  `shaders/points.vert` (no vertex buffers, no `largePoints` feature, no depth
+  buffer).
+- **Colour:** linear blue→orange ramp by height (`x.y`), encoded with
   `linear_to_srgb()` in `points.frag` (option 2 above: opaque, no blending).
+  A colour-by-speed (`|v|`) toggle was skipped because `GpuSimulator` exposes
+  `positions()` only and `src/sim/gpu_simulator.*` is owned by lane B; it can be
+  added once a velocity-buffer accessor is exposed.
+- **Orbit camera:** `OrbitCamera` in `src/viewer/viewer.cpp` orbits around the
+  domain centre `(0.5, 0.5, 0.5) * L` (left-drag to rotate, mouse wheel to zoom,
+  "Reset camera" button in the panel; ignored while ImGui captures the mouse).
+- **Interactive scene and kernel switching:** the ImGui panel exposes Scene
+  (`scene_names()`) and Kernel (`q` / `ck`) combo boxes, particle count,
+  substeps/frame, simulated-time/real-time ratio, FPS, GPU pass timings, and
+  validation-error count. Changing scene or kernel calls `vkDeviceWaitIdle`,
+  destroys `PointRenderer` before `GpuSimulator`, calls `apply_scene_params` and
+  `make_scene`, and rebuilds both without closing the window.
 - Drawn inside the clearing render pass, before ImGui. The frame records
   8 simulation substeps first, then a compute→vertex barrier; a
   vertex→compute execution barrier at the start of the frame protects the
   positions the previous frame in flight may still be drawing.
-- Lane D replaces this with sphere impostors; they need option 1 (or keep
-  opaque output) and a depth buffer.
 
 Any change to this (format, offscreen target, composite pass) is recorded here.

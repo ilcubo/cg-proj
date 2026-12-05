@@ -7,6 +7,7 @@
 #include <ckmpm/shaders.hpp>
 
 #include <glm/vec2.hpp>
+#include <glm/vec4.hpp>
 
 #include <array>
 #include <cstdint>
@@ -18,12 +19,20 @@ namespace {
 
 // Square size on screen, in pixels.
 constexpr float kPointPixels = 3.0F;
+constexpr uint32_t kBoxVertices = 24;
 
 struct PointPush {
   glm::mat4 view_proj;
   glm::vec2 half_size_ndc;
 };
 static_assert(sizeof(PointPush) == 72);
+
+struct BoxPush {
+  glm::mat4 view_proj;
+  glm::vec4 box_lo;
+  glm::vec4 box_hi;
+};
+static_assert(sizeof(BoxPush) == 96);
 
 VkShaderModule make_module(VkDevice device, std::span<const uint32_t> spirv) {
   VkShaderModuleCreateInfo info{};
@@ -53,36 +62,12 @@ std::array<BindingDesc, 1> position_binding(const Buffer& positions) {
             .buffer = &positions}}};
 }
 
-}  // namespace
-
-PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
-                             const Buffer& positions)
-    : device_(context.device()),
-      set_(context, position_binding(positions), VK_SHADER_STAGE_VERTEX_BIT) {
-  const VkPushConstantRange push{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-                                 .offset = 0,
-                                 .size = sizeof(PointPush)};
-  const VkDescriptorSetLayout set_layout = set_.layout();
-  VkPipelineLayoutCreateInfo layout_info{};
-  layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-  layout_info.setLayoutCount = 1;
-  layout_info.pSetLayouts = &set_layout;
-  layout_info.pushConstantRangeCount = 1;
-  layout_info.pPushConstantRanges = &push;
-  vk_check(vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout_),
-           "vkCreatePipelineLayout");
-  try {
-    create_pipeline(color_format);
-  } catch (...) {
-    // The destructor does not run for a constructor that throws.
-    vkDestroyPipelineLayout(device_, layout_, nullptr);
-    throw;
-  }
-}
-
-void PointRenderer::create_pipeline(VkFormat color_format) {
-  const ShaderModule vert(device_, shaders::points_vert);
-  const ShaderModule frag(device_, shaders::points_frag);
+VkPipeline build_pipeline(VkDevice device, VkFormat color_format,
+                          VkPipelineLayout layout, VkPrimitiveTopology topology,
+                          std::span<const uint32_t> vert_spirv,
+                          std::span<const uint32_t> frag_spirv) {
+  const ShaderModule vert(device, vert_spirv);
+  const ShaderModule frag(device, frag_spirv);
   std::array<VkPipelineShaderStageCreateInfo, 2> stages{};
   for (auto& stage : stages) {
     stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -98,7 +83,7 @@ void PointRenderer::create_pipeline(VkFormat color_format) {
       VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
   VkPipelineInputAssemblyStateCreateInfo assembly{};
   assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-  assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+  assembly.topology = topology;
   VkPipelineViewportStateCreateInfo viewport{};
   viewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
   viewport.viewportCount = 1;
@@ -143,20 +128,74 @@ void PointRenderer::create_pipeline(VkFormat color_format) {
   info.pMultisampleState = &multisample;
   info.pColorBlendState = &blend;
   info.pDynamicState = &dynamic;
-  info.layout = layout_;
-  vk_check(vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &info, nullptr,
-                                     &pipeline_),
+  info.layout = layout;
+  VkPipeline pipeline = VK_NULL_HANDLE;
+  vk_check(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &info, nullptr,
+                                     &pipeline),
            "vkCreateGraphicsPipelines");
+  return pipeline;
+}
+
+}  // namespace
+
+PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
+                             const Buffer& positions)
+    : device_(context.device()),
+      set_(context, position_binding(positions), VK_SHADER_STAGE_VERTEX_BIT) {
+  const VkPushConstantRange push{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+                                 .offset = 0,
+                                 .size = sizeof(PointPush)};
+  const VkDescriptorSetLayout set_layout = set_.layout();
+  VkPipelineLayoutCreateInfo layout_info{};
+  layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+  layout_info.setLayoutCount = 1;
+  layout_info.pSetLayouts = &set_layout;
+  layout_info.pushConstantRangeCount = 1;
+  layout_info.pPushConstantRanges = &push;
+  vk_check(vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout_),
+           "vkCreatePipelineLayout");
+
+  try {
+    const VkPushConstantRange box_push{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+                                       .offset = 0,
+                                       .size = sizeof(BoxPush)};
+    VkPipelineLayoutCreateInfo box_layout_info{};
+    box_layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    box_layout_info.pushConstantRangeCount = 1;
+    box_layout_info.pPushConstantRanges = &box_push;
+    vk_check(vkCreatePipelineLayout(device_, &box_layout_info, nullptr,
+                                    &box_layout_),
+             "vkCreatePipelineLayout");
+    create_pipelines(color_format);
+  } catch (...) {
+    // The destructor does not run for a constructor that throws.
+    vkDestroyPipeline(device_, box_pipeline_, nullptr);
+    vkDestroyPipeline(device_, pipeline_, nullptr);
+    vkDestroyPipelineLayout(device_, box_layout_, nullptr);
+    vkDestroyPipelineLayout(device_, layout_, nullptr);
+    throw;
+  }
+}
+
+void PointRenderer::create_pipelines(VkFormat color_format) {
+  pipeline_ = build_pipeline(device_, color_format, layout_,
+                             VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                             shaders::points_vert, shaders::points_frag);
+  box_pipeline_ = build_pipeline(device_, color_format, box_layout_,
+                                 VK_PRIMITIVE_TOPOLOGY_LINE_LIST,
+                                 shaders::box_vert, shaders::box_frag);
 }
 
 PointRenderer::~PointRenderer() {
+  vkDestroyPipeline(device_, box_pipeline_, nullptr);
   vkDestroyPipeline(device_, pipeline_, nullptr);
+  vkDestroyPipelineLayout(device_, box_layout_, nullptr);
   vkDestroyPipelineLayout(device_, layout_, nullptr);
 }
 
 void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
-                           const glm::mat4& view_proj,
-                           VkExtent2D extent) const {
+                           const glm::mat4& view_proj, VkExtent2D extent,
+                           glm::vec3 box_lo, glm::vec3 box_hi) const {
   const VkViewport viewport{.x = 0.0F,
                             .y = 0.0F,
                             .width = static_cast<float>(extent.width),
@@ -166,6 +205,16 @@ void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
   const VkRect2D scissor{.offset = {.x = 0, .y = 0}, .extent = extent};
   vkCmdSetViewport(cmd, 0, 1, &viewport);
   vkCmdSetScissor(cmd, 0, 1, &scissor);
+
+  // Domain-wall wireframe first, then particles on top.
+  vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, box_pipeline_);
+  const BoxPush box_push{.view_proj = view_proj,
+                         .box_lo = glm::vec4(box_lo, 0.0F),
+                         .box_hi = glm::vec4(box_hi, 0.0F)};
+  vkCmdPushConstants(cmd, box_layout_, VK_SHADER_STAGE_VERTEX_BIT, 0,
+                     sizeof(box_push), &box_push);
+  vkCmdDraw(cmd, kBoxVertices, 1, 0, 0);
+
   vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
   const VkDescriptorSet set = set_.set();
   vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 0, 1,
