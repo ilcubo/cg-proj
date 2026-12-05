@@ -72,6 +72,7 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/material.comp
     shaders/p2g.comp
     shaders/p2g_gcoop.comp
+    shaders/p2g_gcser.comp
     shaders/p2g_satom.comp
     shaders/bins_clear.comp
     shaders/bins_count.comp

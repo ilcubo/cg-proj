@@ -12,7 +12,9 @@
 namespace ckmpm {
 
 enum class Kernel : uint8_t { Quadratic, Compact };
-enum class Strategy : uint8_t { GLink, GCoop, SAtom };
+// GCser (contiguous bins, one thread per node) is the ablation between G-link
+// and G-coop: G-coop's bins without the cooperative workgroup.
+enum class Strategy : uint8_t { GLink, GCoop, SAtom, GCser };
 
 // User-facing simulation parameters (SI units).
 struct SimParams {
@@ -27,6 +29,8 @@ struct SimParams {
   std::optional<double> dt_override;
   Kernel kernel = Kernel::Quadratic;
   Strategy strategy = Strategy::GLink;
+  // G-coop workgroup width (threads per grid node); valid_coop_width().
+  uint32_t coop_width = gpu::kCoopWorkgroupSize;
   // Pinned plane (spec section 5): grid nodes at x < pin_x (m) keep zero
   // velocity, on every grid. Unset: nothing is pinned. Set by the cantilever
   // scene; applied by the GPU grid update and the CPU reference.
@@ -42,6 +46,12 @@ inline constexpr std::array<bool, 2> kPlaceholderPhysics{
 };
 constexpr bool placeholder_physics(Kernel kernel) {
   return kPlaceholderPhysics.at(static_cast<size_t>(kernel));
+}
+
+// G-coop widths the shader supports: powers of two in [8, 128] (the
+// shared-memory reduction halves the width each round).
+constexpr bool valid_coop_width(uint32_t width) {
+  return width >= 8U && width <= 128U && (width & (width - 1U)) == 0U;
 }
 
 // Quantities computed from SimParams.

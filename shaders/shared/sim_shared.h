@@ -59,6 +59,8 @@ CKMPM_CONST_U32 kEmptyBin = 0xFFFFFFFFU;
 
 // Must match local_size_x of every simulation shader.
 CKMPM_CONST_U32 kWorkgroupSize = 64;
+// Default G-coop workgroup width; the pipeline overrides it with
+// SimParams::coop_width (specialization constant 0, local_size_x_id).
 CKMPM_CONST_U32 kCoopWorkgroupSize = 32;
 CKMPM_CONST_U32 kScanLocalSize = 128;
 CKMPM_CONST_U32 kScanBlockSize = 256;
@@ -69,6 +71,7 @@ CKMPM_CONST_U32 kKernelCompact = 1;
 CKMPM_CONST_U32 kStrategyGLink = 0;
 CKMPM_CONST_U32 kStrategyGCoop = 1;
 CKMPM_CONST_U32 kStrategySAtom = 2;
+CKMPM_CONST_U32 kStrategyGCser = 3;
 
 // std140; vec4/uvec4 members only, so the C++ and GLSL layouts coincide.
 //   gravity_dt  xyz gravity, w dt

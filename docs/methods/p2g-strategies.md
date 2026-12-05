@@ -1,9 +1,11 @@
-# P2G strategies: G-link, G-coop, and S-atom
+# P2G strategies: G-link, G-coop, G-cser and S-atom
 
-This document describes the three P2G transfer strategies implemented for both the
+This document describes the P2G transfer strategies implemented for both the
 quadratic B-spline (**Q**, 1 grid, 27 nodes/particle) and compact-kernel (**CK**,
 2 staggered grids $\mathcal{G}_+, \mathcal{G}_-$, 8 nodes/particle per grid)
-kernels (spec §6). All three strategies reuse the exact same weight helpers
+kernels (spec §6), plus the G-cser ablation and the G-coop width sweep
+(section 6; not in the spec, added to separate G-coop's two ingredients). All
+strategies reuse the exact same weight helpers
 (`q_weight_1d`, `k1_weight`, `q_base`, `ck_base`, `node_index`) from
 `shaders/shared/sim_shared.h` and the precomputed per-particle affine momentum
 matrix $A_p$ (`pA[]`) written by `shaders/material.comp`. Only *how* particle
@@ -17,7 +19,8 @@ contributions reach grid nodes changes; the underlying MPM equations
 | Strategy | Flag | Pass flow (P2G portion) | Dispatch geometry | Hardware requirement |
 |---|---|---|---|---|
 | **G-link** | `--strategy glink` | `material` (linked-list insert) $\rightarrow$ `p2g` (per grid) | `nodes_per_grid` threads / grid (`local_size_x = 64`) | Vulkan 1.3 baseline |
-| **G-coop** | `--strategy gcoop` | `bins_clear` $\rightarrow$ `bins_count` $\rightarrow$ `bins_scan` $\rightarrow$ `bins_fill` $\rightarrow$ `p2g` (per grid) | `p2g`: 3D `(nx, ny, nz)` workgroups of `32` threads / grid | Vulkan 1.3 baseline |
+| **G-coop** | `--strategy gcoop` | `bins_clear` $\rightarrow$ `bins_count` $\rightarrow$ `bins_scan` $\rightarrow$ `bins_fill` $\rightarrow$ `p2g` (per grid) | `p2g`: 3D `(nx, ny, nz)` workgroups of `--coop-width` threads (default `32`) / grid | Vulkan 1.3 baseline |
+| **G-cser** | `--strategy gcser` | same bins as G-coop $\rightarrow$ `p2g` (per grid) | `nodes_per_grid` threads / grid (`local_size_x = 64`) | Vulkan 1.3 baseline |
 | **S-atom** | `--strategy satom` | `p2g` (single pass covering all grids) | `num_particles` threads (`local_size_x = 64`) | `VK_EXT_shader_atomic_float` (`shaderBufferFloat32AtomicAdd = VK_TRUE`) |
 
 ### G-link (baseline)
@@ -59,21 +62,34 @@ particle lists and workgroup-level cooperation:
    `bin_indices[g * num_particles + slot]`.
 5. **`shaders/p2g_gcoop.comp`**: dispatched in 3D as
    `(nodes_per_axis, nodes_per_axis, nodes_per_axis)` workgroups of
-   `kCoopWorkgroupSize = 32` threads (`1` workgroup per grid node `ijk`):
-   - Threads `0 .. nbins - 1` (`nbins <= 27` for Q, `<= 8` for CK) read
-     `bin_count` and flag `shared uint s_any` via `atomicOr` when non-zero.
+   `W` threads (`1` workgroup per grid node `ijk`). `W` is specialization
+   constant 0 (`local_size_x_id = 0`, `SimParams::coop_width`, `--coop-width`,
+   a power of two in [8, 128], default `kCoopWorkgroupSize = 32`); `LocalSizeId`
+   needs the Vulkan 1.3 `maintenance4` feature, which `GpuContext` enables
+   (it is mandatory in 1.3):
+   - The `nbins` neighbour bins (`<= 27` for Q, `<= 8` for CK) are loaded in a
+     loop strided by `W` (so `W = 8` or `16` still covers Q's 27 bins), which
+     reads `bin_count`, `bin_offset` and the bin coordinates into shared memory
+     and flags `shared uint s_any` via `atomicOr` when a bin is non-empty.
    - **Empty-node fast exit**: after a single `barrier()`, if `s_any == 0`, the
      entire workgroup returns immediately without reading `bin_offset`, building
      `s_bin_prefix`, or touching `bin_indices`, `px`, `pv`, `pA`, or `grid`
      (`clear_grid` already zeroed `grid[idx]`).
-   - For non-empty nodes, threads `0 .. nbins - 1` write `s_bin_count`,
-     `s_bin_coord`, and `s_bin_start` (`bin_offset`), thread 0 builds the
+   - For non-empty nodes, thread 0 builds the
      exclusive prefix sum `s_bin_prefix[0 .. nbins - 1]` and `s_total`, and
      each thread locates its initial bin via upper-bound binary search
-     (`find_bin_for_item`), strides across `k = tid, tid + 32, ... < total`
+     (`find_bin_for_item`), strides across `k = tid, tid + W, ... < total`
      while advancing past any zero-count bins, accumulates `(mom, mass)` in
-     registers, reduces over `shared vec4 s_accum[32]`, and thread 0 writes
+     registers, reduces over `shared vec4 s_accum[W]`, and thread 0 writes
      `grid[node_index(g, ijk)]`.
+
+### G-cser (contiguous bins, serial gather; ablation)
+Same `bins_*` passes as G-coop; `shaders/p2g_gcser.comp` then reads them with
+one thread per node, like G-link: each thread loops over its neighbour bins and,
+inside each, over `bin_indices[g * N + bin_offset[b] .. + bin_count[b]]`. It
+differs from G-link only in the bin layout (contiguous arrays built by
+count/scan/fill instead of linked lists) and from G-coop only in the
+cooperation (one thread instead of a workgroup per node).
 
 ### S-atom (particle-centric FP32 atomic scatter)
 - **`shaders/p2g_satom.comp`** requires `#extension GL_EXT_shader_atomic_float : require`
@@ -138,13 +154,16 @@ Because IEEE-754 FP32 addition is not associative, changing the order in which
 particle contributions are summed into each grid node produces ULP-level
 differences that grow as elastic waves propagate:
 - **G-link** walks particles in reverse linked-list insertion order per cell.
-- **G-coop** strides 32 threads in forward contiguous bin order and reduces via a
+- **G-cser** walks each bin in forward contiguous order (fill order, which
+  depends on atomic scheduling).
+- **G-coop** strides `W` threads in forward contiguous bin order and reduces via a
   binary tree in shared memory.
 - **S-atom** accumulates in hardware atomic execution order across concurrent
   particles.
 
 `src/gpu/selftest_strategies.cpp` verifies both kernels (`q`, `ck`) on the
-$32^3$ `block` scene against G-link at:
+$32^3$ `block` scene against G-link, for G-coop at widths 32, 8 and 128,
+G-cser and (where supported) S-atom, at:
 - **1 step**: `pos_rmse_norm <= 1e-6`, `vel_rel_l2 <= 1e-5`, `F_rel_fro <= 1e-5`,
   grid mass conservation `max_rel_err < 1e-5`.
 - **200 steps**: `pos_rmse_norm <= 1e-5`, `vel_rel_l2 <= 1e-4`, `F_rel_fro <= 1e-4`,
@@ -161,9 +180,10 @@ $32^3$ `block` scene against G-link at:
    enforces `65535` on all three axes), whereas $64^3$ has $M = 274{,}625 > 65{,}535$
    grid nodes. Dispatching `(nodes_per_axis, nodes_per_axis, nodes_per_axis)` in
    3D keeps every axis within `<= 65535` on all devices (validated up to $256^3$
-   in `GpuSimulator::create`). Choosing `kCoopWorkgroupSize = 32` matches both
-   the 32-thread warp/subgroup width and the neighbor-bin upper bound (`<= 27`
-   for Q, `<= 8` for CK).
+   in `GpuSimulator::create`). The default width `kCoopWorkgroupSize = 32`
+   matches the 32-thread warp/subgroup width and the neighbor-bin upper bound
+   (`<= 27` for Q, `<= 8` for CK); the spec fixes no width, so it is swept
+   (section 6).
 2. **`material.comp` retains G-link bin insertion on all strategies**:
    `material.comp` is owned outside this lane and continues to insert into
    `bin_head`/`bin_next` on G-coop and S-atom. This adds a small fixed cost to
@@ -178,3 +198,23 @@ $32^3$ `block` scene against G-link at:
    GLSL with `GL_EXT_shader_atomic_float` supports `atomicAdd(grid[idx].{x,y,z,w}, ...)`
    directly on `vec4` SSBO elements (verified with `glslc` and `spirv-val` for
    `vulkan1.3`), so no auxiliary uint-encoded conversion pass is needed.
+
+---
+
+## 6. Ablations: G-cser and the G-coop width
+
+The 2D prototype (`~/Tmp/mpm_profile/reports/cooperative-bounded/REPORT.md`)
+compared linked serial, contiguous serial and cooperative gather at widths 16,
+64 and 128; the spec kept only G-link and G-coop (at an unstated width). Two
+ablations restore that comparison in 3D:
+
+- **G-cser vs G-link** isolates the bin layout (contiguous vs linked list,
+  including the cost of count/scan/fill).
+- **G-coop vs G-cser** isolates the cooperation (a workgroup per node vs one
+  thread).
+- **G-coop at `W` = 8, 16, 32, 64, 128** finds the best width per kernel and
+  occupancy.
+
+Benchmark labels in `scripts/bench/run_bench.py --strategies`: `gcser`,
+`gcoop<W>` (`gcoop` alone is `W = 32`). Results:
+`docs/results/2026-12-05-p2g-ablations-iris-xe/`.

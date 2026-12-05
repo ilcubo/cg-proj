@@ -14,8 +14,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <print>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -36,6 +38,8 @@ std::string_view strategy_label(Strategy s) {
       return "gcoop";
     case Strategy::SAtom:
       return "satom";
+    case Strategy::GCser:
+      return "gcser";
     case Strategy::GLink:
       break;
   }
@@ -90,11 +94,14 @@ bool check_match(std::string_view label, const SimParams& params,
   const bool ok = within(errors, tol) && validity.finite &&
                   validity.min_det_F > 0.0 && std::isfinite(max_mass_rel_err) &&
                   max_mass_rel_err < 1e-5;
-  std::println("{}[{},{}]: pos={:.3e} vel={:.3e} F={:.3e} mass_err={:.3e} ({})",
-               label, kernel_label(params.kernel),
-               strategy_label(params.strategy), errors.pos_rmse_norm,
-               errors.vel_rel_l2, errors.F_rel_fro, max_mass_rel_err,
-               ok ? "PASS" : "FAIL");
+  const std::string width = params.strategy == Strategy::GCoop
+                                ? std::format("-{}", params.coop_width)
+                                : std::string();
+  std::println(
+      "{}[{},{}{}]: pos={:.3e} vel={:.3e} F={:.3e} mass_err={:.3e} ({})", label,
+      kernel_label(params.kernel), strategy_label(params.strategy), width,
+      errors.pos_rmse_norm, errors.vel_rel_l2, errors.F_rel_fro,
+      max_mass_rel_err, ok ? "PASS" : "FAIL");
   return ok;
 }
 
@@ -158,9 +165,19 @@ bool run_strategy_checks(GpuContext& ctx) {
     all_ok &= check_satom_rejected(ctx);
   }
 
-  std::vector<Strategy> strategies{Strategy::GCoop};
+  // G-coop at the default width plus the sweep's extremes: 8 threads load
+  // Q's 27 bins in a strided loop, 128 is the largest supported width.
+  struct Variant {
+    Strategy strategy;
+    uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  };
+  std::vector<Variant> variants{
+      {.strategy = Strategy::GCoop},
+      {.strategy = Strategy::GCoop, .coop_width = 8},
+      {.strategy = Strategy::GCoop, .coop_width = 128},
+      {.strategy = Strategy::GCser}};
   if (has_satom) {
-    strategies.push_back(Strategy::SAtom);
+    variants.push_back({.strategy = Strategy::SAtom});
   }
 
   // FP32 reordering tolerances vs G-link: cooperative shared-memory reduction
@@ -180,9 +197,10 @@ bool run_strategy_checks(GpuContext& ctx) {
     const RunOutput ref_1 = run_strategy(ctx, ref_params, initial, 1);
     const RunOutput ref_200 = run_strategy(ctx, ref_params, initial, 200);
 
-    for (const Strategy strategy : strategies) {
+    for (const Variant& variant : variants) {
       SimParams test_params = ref_params;
-      test_params.strategy = strategy;
+      test_params.strategy = variant.strategy;
+      test_params.coop_width = variant.coop_width;
       const RunOutput out_1 = run_strategy(ctx, test_params, initial, 1);
       all_ok &= check_match("strategy_1step", test_params, out_1.state,
                             ref_1.state, out_1.max_mass_rel_err, kTol1Step);

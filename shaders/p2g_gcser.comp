@@ -1,0 +1,73 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// G-cser P2G gather into grid `push.grid`: G-coop's contiguous bins
+// (bins_count/scan/fill) read by one thread per grid node, serially. The
+// ablation between G-link (linked-list bins, serial) and G-coop (contiguous
+// bins, cooperative): docs/methods/p2g-strategies.md.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint node = gl_GlobalInvocationID.x;
+  if (node >= sim.grid_dims.w) {
+    return;
+  }
+  const uint g = push.grid;
+  const ivec3 ijk = node_coords(node);
+  const ivec3 dims = ivec3(sim.grid_dims.xyz);
+  const float dx = sim.h.x;
+  const float inv_dx = sim.h.y;
+  const float m_p = sim.h.z;
+  const vec3 g_off = sim.grid_offset[g].xyz;
+  const vec3 x_i = (vec3(ijk) + g_off) * dx;
+  const uint indices_base = g * sim.counts.x;
+  const bool is_quad = (sim.counts.z == kKernelQuadratic);
+
+  ivec3 b_lo;
+  ivec3 b_hi;
+  if (is_quad) {
+    b_lo = max(ijk - 2, ivec3(0));
+    b_hi = min(ijk, dims - 3);
+  } else {
+    b_lo = max(ijk - 1, ivec3(0));
+    b_hi = min(ijk, dims - 2);
+  }
+
+  float mass = 0.0;
+  vec3 mom = vec3(0.0);
+  for (int bz = b_lo.z; bz <= b_hi.z; ++bz) {
+    for (int by = b_lo.y; by <= b_hi.y; ++by) {
+      for (int bx = b_lo.x; bx <= b_hi.x; ++bx) {
+        const ivec3 b = ivec3(bx, by, bz);
+        const uint bidx = node_index(g, b);
+        const uint cnt = bin_count[bidx];
+        if (cnt == 0u) {
+          continue;
+        }
+        const uint start = indices_base + bin_offset[bidx];
+        for (uint k = 0u; k < cnt; ++k) {
+          const uint p = bin_indices[start + k];
+          const vec3 x_p = px[p].xyz;
+          float w;
+          if (is_quad) {
+            const ivec3 off = ijk - b;
+            const vec3 u = x_p * inv_dx - vec3(b);
+            w = q_weight_1d(u.x, off.x) * q_weight_1d(u.y, off.y) *
+                q_weight_1d(u.z, off.z);
+          } else {
+            const bvec3 off1 = notEqual(ijk, b);
+            const vec3 u = x_p * inv_dx - (vec3(b) + g_off);
+            const vec3 w0 = k1_weight(u);
+            const vec3 wa = mix(w0, 1.0 - w0, off1);
+            w = wa.x * wa.y * wa.z;
+          }
+          const vec3 d_ip = x_i - x_p;
+          mass += w * m_p;
+          mom += w * (m_p * pv[p].xyz + load_A(p) * d_ip);
+        }
+      }
+    }
+  }
+
+  grid[node_index(g, ijk)] = vec4(mom, mass);
+}

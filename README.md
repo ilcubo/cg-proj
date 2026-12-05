@@ -197,7 +197,7 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 ```
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
 ckmpm --selftest [--adapter <name>] [--require-validation]
-ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
+ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
             [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers]
             [--trace <file.csv> [--trace-every <n>]]
@@ -213,7 +213,8 @@ viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
 | `--selftest` | headless GPU check: run a compute pass and a short simulation (compared with the CPU), print device, driver, pass time and validation error count, then exit |
 | `--run` | headless simulation run: `--steps` substeps (default 100), recorded in batches of 16 and resubmitted; prints GPU ms per pass and per substep. Never renders |
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
-| `--strategy glink\|gcoop\|satom` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported) |
+| `--strategy glink\|gcoop\|gcser\|satom` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported) |
+| `--coop-width <n>` | G-coop threads per grid node: 8, 16, 32 (default), 64 or 128; needs `--strategy gcoop` (viewer and `--run`) |
 | `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered` |
 | `--cells <n>` | grid cells per axis for `--run` (default 32) |
 | `--steps <n>` | substeps to run and time (default 100) |
