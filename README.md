@@ -196,6 +196,7 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 
 ```
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
+      [--fullscreen] [--scene <name>] [--kernel q|ck] [--cells <n>]
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
@@ -203,9 +204,10 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom] [--coop-width <
             [--trace <file.csv> [--trace-every <n>]]
 ```
 
-`--cells`, `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
-`--trace`, `--trace-every` and `--no-pass-timers` need `--run`; `--frames` and `--exercise-window` are
-viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
+`--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
+`--trace`, `--trace-every` and `--no-pass-timers` need `--run`; `--frames`,
+`--exercise-window` and `--fullscreen` are viewer-only; `--cells` works for
+`--run` and the viewer, not `--selftest`. Anything else is rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
 |---|---|
@@ -215,20 +217,21 @@ viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
 | `--strategy glink\|gcoop\|gcser\|satom` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported) |
 | `--coop-width <n>` | G-coop threads per grid node: 8, 16, 32 (default), 64 or 128; needs `--strategy gcoop` (viewer and `--run`) |
-| `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered` |
-| `--cells <n>` | grid cells per axis for `--run` (default 32) |
+| `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`, `jelly-wall`, `jelly-collide` (`docs/methods/scenes.md`) |
+| `--cells <n>` | grid cells per axis for `--run` and the viewer (default 32) |
 | `--steps <n>` | substeps to run and time (default 100) |
 | `--warmup <n>` | un-timed warm-up substeps before resetting to the initial state and timing (default 0) |
 | `--check` | also run the double-precision CPU reference (`CpuReference`) and print the spec §8 errors (position RMSE, velocity L2, F Frobenius) at the end; exit 1 if out of tolerance |
 | `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
-| `--trace <file.csv>` | write one CSV row every `--trace-every` steps (default 100, plus step 0 and the final step): energies, vertical extent, min det F, `min_wall_gap_m` (smallest particle-to-wall distance), and `tip_dy_m`, the mean y displacement of the particle layer with the largest initial x (the beam tip in `cantilever*`). With `--check-every`, adds the CPU reference's energies and tip displacement |
+| `--trace <file.csv>` | write one CSV row every `--trace-every` steps (default 100, plus step 0 and the final step): energies, vertical extent, min det F, `min_wall_gap_m` (smallest particle-to-wall distance), `grid_mass_rel_err` (summed grid mass vs particle mass, worst grid), and `tip_dy_m`, the mean y displacement of the particle layer with the largest initial x (the beam tip in `cantilever*`). With `--check-every`, adds the CPU reference's energies and tip displacement |
 | `--trace-every <n>` | sampling interval for `--trace` (needs `--trace`) |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |
 | `--adapter <name>` | use the GPU whose name contains `<name>` (case-insensitive), e.g. `--adapter nvidia`, `--adapter iris`. Default: discrete over integrated over software |
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
-| `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks) |
+| `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks); prints the swapchain size, scene, frame interval and mean GPU ms per scope |
+| `--fullscreen` | viewer: open the window fullscreen on the focused monitor |
 | `--exercise-window` | viewer: resize, maximize and minimize the window on its own (for testing swapchain recreation) |
 | `--headless` | only valid together with `--selftest` or `--run` |
 

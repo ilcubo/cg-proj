@@ -10,10 +10,11 @@ box `[wall_lo, wall_hi]^3` where `wall_lo = 3 * dx` and
 ## API
 
 - `scene_names()` returns the list of valid scene names in display order:
-  `block`, `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`.
+  `block`, `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`,
+  `jelly-wall`, `jelly-collide`.
 - `apply_scene_params(SimParams& params, std::string_view name)` sets
-  scene-specific parameters (`pin_x`, `E`) and resets `pin_x` for unpinned
-  scenes. Call before `derive(params)` and `make_scene(params, name)`.
+  scene-specific parameters (`pin_x`, `E`, `gravity`) and resets `pin_x` for
+  unpinned scenes. Call before `derive(params)` and `make_scene(params, name)`.
 - `make_scene(const SimParams& params, std::string_view name)` builds the
   initial `ParticleState`. Both functions throw `std::invalid_argument` listing
   all valid names on an unknown scene.
@@ -28,6 +29,20 @@ box `[wall_lo, wall_hi]^3` where `wall_lo = 3 * dx` and
 | `cantilever-small` | `[0.125, 0.75] x [0.4375, 0.5625]^2` | `pin_x = 0.25 L`, `E = 5e6 Pa` | 2,560 | 20,480 | 8 | `(0, 0, 0)` |
 | `uniform` | full interior `[3, cells-3)^3`, strided | clears `pin_x` | 16,384 | 65,536 | 1 | `(0, 0, 0)` |
 | `clustered` | 4 disjoint interior clumps | clears `pin_x` | 16,384 | 65,536 | 64 | `(0, 0, 0)` |
+| `jelly-wall` | `jelly`'s cube | clears `pin_x`, `gravity = 0` | 4,096 | 32,768 | 8 | `(-2.5, 0, 0)` m/s |
+| `jelly-collide` | `[0.125, 0.375] x [0.375, 0.625]^2` and its mirror `[0.625, 0.875] x ...` | clears `pin_x`, `gravity = 0` | 8,192 | 65,536 | 8 | `(+-2.5, 0, 0)` m/s (left cube `+`) |
+
+### Impact pair (`jelly-wall`, `jelly-collide`)
+
+Added to tell wall-condition effects from bulk effects (results:
+`docs/results/2026-12-05-impact-wall-vs-mirror/`). Both run without gravity
+and use the jelly drop's floor impact speed, `sqrt(1 + 2 * 9.81 * 0.28) = 2.55`
+m/s, rounded to 2.5 m/s. `jelly-wall` sends the jelly cube into the `x = wall_lo`
+slip wall. `jelly-collide` sends two cubes at each other; their lattices are
+exact mirror images about `x = domain / 2` (tested), so by symmetry each cube
+hits a frictionless plane at 2.5 m/s, the same continuum problem as
+`jelly-wall` until maximum compression, but with no grid boundary condition
+involved.
 
 ## Core sizes (`16,384` on `32^3`, `65,536` on `64^3`)
 
@@ -99,3 +114,5 @@ Both probes have identical particle count `N = 2 * cells^2 * ppc`:
 | `cantilever-small` | ![cantilever-small](img/scene-cantilever-small.png) |
 | `uniform` | ![uniform](img/scene-uniform.png) |
 | `clustered` | ![clustered](img/scene-clustered.png) |
+| `jelly-wall` (real physics, after the impact) | ![jelly-wall](img/scene-jelly-wall.png) |
+| `jelly-collide` (real physics, after the collision) | ![jelly-collide](img/scene-jelly-collide.png) |

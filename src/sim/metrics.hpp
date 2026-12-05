@@ -1,5 +1,7 @@
 #pragma once
 
+#include <glm/vec4.hpp>
+
 #include "sim/particles.hpp"
 #include "sim/sim_params.hpp"
 
@@ -76,5 +78,12 @@ double mean_dy(const ParticleState& state, const ParticleState& initial,
 // planes (derived.wall_lo / wall_hi on every axis); negative if a particle is
 // past a wall, +inf for no particles. Used to tell free flight from contact.
 double min_wall_gap(const ParticleState& state, const Derived& derived);
+
+// Validity (spec section 8, mass error <= 1e-4): relative difference between
+// each grid's summed node mass (w of the GPU grid, after P2G) and the total
+// particle mass, worst over the `num_grids` grids. Throws
+// std::invalid_argument if grid.size() != num_grids * nodes_per_grid.
+double grid_mass_rel_err(std::span<const glm::vec4> grid, uint32_t num_grids,
+                         uint32_t nodes_per_grid, double total_mass);
 
 }  // namespace ckmpm

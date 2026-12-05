@@ -60,3 +60,21 @@ drops onto the floor, the energy lost at the walls.
   contact, and reports the loss in each and in the first contact episode.
   Contact loss also contains the bulk loss during contact, so it bounds the
   wall loss from above.
+
+## 4. Validity (mass, det F, finiteness)
+
+`--trace` also records `grid_mass_rel_err`: after a step the GPU grid is read
+back, each grid's FP32 node masses are summed in FP64 and compared with the
+particle mass (`grid_mass_rel_err()` in `src/sim/metrics.hpp`), worst grid
+reported. Particle masses are constant, so this is the P2G accumulation
+error; the spec limit is 1e-4. det F and finiteness come from
+`check_validity()` (`min_det_F` column).
+
+## 5. Wall condition vs bulk: the mirror test
+
+To tell whether a loss comes from the slip-wall condition, the same impact is
+run against a wall (`jelly-wall`) and against a mirror image (`jelly-collide`,
+two cubes whose lattices are mirror images about `x = domain / 2`). Up to
+maximum compression (first kinetic-energy minimum,
+`scripts/accuracy/compression_loss.py`) both are the same continuum problem,
+so any difference is due to the wall condition.

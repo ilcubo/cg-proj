@@ -204,3 +204,61 @@ TEST_CASE("make_block: rejects ppc != 8 and boxes outside the walls") {
   CHECK_THROWS_AS(make_block(q, {0.4, 0.4, 0.4}, {0.6, 0.6, 0.95}),
                   std::invalid_argument);
 }
+
+TEST_CASE("jelly-wall: the jelly cube, no gravity, moving at -x into a wall") {
+  for (const auto& [cells, expected_n] :
+       std::array<std::pair<uint32_t, size_t>, 2>{
+           {{32U, 4096U}, {64U, 32768U}}}) {
+    SimParams p;
+    p.cells = cells;
+    apply_scene_params(p, "jelly-wall");
+    CHECK(p.gravity == glm::dvec3(0.0));
+    CHECK_FALSE(p.pin_x.has_value());
+    const ParticleState s = make_scene(p, "jelly-wall");
+    REQUIRE(s.size() == expected_n);
+    check_inside_walls(s, derive(p));
+    // Same positions as jelly, only the velocity differs.
+    SimParams pj;
+    pj.cells = cells;
+    const ParticleState jelly = make_scene(pj, "jelly");
+    CHECK(s.x == jelly.x);
+    for (const auto& v : s.v) {
+      REQUIRE(v == glm::dvec3(-2.5, 0.0, 0.0));
+    }
+  }
+}
+
+TEST_CASE("jelly-collide: two mirror-image jelly cubes moving at +-2.5 m/s") {
+  for (const auto& [cells, expected_n] :
+       std::array<std::pair<uint32_t, size_t>, 2>{
+           {{32U, 8192U}, {64U, 65536U}}}) {
+    SimParams p;
+    p.cells = cells;
+    apply_scene_params(p, "jelly-collide");
+    CHECK(p.gravity == glm::dvec3(0.0));
+    const ParticleState s = make_scene(p, "jelly-collide");
+    REQUIRE(s.size() == expected_n);
+    check_inside_walls(s, derive(p));
+    // Every particle has a mirror partner about x = domain / 2 with the
+    // opposite x velocity; the left cube moves +x.
+    std::map<std::tuple<double, double, double>, double> vx_at;
+    for (size_t i = 0; i < s.size(); ++i) {
+      vx_at[{s.x[i].x, s.x[i].y, s.x[i].z}] = s.v[i].x;
+      CHECK(std::abs(s.v[i].x) == 2.5);
+      CHECK(s.v[i].x == (s.x[i].x < 0.5 ? 2.5 : -2.5));
+    }
+    for (size_t i = 0; i < s.size(); ++i) {
+      const auto it = vx_at.find({p.domain - s.x[i].x, s.x[i].y, s.x[i].z});
+      REQUIRE(it != vx_at.end());
+      CHECK(it->second == -s.v[i].x);
+    }
+  }
+}
+
+TEST_CASE("apply_scene_params: other scenes keep the default gravity") {
+  for (const std::string_view name : {"block", "jelly", "cantilever-small"}) {
+    SimParams p;
+    apply_scene_params(p, name);
+    CHECK(p.gravity == SimParams{}.gravity);
+  }
+}

@@ -25,6 +25,7 @@ struct Options {
       frames;  // --frames <n>: render n frames (n > 0), then exit
   bool exercise_window =
       false;  // --exercise-window: resize/maximize/minimize the window
+  bool fullscreen = false;  // --fullscreen: viewer window fullscreen
 
   // Simulation (--run is a headless run; the viewer also uses kernel,
   // strategy and scene).
@@ -34,10 +35,10 @@ struct Options {
   // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
   // --strategy gcoop).
   uint32_t coop_width = gpu::kCoopWorkgroupSize;
-  std::string scene = "block";                 // --scene <name>
-  uint32_t cells = 32;                         // --cells <n>, n > 0
-  uint32_t steps = 100;                        // --steps <n>, n > 0
-  uint32_t warmup = 0;                         // --warmup <n>, n >= 0
+  std::string scene = "block";  // --scene <name>
+  uint32_t cells = 32;          // --cells <n>, n > 0 (--run and the viewer)
+  uint32_t steps = 100;         // --steps <n>, n > 0
+  uint32_t warmup = 0;          // --warmup <n>, n >= 0
   std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
   std::optional<std::filesystem::path> bench;  // --bench <file.json>
   bool check = false;  // --check: compare against the CPU reference

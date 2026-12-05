@@ -63,6 +63,7 @@ std::expected<Options, std::string> parse_cli(
   std::optional<std::string_view> run_only;
   std::optional<std::string_view> viewer_only;
   bool trace_every_set = false;
+  bool cells_set = false;
   bool coop_width_set = false;
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
@@ -88,6 +89,9 @@ std::expected<Options, std::string> parse_cli(
         return Error(n.error());
       }
       options.frames = *n;
+      viewer_only = viewer_only.value_or(arg);
+    } else if (arg == "--fullscreen") {
+      options.fullscreen = true;
       viewer_only = viewer_only.value_or(arg);
     } else if (arg == "--exercise-window") {
       options.exercise_window = true;
@@ -140,7 +144,7 @@ std::expected<Options, std::string> parse_cli(
         return Error(n.error());
       }
       options.cells = *n;
-      run_only = run_only.value_or(arg);
+      cells_set = true;
     } else if (arg == "--steps") {
       const auto value = take_value(args, i, arg, "a positive step count");
       if (!value) {
@@ -225,6 +229,9 @@ std::expected<Options, std::string> parse_cli(
   }
   if (options.selftest && options.run) {
     return Error(std::string("--selftest and --run cannot be combined"));
+  }
+  if (cells_set && options.selftest) {
+    return Error(std::string("--cells cannot be combined with --selftest"));
   }
   if (coop_width_set && options.strategy != Strategy::GCoop) {
     return Error(std::string("--coop-width needs --strategy gcoop"));

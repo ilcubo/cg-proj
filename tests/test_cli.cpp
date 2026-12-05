@@ -188,7 +188,6 @@ TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
 
 TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
   for (const auto& args : {std::vector<std::string_view>{"--steps", "5"},
-                           std::vector<std::string_view>{"--cells", "64"},
                            std::vector<std::string_view>{"--warmup", "16"},
                            std::vector<std::string_view>{"--dump", "a.ckps"},
                            std::vector<std::string_view>{"--bench", "b.json"},
@@ -209,6 +208,7 @@ TEST_CASE(
   for (const auto& args :
        {std::vector<std::string_view>{"--run", "--frames", "3"},
         std::vector<std::string_view>{"--run", "--exercise-window"},
+        std::vector<std::string_view>{"--run", "--fullscreen"},
         std::vector<std::string_view>{"--selftest", "--frames", "3"}}) {
     CAPTURE(args[1]);
     const auto r = ckmpm::parse_cli(args);
@@ -278,6 +278,15 @@ TEST_CASE("parse_cli: --trace-every needs --trace and a positive interval") {
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().find("--trace") != std::string::npos);
   }
+}
+
+TEST_CASE("parse_cli: the viewer takes --cells and --fullscreen") {
+  const auto r = parse({"--cells", "64", "--scene", "uniform", "--fullscreen"});
+  REQUIRE(r.has_value());
+  CHECK(r->cells == 64U);
+  CHECK(r->fullscreen);
+  CHECK_FALSE(parse({})->fullscreen);
+  CHECK_FALSE(parse({"--selftest", "--cells", "64"}).has_value());
 }
 
 TEST_CASE("parse_cli: --strategy gcser and --coop-width for gcoop") {
