@@ -218,3 +218,13 @@ ablations restore that comparison in 3D:
 Benchmark labels in `scripts/bench/run_bench.py --strategies`: `gcser`,
 `gcoop<W>` (`gcoop` alone is `W = 32`). Results:
 `docs/results/2026-12-05-p2g-ablations-iris-xe/`.
+
+**Default width (decision, 2026-12-05): kept at `W = 32` for both kernels.**
+On Iris Xe the best widths were 8-16 for CK and 16-32 for Q
+(`docs/results/2026-12-05-p2g-ablations-iris-xe/`), so a per-kernel default
+(CK 16, Q 32) is the candidate change. It is deferred until the RTX 3050 run:
+if that GPU also prefers narrower widths for CK, switch the default
+(`SimParams::coop_width`, `kCoopWorkgroupSize`) per kernel; if it disagrees,
+keep 32 and report the best width per device instead. Headline comparisons
+already pick each kernel's best measured width (`report.md` section 3), so
+the default only matters for runs that do not sweep it.
