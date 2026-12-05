@@ -5,3 +5,7 @@ out/
 .vscode/
 *.spv
 .superpowers/
+
+# Python bytecode
+__pycache__/
+*.pyc
