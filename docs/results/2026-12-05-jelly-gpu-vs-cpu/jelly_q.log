@@ -1,0 +1,113 @@
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+kernel: q
+strategy: glink
+scene: jelly (4096 particles, 32 cells, dt 0.000808 s)
+check step    50 (t=0.040401s): pos=3.225e-08 vel=2.320e-06 F=1.941e-07 min_det_F=1.000000 finite=true PASS
+check step   100 (t=0.080802s): pos=1.710e-07 vel=3.244e-06 F=6.925e-07 min_det_F=1.000000 finite=true PASS
+check step   150 (t=0.121204s): pos=4.585e-07 vel=4.000e-06 F=1.229e-06 min_det_F=0.999999 finite=true PASS
+check step   200 (t=0.161605s): pos=5.917e-07 vel=2.369e-05 F=4.229e-06 min_det_F=0.666384 finite=true PASS
+check step   250 (t=0.202006s): pos=9.251e-07 vel=1.602e-05 F=3.334e-06 min_det_F=0.769526 finite=true PASS
+check step   300 (t=0.242407s): pos=1.139e-06 vel=1.451e-05 F=3.106e-06 min_det_F=0.923870 finite=true PASS
+check step   350 (t=0.282808s): pos=1.349e-06 vel=1.558e-05 F=2.511e-06 min_det_F=0.953984 finite=true PASS
+check step   400 (t=0.323209s): pos=1.564e-06 vel=7.525e-06 F=2.181e-06 min_det_F=0.964730 finite=true PASS
+check step   450 (t=0.363611s): pos=1.757e-06 vel=1.949e-05 F=2.777e-06 min_det_F=0.964462 finite=true PASS
+check step   500 (t=0.404012s): pos=1.968e-06 vel=2.831e-05 F=3.496e-06 min_det_F=0.986114 finite=true PASS
+check step   550 (t=0.444413s): pos=2.177e-06 vel=2.033e-05 F=3.123e-06 min_det_F=0.989639 finite=true PASS
+check step   600 (t=0.484814s): pos=2.376e-06 vel=1.479e-05 F=3.371e-06 min_det_F=0.963222 finite=true PASS
+check step   650 (t=0.525215s): pos=2.579e-06 vel=6.652e-06 F=4.198e-06 min_det_F=0.985421 finite=true PASS
+check step   700 (t=0.565616s): pos=2.772e-06 vel=6.169e-06 F=4.081e-06 min_det_F=0.977998 finite=true PASS
+check step   750 (t=0.606018s): pos=2.958e-06 vel=5.592e-06 F=4.294e-06 min_det_F=0.971292 finite=true PASS
+check step   800 (t=0.646419s): pos=2.965e-06 vel=4.206e-05 F=8.399e-06 min_det_F=0.811506 finite=true PASS
+check step   850 (t=0.686820s): pos=1.892e-06 vel=7.963e-05 F=9.959e-06 min_det_F=0.750362 finite=true PASS
+check step   900 (t=0.727221s): pos=2.133e-06 vel=2.801e-05 F=9.145e-06 min_det_F=0.964956 finite=true PASS
+check step   950 (t=0.767622s): pos=1.492e-06 vel=5.979e-05 F=9.889e-06 min_det_F=0.933992 finite=true PASS
+check step  1000 (t=0.808023s): pos=1.435e-06 vel=8.068e-05 F=1.101e-05 min_det_F=0.943622 finite=true PASS
+check step  1050 (t=0.848425s): pos=2.000e-06 vel=6.810e-05 F=1.563e-05 min_det_F=0.966056 finite=true PASS
+check step  1100 (t=0.888826s): pos=2.646e-06 vel=3.054e-04 F=1.845e-05 min_det_F=0.972983 finite=true PASS
+check step  1150 (t=0.929227s): pos=3.463e-06 vel=1.160e-04 F=2.237e-05 min_det_F=0.965137 finite=true PASS
+check step  1200 (t=0.969628s): pos=4.314e-06 vel=5.583e-05 F=2.607e-05 min_det_F=0.981574 finite=true PASS
+check step  1250 (t=1.010029s): pos=5.189e-06 vel=5.156e-05 F=2.966e-05 min_det_F=0.982078 finite=true PASS
+check step  1300 (t=1.050430s): pos=6.067e-06 vel=2.067e-05 F=3.378e-05 min_det_F=0.987683 finite=true PASS
+check step  1350 (t=1.090832s): pos=6.939e-06 vel=2.125e-05 F=3.714e-05 min_det_F=0.981988 finite=true PASS
+check step  1400 (t=1.131233s): pos=3.493e-06 vel=8.208e-04 F=3.343e-05 min_det_F=0.791772 finite=true PASS
+check step  1450 (t=1.171634s): pos=4.440e-06 vel=1.424e-04 F=1.706e-05 min_det_F=0.972396 finite=true PASS
+check step  1500 (t=1.212035s): pos=6.989e-06 vel=1.721e-04 F=5.088e-05 min_det_F=0.974762 finite=true PASS
+check step  1550 (t=1.252436s): pos=1.135e-05 vel=1.774e-04 F=8.888e-05 min_det_F=0.987129 finite=true PASS
+check step  1600 (t=1.292837s): pos=1.621e-05 vel=3.644e-04 F=1.288e-04 min_det_F=0.970149 finite=true PASS
+check step  1650 (t=1.333239s): pos=2.087e-05 vel=3.753e-04 F=1.669e-04 min_det_F=0.966154 finite=true PASS
+check step  1700 (t=1.373640s): pos=2.560e-05 vel=2.926e-04 F=2.054e-04 min_det_F=0.963321 finite=true PASS
+check step  1750 (t=1.414041s): pos=3.083e-05 vel=1.883e-04 F=2.474e-04 min_det_F=0.970030 finite=true PASS
+check step  1800 (t=1.454442s): pos=3.574e-05 vel=1.445e-04 F=2.863e-04 min_det_F=0.966076 finite=true PASS
+check step  1850 (t=1.494843s): pos=4.058e-05 vel=1.044e-04 F=3.225e-04 min_det_F=0.968498 finite=true PASS
+check step  1900 (t=1.535244s): pos=2.859e-05 vel=2.357e-03 F=2.627e-04 min_det_F=0.797205 finite=true PASS
+check step  1950 (t=1.575646s): pos=1.381e-05 vel=8.262e-04 F=1.141e-04 min_det_F=0.973926 finite=true PASS
+check step  2000 (t=1.616047s): pos=5.567e-05 vel=1.191e-03 F=4.412e-04 min_det_F=0.978584 finite=true PASS
+check step  2050 (t=1.656448s): pos=9.851e-05 vel=1.488e-03 F=7.858e-04 min_det_F=0.990947 finite=true PASS
+check step  2100 (t=1.696849s): pos=1.425e-04 vel=3.792e-03 F=1.137e-03 min_det_F=0.970303 finite=true PASS
+check step  2150 (t=1.737250s): pos=1.834e-04 vel=2.818e-03 F=1.470e-03 min_det_F=0.959495 finite=true PASS
+check step  2200 (t=1.777651s): pos=2.247e-04 vel=1.419e-03 F=1.812e-03 min_det_F=0.968111 finite=true PASS
+check step  2250 (t=1.818053s): pos=2.697e-04 vel=1.059e-03 F=2.177e-03 min_det_F=0.969548 finite=true PASS
+check step  2300 (t=1.858454s): pos=3.098e-04 vel=1.754e-03 F=2.510e-03 min_det_F=0.932853 finite=true PASS
+check step  2350 (t=1.898855s): pos=1.586e-04 vel=1.975e-02 F=1.418e-03 min_det_F=0.779993 finite=true FAIL
+check step  2400 (t=1.939256s): pos=1.692e-04 vel=7.261e-03 F=1.372e-03 min_det_F=0.946477 finite=true PASS
+check step  2450 (t=1.979657s): pos=4.894e-04 vel=1.061e-02 F=3.928e-03 min_det_F=0.971072 finite=true FAIL
+check step  2500 (t=2.020058s): pos=8.046e-04 vel=1.840e-02 F=6.467e-03 min_det_F=0.964188 finite=true FAIL
+check step  2550 (t=2.060460s): pos=1.135e-03 vel=3.327e-02 F=9.133e-03 min_det_F=0.961621 finite=true FAIL
+check step  2600 (t=2.100861s): pos=1.455e-03 vel=1.720e-02 F=1.171e-02 min_det_F=0.961841 finite=true FAIL
+check step  2650 (t=2.141262s): pos=1.764e-03 vel=1.048e-02 F=1.421e-02 min_det_F=0.962857 finite=true FAIL
+check step  2700 (t=2.181663s): pos=1.997e-03 vel=2.480e-02 F=1.637e-02 min_det_F=0.853336 finite=true FAIL
+check step  2750 (t=2.222064s): pos=6.657e-04 vel=8.718e-02 F=5.730e-03 min_det_F=0.784334 finite=true FAIL
+check step  2800 (t=2.262465s): pos=1.487e-03 vel=5.582e-02 F=1.196e-02 min_det_F=0.953873 finite=true FAIL
+check step  2850 (t=2.302867s): pos=3.583e-03 vel=8.895e-02 F=2.873e-02 min_det_F=0.961925 finite=true FAIL
+check step  2900 (t=2.343268s): pos=5.626e-03 vel=2.525e-01 F=4.504e-02 min_det_F=0.958502 finite=true FAIL
+check step  2950 (t=2.383669s): pos=7.727e-03 vel=1.847e-01 F=6.184e-02 min_det_F=0.959709 finite=true FAIL
+check step  3000 (t=2.424070s): pos=9.838e-03 vel=8.810e-02 F=7.878e-02 min_det_F=0.965464 finite=true FAIL
+check step  3050 (t=2.464471s): pos=1.186e-02 vel=5.615e-02 F=9.513e-02 min_det_F=0.932058 finite=true FAIL
+check step  3100 (t=2.504872s): pos=9.547e-03 vel=4.680e-01 F=8.175e-02 min_det_F=0.793081 finite=true FAIL
+check step  3150 (t=2.545274s): pos=2.818e-03 vel=3.336e-01 F=2.572e-02 min_det_F=0.898535 finite=true FAIL
+check step  3200 (t=2.585675s): pos=1.508e-02 vel=4.874e-01 F=1.193e-01 min_det_F=0.969697 finite=true FAIL
+check step  3250 (t=2.626076s): pos=2.750e-02 vel=9.556e-01 F=2.175e-01 min_det_F=0.968351 finite=true FAIL
+check step  3300 (t=2.666477s): pos=3.981e-02 vel=1.560e+00 F=3.150e-01 min_det_F=0.939004 finite=true FAIL
+check step  3350 (t=2.706878s): pos=5.107e-02 vel=5.230e-01 F=4.054e-01 min_det_F=0.760727 finite=true FAIL
+check step  3400 (t=2.747279s): pos=5.846e-02 vel=5.186e-01 F=4.702e-01 min_det_F=0.652515 finite=true FAIL
+check step  3450 (t=2.787681s): pos=6.179e-02 vel=2.332e+00 F=4.647e-01 min_det_F=0.636376 finite=true FAIL
+check step  3500 (t=2.828082s): pos=5.061e-02 vel=5.993e-01 F=3.831e-01 min_det_F=0.775207 finite=true FAIL
+check step  3550 (t=2.868483s): pos=3.433e-02 vel=1.040e+00 F=2.724e-01 min_det_F=0.943567 finite=true FAIL
+check step  3600 (t=2.908884s): pos=2.560e-02 vel=3.136e+00 F=1.984e-01 min_det_F=0.966359 finite=true FAIL
+check step  3650 (t=2.949285s): pos=3.210e-02 vel=1.710e+00 F=2.175e-01 min_det_F=0.917729 finite=true FAIL
+check step  3700 (t=2.989687s): pos=4.146e-02 vel=5.858e-01 F=2.871e-01 min_det_F=0.718614 finite=true FAIL
+check step  3750 (t=3.030088s): pos=3.159e-02 vel=1.574e+00 F=2.535e-01 min_det_F=0.731565 finite=true FAIL
+check step  3800 (t=3.070489s): pos=3.090e-02 vel=1.067e+00 F=1.742e-01 min_det_F=0.934440 finite=true FAIL
+check step  3850 (t=3.110890s): pos=3.388e-02 vel=1.399e+00 F=2.716e-01 min_det_F=0.862562 finite=true FAIL
+check step  3900 (t=3.151291s): pos=5.603e-02 vel=2.823e+00 F=4.300e-01 min_det_F=0.704591 finite=true FAIL
+check step  3950 (t=3.191692s): pos=6.908e-02 vel=1.794e+00 F=5.370e-01 min_det_F=0.633099 finite=true FAIL
+check step  4000 (t=3.232094s): pos=7.298e-02 vel=1.381e+00 F=5.838e-01 min_det_F=0.652729 finite=true FAIL
+check step  4050 (t=3.272495s): pos=8.532e-02 vel=1.285e+00 F=5.989e-01 min_det_F=0.729041 finite=true FAIL
+check step  4100 (t=3.312896s): pos=8.796e-02 vel=1.162e+00 F=6.053e-01 min_det_F=0.816276 finite=true FAIL
+check step  4150 (t=3.353297s): pos=7.848e-02 vel=1.510e+00 F=6.195e-01 min_det_F=0.758954 finite=true FAIL
+check step  4200 (t=3.393698s): pos=8.061e-02 vel=2.600e+00 F=6.439e-01 min_det_F=0.659791 finite=true FAIL
+check step  4250 (t=3.434099s): pos=8.427e-02 vel=1.211e+00 F=6.727e-01 min_det_F=0.627686 finite=true FAIL
+check step  4300 (t=3.474501s): pos=8.977e-02 vel=1.363e+00 F=7.092e-01 min_det_F=0.665844 finite=true FAIL
+check step  4350 (t=3.514902s): pos=1.044e-01 vel=2.945e+00 F=7.582e-01 min_det_F=0.765356 finite=true FAIL
+check step  4400 (t=3.555303s): pos=1.080e-01 vel=1.290e+00 F=8.294e-01 min_det_F=0.872232 finite=true FAIL
+check step  4450 (t=3.595704s): pos=1.141e-01 vel=2.617e+00 F=9.135e-01 min_det_F=0.851274 finite=true FAIL
+check step  4500 (t=3.636105s): pos=1.290e-01 vel=5.057e+00 F=1.023e+00 min_det_F=0.791615 finite=true FAIL
+check step  4550 (t=3.676506s): pos=1.462e-01 vel=1.547e+00 F=1.160e+00 min_det_F=0.829045 finite=true FAIL
+check step  4600 (t=3.716908s): pos=1.572e-01 vel=2.120e+00 F=1.261e+00 min_det_F=0.807495 finite=true FAIL
+check step  4650 (t=3.757309s): pos=1.632e-01 vel=6.706e-01 F=1.299e+00 min_det_F=0.807933 finite=true FAIL
+check step  4700 (t=3.797710s): pos=1.632e-01 vel=8.590e-01 F=1.303e+00 min_det_F=0.783322 finite=true FAIL
+check step  4750 (t=3.838111s): pos=1.611e-01 vel=3.490e+00 F=1.288e+00 min_det_F=0.808072 finite=true FAIL
+check step  4800 (t=3.878512s): pos=1.568e-01 vel=6.088e-01 F=1.253e+00 min_det_F=0.773247 finite=true FAIL
+check step  4850 (t=3.918913s): pos=1.492e-01 vel=1.051e+00 F=1.191e+00 min_det_F=0.760545 finite=true FAIL
+check step  4900 (t=3.959315s): pos=1.389e-01 vel=1.537e+00 F=1.113e+00 min_det_F=0.789677 finite=true FAIL
+check step  4950 (t=3.999716s): pos=1.337e-01 vel=2.266e+00 F=1.068e+00 min_det_F=0.863293 finite=true FAIL
+check step  5000 (t=4.040117s): pos=1.364e-01 vel=6.006e+00 F=1.088e+00 min_det_F=0.800251 finite=true FAIL
+(--no-pass-timers: per-pass times not measured)
+ms/substep (GPU, whole batch): 0.526508
+wall ms (submit + wait, 5000 substeps): 3278.361
+simulated: 5000 steps, 4.040117 s
+first violation: step 2350
+check: FAIL
+trace: docs/results/2026-12-05-jelly-gpu-vs-cpu/jelly_q_5000.csv
+validation errors: 0

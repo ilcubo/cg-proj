@@ -10,3 +10,4 @@ written here.
 | [release.md](release.md) | Release workflow, tag rule, package checks |
 | [gpu-validation.md](gpu-validation.md) | Validation layers, `--require-validation`, lavapipe, limits of sync validation |
 | [rendering.md](rendering.md) | UNORM swapchain and colour encoding; rule for linear rendering |
+| [accuracy.md](accuracy.md) | GPU-vs-CPU checks, cantilever beam-theory comparison, energy tracing (`--trace`) |
