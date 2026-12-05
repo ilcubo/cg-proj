@@ -26,7 +26,7 @@ kernel's last real pass (Q will likely come before CK).
 
 What the viewer shows with the placeholder passes (`block` scene, Iris Xe,
 debug build with validation): the block falls ballistically, coloured by
-speed, and flattens on the floor wall because the stand-in `g2p` only clamps
+height (orange high, blue low), and flattens on the floor wall because the stand-in `g2p` only clamps
 positions. Real MPM will keep it a block.
 
 ![Block scene falling: four frames from the first 1.5 s of the viewer](img/viewer-block-fall.png)
