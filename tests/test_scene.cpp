@@ -113,7 +113,7 @@ TEST_CASE(
 TEST_CASE(
     "jelly: cube of side 0.25*domain with documented counts and drop "
     "velocity") {
-  for (const auto [cells, expected_n] :
+  for (const auto& [cells, expected_n] :
        std::array<std::pair<uint32_t, size_t>, 2>{
            {{32U, 4096U}, {64U, 32768U}}}) {
     SimParams p;
@@ -131,7 +131,7 @@ TEST_CASE(
 TEST_CASE(
     "cantilever and cantilever-small: pin_x set with particles on both sides") {
   for (const std::string_view name : {"cantilever", "cantilever-small"}) {
-    for (const auto [cells, expected_n] :
+    for (const auto& [cells, expected_n] :
          std::array<std::pair<uint32_t, size_t>, 2>{
              {{32U, 2560U}, {64U, 20480U}}}) {
       SimParams p;
@@ -165,7 +165,7 @@ TEST_CASE(
 
 TEST_CASE(
     "uniform and clustered: exact core counts and >= 4x max occupancy ratio") {
-  for (const auto [cells, expected_n] :
+  for (const auto& [cells, expected_n] :
        std::array<std::pair<uint32_t, size_t>, 2>{
            {{32U, 16384U}, {64U, 65536U}}}) {
     SimParams p_u;
