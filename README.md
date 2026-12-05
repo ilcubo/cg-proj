@@ -198,13 +198,13 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|satom] [--scene block]
-            [--steps <n>] [--check] [--check-every <n>] [--dump <file.ckps>]
-            [--bench <file.json>] [--no-pass-timers]
+            [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
+            [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers]
 ```
 
-`--steps`, `--check`, `--check-every`, `--dump`, `--bench` and `--no-pass-timers`
-need `--run`; `--frames` and `--exercise-window` are viewer-only. Anything else
-is rejected (exit 2) rather than silently ignored.
+`--cells`, `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`
+and `--no-pass-timers` need `--run`; `--frames` and `--exercise-window` are
+viewer-only. Anything else is rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
 |---|---|
@@ -212,8 +212,11 @@ is rejected (exit 2) rather than silently ignored.
 | `--selftest` | headless GPU check: run a compute pass and a short simulation (compared with the CPU), print device, driver, pass time and validation error count, then exit |
 | `--run` | headless simulation run: `--steps` substeps (default 100), recorded in batches of 16 and resubmitted; prints GPU ms per pass and per substep. Never renders |
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
-| `--strategy glink\|gcoop\|satom` | P2G strategy (default `glink`; only recorded until lane B implements the strategies) |
-| `--scene <name>` | initial particles; `block` (default) |
+| `--strategy glink\|gcoop\|satom` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported) |
+| `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered` |
+| `--cells <n>` | grid cells per axis for `--run` (default 32) |
+| `--steps <n>` | substeps to run and time (default 100) |
+| `--warmup <n>` | un-timed warm-up substeps before resetting to the initial state and timing (default 0) |
 | `--check` | also run the double-precision CPU reference (`CpuReference`) and print the spec §8 errors (position RMSE, velocity L2, F Frobenius) at the end; exit 1 if out of tolerance |
 | `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |

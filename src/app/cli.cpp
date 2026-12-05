@@ -34,6 +34,19 @@ std::expected<uint32_t, std::string> positive(std::string_view value,
   return n;
 }
 
+std::expected<uint32_t, std::string> non_negative(std::string_view value,
+                                                  std::string_view name,
+                                                  std::string_view what) {
+  uint32_t n = 0;
+  const auto [end, ec] =
+      std::from_chars(value.data(), value.data() + value.size(), n);
+  if (ec != std::errc{} || end != value.data() + value.size()) {
+    return Error(std::string(name) + " needs " + std::string(what) + ", got '" +
+                 std::string(value) + "'");
+  }
+  return n;
+}
+
 std::string bad_value(std::string_view name, std::string_view value,
                       std::string_view allowed) {
   return std::string(name) + " must be " + std::string(allowed) + ", got '" +
@@ -112,6 +125,17 @@ std::expected<Options, std::string> parse_cli(
         return Error(value.error());
       }
       options.scene = std::string(*value);
+    } else if (arg == "--cells") {
+      const auto value = take_value(args, i, arg, "a positive cell count");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "a positive cell count");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.cells = *n;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--steps") {
       const auto value = take_value(args, i, arg, "a positive step count");
       if (!value) {
@@ -122,6 +146,17 @@ std::expected<Options, std::string> parse_cli(
         return Error(n.error());
       }
       options.steps = *n;
+      run_only = run_only.value_or(arg);
+    } else if (arg == "--warmup") {
+      const auto value = take_value(args, i, arg, "a non-negative step count");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = non_negative(*value, arg, "a non-negative step count");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.warmup = *n;
       run_only = run_only.value_or(arg);
     } else if (arg == "--dump" || arg == "--bench") {
       const auto value = take_value(args, i, arg, "a file path");

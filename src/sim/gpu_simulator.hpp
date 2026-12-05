@@ -11,6 +11,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <span>
 #include <vector>
 
 namespace ckmpm {
@@ -24,14 +26,32 @@ struct SimCounters {
   uint32_t clamps = 0;     // particles clamped to domain walls in g2p pass
 };
 
+// Block counts for the 3-level Blelloch exclusive prefix scan over
+// `nodes_per_grid` bins (up to kScanBlockSize^3 = 16,777,216 bins).
+struct ScanPlan {
+  uint32_t level0_blocks = 0;
+  uint32_t level1_blocks = 0;
+  uint32_t level2_blocks = 0;
+  uint32_t num_levels = 0;
+};
+
+// Computes the Blelloch scan block counts for `count` bins. Throws
+// std::invalid_argument if count == 0 or count > kScanBlockSize^3.
+ScanPlan make_scan_plan(uint32_t count);
+
+// Upper-bound binary search mapping a flat particle index `k` to its bin
+// given exclusive prefix sums `prefix` (skipping zero-count bins).
+uint32_t find_bin_for_item(std::span<const uint32_t> prefix, uint32_t k);
+
 // Owns the GPU particle and grid buffers and records the MPM substep passes.
 // Buffers are allocated once in create(); nothing is allocated while
 // recording.
 class GpuSimulator {
  public:
-  // Timer scopes one substep records at most: compact kernel = clear_grid x2,
-  // material, p2g x2, grid_update x2, g2p.
-  static constexpr uint32_t kMaxScopesPerSubstep = 8;
+  // Timer scopes one substep records at most: compact kernel + G-coop =
+  // clear_grid x2, material, bins_clear, bins_count, bins_scan, bins_fill,
+  // p2g x2, grid_update x2, g2p.
+  static constexpr uint32_t kMaxScopesPerSubstep = 12;
 
   // Uploads `initial`. Throws std::runtime_error / std::invalid_argument on
   // failure (Vulkan errors, empty state, more particles or grid nodes than
@@ -71,14 +91,18 @@ class GpuSimulator {
   [[nodiscard]] uint32_t num_particles() const { return num_particles_; }
   [[nodiscard]] const Derived& derived() const { return derived_; }
   [[nodiscard]] const SimParams& params() const { return params_; }
+  [[nodiscard]] VkDeviceSize gpu_memory_bytes() const {
+    return gpu_memory_bytes_;
+  }
 
  private:
   GpuSimulator(GpuContext& context, const SimParams& params,
-               uint32_t num_particles);
+               uint32_t num_particles, ScanPlan scan_plan);
 
   SimParams params_;
   Derived derived_;
   uint32_t num_particles_;
+  ScanPlan scan_plan_;
   uint64_t step_ = 0;
   double time_ = 0.0;
 
@@ -89,8 +113,21 @@ class GpuSimulator {
   Buffer grid_;
   Buffer bin_head_, bin_next_;
   Buffer counters_;
+  Buffer bin_count_, bin_offset_, bin_cursor_, bin_indices_;
+  Buffer bin_scan_l1_, bin_scan_l2_;
+  VkDeviceSize gpu_memory_bytes_ = 0;
   DescriptorSet set_;
+  struct GCoopPipelines {
+    GCoopPipelines(GpuContext& context, VkDescriptorSetLayout set_layout);
+    ComputePipeline bins_clear;
+    ComputePipeline bins_count;
+    ComputePipeline bins_scan_block;
+    ComputePipeline bins_scan_add;
+    ComputePipeline bins_fill;
+  };
+
   ComputePipeline clear_grid_, material_, p2g_, grid_update_, g2p_;
+  std::optional<GCoopPipelines> gcoop_;
 };
 
 }  // namespace ckmpm

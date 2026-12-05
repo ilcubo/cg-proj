@@ -105,11 +105,51 @@ TEST_CASE("parse_cli: --run defaults") {
   CHECK(r->kernel == ckmpm::Kernel::Quadratic);
   CHECK(r->strategy == ckmpm::Strategy::GLink);
   CHECK(r->scene == "block");
+  CHECK(r->cells == 32);
   CHECK(r->steps == 100);
+  CHECK(r->warmup == 0);
   CHECK_FALSE(r->dump.has_value());
   CHECK_FALSE(r->bench.has_value());
   CHECK_FALSE(r->check);
   CHECK_FALSE(r->check_every.has_value());
+}
+
+TEST_CASE("parse_cli: --run with --cells and --warmup") {
+  const auto r =
+      parse({"--run", "--cells", "64", "--warmup", "32", "--steps", "16"});
+  REQUIRE(r.has_value());
+  CHECK(r->cells == 64U);
+  CHECK(r->warmup == 32U);
+  CHECK(r->steps == 16U);
+
+  const auto r_zero = parse({"--run", "--warmup", "0"});
+  REQUIRE(r_zero.has_value());
+  CHECK(r_zero->warmup == 0U);
+}
+
+TEST_CASE("parse_cli: --cells rejects invalid values") {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--run", "--cells"},
+        std::vector<std::string_view>{"--run", "--cells", "0"},
+        std::vector<std::string_view>{"--run", "--cells", "-4"},
+        std::vector<std::string_view>{"--run", "--cells", "64x"}}) {
+    CAPTURE(args.back());
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--cells") != std::string::npos);
+  }
+}
+
+TEST_CASE("parse_cli: --warmup rejects invalid values") {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--run", "--warmup"},
+        std::vector<std::string_view>{"--run", "--warmup", "-1"},
+        std::vector<std::string_view>{"--run", "--warmup", "abc"}}) {
+    CAPTURE(args.back());
+    const auto r = ckmpm::parse_cli(args);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().find("--warmup") != std::string::npos);
+  }
 }
 
 TEST_CASE("parse_cli: --run with kernel, steps, strategy, dump, bench") {
@@ -148,6 +188,8 @@ TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
 
 TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
   for (const auto& args : {std::vector<std::string_view>{"--steps", "5"},
+                           std::vector<std::string_view>{"--cells", "64"},
+                           std::vector<std::string_view>{"--warmup", "16"},
                            std::vector<std::string_view>{"--dump", "a.ckps"},
                            std::vector<std::string_view>{"--bench", "b.json"},
                            std::vector<std::string_view>{"--check"},

@@ -1,0 +1,148 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// G-coop P2G gather into grid `push.grid`: one workgroup (32 threads) per
+// grid node, striding cooperatively across contiguous neighbor cell bins with
+// shared-memory reduction (docs/methods/p2g-strategies.md).
+#include "shared/sim_shared.h"
+layout(local_size_x = kCoopWorkgroupSize) in;
+
+shared uint s_bin_count[32];
+shared uint s_bin_prefix[32];
+shared uint s_bin_start[32];
+shared ivec3 s_bin_coord[32];
+shared uint s_any;
+shared uint s_total;
+shared vec4 s_accum[kCoopWorkgroupSize];
+
+void main() {
+  const ivec3 ijk = ivec3(gl_WorkGroupID);
+  const ivec3 dims = ivec3(sim.grid_dims.xyz);
+  if (any(greaterThanEqual(ijk, dims))) {
+    return;
+  }
+
+  const uint tid = gl_LocalInvocationID.x;
+  const uint g = push.grid;
+
+  ivec3 b_lo;
+  ivec3 b_hi;
+  if (sim.counts.z == kKernelQuadratic) {
+    b_lo = max(ijk - 2, ivec3(0));
+    b_hi = min(ijk, dims - 3);
+  } else {
+    b_lo = max(ijk - 1, ivec3(0));
+    b_hi = min(ijk, dims - 2);
+  }
+  const ivec3 b_span = max(b_hi - b_lo + 1, ivec3(0));
+  const uint nbins = uint(b_span.x * b_span.y * b_span.z);
+
+  if (tid == 0u) {
+    s_any = 0u;
+  }
+  barrier();
+
+  ivec3 my_b = ivec3(0);
+  uint my_bidx = 0u;
+  uint my_cnt = 0u;
+  if (tid < nbins) {
+    const uint sx = uint(b_span.x);
+    const uint sy = uint(b_span.y);
+    const int bx = b_lo.x + int(tid % sx);
+    const uint rem = tid / sx;
+    const int by = b_lo.y + int(rem % sy);
+    const int bz = b_lo.z + int(rem / sy);
+    my_b = ivec3(bx, by, bz);
+    my_bidx = node_index(g, my_b);
+    my_cnt = bin_count[my_bidx];
+    if (my_cnt > 0u) {
+      atomicOr(s_any, 1u);
+    }
+  }
+
+  barrier();
+  if (s_any == 0u) {
+    return;
+  }
+
+  if (tid < nbins) {
+    s_bin_count[tid] = my_cnt;
+    s_bin_coord[tid] = my_b;
+    s_bin_start[tid] = (my_cnt > 0u) ? bin_offset[my_bidx] : 0u;
+  }
+
+  barrier();
+  if (tid == 0u) {
+    uint acc = 0u;
+    for (uint i = 0u; i < nbins; ++i) {
+      s_bin_prefix[i] = acc;
+      acc += s_bin_count[i];
+    }
+    s_total = acc;
+  }
+
+  barrier();
+  const uint total = s_total;
+
+  const float dx = sim.h.x;
+  const float inv_dx = sim.h.y;
+  const float m_p = sim.h.z;
+  const vec3 g_off = sim.grid_offset[g].xyz;
+  const vec3 x_i = (vec3(ijk) + g_off) * dx;
+  const uint indices_base = g * sim.counts.x;
+  const bool is_quad = (sim.counts.z == kKernelQuadratic);
+
+  float mass = 0.0;
+  vec3 mom = vec3(0.0);
+
+  if (tid < total) {
+    uint lo = 0u;
+    uint hi = nbins;
+    while (lo + 1u < hi) {
+      const uint mid = (lo + hi) >> 1u;
+      if (s_bin_prefix[mid] <= tid) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    uint bi = lo;
+
+    for (uint k = tid; k < total; k += kCoopWorkgroupSize) {
+      while (bi + 1u < nbins && k >= s_bin_prefix[bi + 1u]) {
+        ++bi;
+      }
+      const uint p =
+          bin_indices[indices_base + s_bin_start[bi] + (k - s_bin_prefix[bi])];
+      const ivec3 b = s_bin_coord[bi];
+      const vec3 x_p = px[p].xyz;
+      float w;
+      if (is_quad) {
+        const ivec3 off = ijk - b;
+        const vec3 u = x_p * inv_dx - vec3(b);
+        w = q_weight_1d(u.x, off.x) * q_weight_1d(u.y, off.y) *
+            q_weight_1d(u.z, off.z);
+      } else {
+        const bvec3 off1 = notEqual(ijk, b);
+        const vec3 u = x_p * inv_dx - (vec3(b) + g_off);
+        const vec3 w0 = k1_weight(u);
+        const vec3 wa = mix(w0, 1.0 - w0, off1);
+        w = wa.x * wa.y * wa.z;
+      }
+      const vec3 d_ip = x_i - x_p;
+      mass += w * m_p;
+      mom += w * (m_p * pv[p].xyz + load_A(p) * d_ip);
+    }
+  }
+
+  s_accum[tid] = vec4(mom, mass);
+  for (uint stride = kCoopWorkgroupSize >> 1u; stride >= 1u; stride >>= 1u) {
+    barrier();
+    if (tid < stride) {
+      s_accum[tid] += s_accum[tid + stride];
+    }
+  }
+
+  if (tid == 0u) {
+    grid[node_index(g, ijk)] = s_accum[0];
+  }
+}

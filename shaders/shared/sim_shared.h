@@ -48,11 +48,20 @@ CKMPM_CONST_U32 kBindAffine = 6;
 CKMPM_CONST_U32 kBindBinHead = 7;
 CKMPM_CONST_U32 kBindBinNext = 8;
 CKMPM_CONST_U32 kBindCounters = 9;
+CKMPM_CONST_U32 kBindBinCount = 10;
+CKMPM_CONST_U32 kBindBinOffset = 11;
+CKMPM_CONST_U32 kBindBinCursor = 12;
+CKMPM_CONST_U32 kBindBinIndices = 13;
+CKMPM_CONST_U32 kBindBinScanL1 = 14;
+CKMPM_CONST_U32 kBindBinScanL2 = 15;
 
 CKMPM_CONST_U32 kEmptyBin = 0xFFFFFFFFU;
 
 // Must match local_size_x of every simulation shader.
 CKMPM_CONST_U32 kWorkgroupSize = 64;
+CKMPM_CONST_U32 kCoopWorkgroupSize = 32;
+CKMPM_CONST_U32 kScanLocalSize = 128;
+CKMPM_CONST_U32 kScanBlockSize = 256;
 
 // SimUniforms::counts.z and .w.
 CKMPM_CONST_U32 kKernelQuadratic = 0;
@@ -121,6 +130,24 @@ layout(std430, set = 0, binding = kBindBinNext) buffer BinNext {
 };
 layout(std430, set = 0, binding = kBindCounters) buffer Counters {
   uint counters[];
+};
+layout(std430, set = 0, binding = kBindBinCount) buffer BinCount {
+  uint bin_count[];
+};
+layout(std430, set = 0, binding = kBindBinOffset) buffer BinOffset {
+  uint bin_offset[];
+};
+layout(std430, set = 0, binding = kBindBinCursor) buffer BinCursor {
+  uint bin_cursor[];
+};
+layout(std430, set = 0, binding = kBindBinIndices) buffer BinIndices {
+  uint bin_indices[];
+};
+layout(std430, set = 0, binding = kBindBinScanL1) buffer BinScanL1 {
+  uint bin_scan_l1[];
+};
+layout(std430, set = 0, binding = kBindBinScanL2) buffer BinScanL2 {
+  uint bin_scan_l2[];
 };
 
 mat3 load_F(uint p) {

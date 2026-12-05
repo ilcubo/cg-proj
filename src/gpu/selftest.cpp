@@ -5,6 +5,7 @@
 #include "gpu/commands.hpp"
 #include "gpu/compute.hpp"
 #include "gpu/context.hpp"
+#include "gpu/selftest_strategies.hpp"
 #include "gpu/timer.hpp"
 #include "sim/cpu_reference.hpp"
 #include "sim/gpu_simulator.hpp"
@@ -347,6 +348,7 @@ bool run_sim_checks(GpuContext& ctx) {
     all_ok &= check_pin(ctx, k);
     all_ok &= check_nan_clamp(ctx, k);
   }
+  all_ok &= run_strategy_checks(ctx);
   return all_ok;
 }
 

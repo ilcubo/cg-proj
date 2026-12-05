@@ -41,6 +41,7 @@ add_library(ckmpm_core STATIC
     src/gpu/compute.cpp
     src/gpu/context.cpp
     src/gpu/selftest.cpp
+    src/gpu/selftest_strategies.cpp
     src/gpu/timer.cpp
     src/gpu/vma.cpp
     src/sim/cpu_reference.cpp
@@ -70,6 +71,13 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/clear_grid.comp
     shaders/material.comp
     shaders/p2g.comp
+    shaders/p2g_gcoop.comp
+    shaders/p2g_satom.comp
+    shaders/bins_clear.comp
+    shaders/bins_count.comp
+    shaders/bins_scan_block.comp
+    shaders/bins_scan_add.comp
+    shaders/bins_fill.comp
     shaders/grid_update.comp
     shaders/g2p.comp
     shaders/points.vert
@@ -111,6 +119,7 @@ add_executable(ckmpm_tests
     tests/test_scene.cpp
     tests/test_snapshot.cpp
     tests/test_gpu_math.cpp
+    tests/test_p2g_strategies.cpp
     tests/test_shaders.cpp
     tests/test_sim_params.cpp
     tests/test_timer_math.cpp)

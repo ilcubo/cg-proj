@@ -1,0 +1,42 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// Propagates scanned block offsets down one level for G-coop contiguous bins.
+// push.grid selects the grid; push.substep selects the target level (0 or 1).
+#include "shared/sim_shared.h"
+layout(local_size_x = kScanLocalSize) in;
+
+void main() {
+  const uint g = push.grid;
+  const uint level = push.substep;
+  const uint n0 = sim.grid_dims.w;
+  const uint n1 = (n0 + kScanBlockSize - 1u) / kScanBlockSize;
+
+  const uint gid = gl_WorkGroupID.x;
+  const uint lid = gl_LocalInvocationID.x;
+  const uint base = gid * kScanBlockSize;
+  const uint i0 = base + lid;
+  const uint i1 = base + lid + kScanLocalSize;
+
+  if (level == 1u) {
+    const uint add_val = bin_scan_l2[gid];
+    if (i0 < n1) {
+      bin_scan_l1[i0] += add_val;
+    }
+    if (i1 < n1) {
+      bin_scan_l1[i1] += add_val;
+    }
+  } else {
+    const uint add_val = bin_scan_l1[gid];
+    const uint g_base = g * n0;
+    if (i0 < n0) {
+      const uint v0 = bin_offset[g_base + i0] + add_val;
+      bin_offset[g_base + i0] = v0;
+      bin_cursor[g_base + i0] = v0;
+    }
+    if (i1 < n0) {
+      const uint v1 = bin_offset[g_base + i1] + add_val;
+      bin_offset[g_base + i1] = v1;
+      bin_cursor[g_base + i1] = v1;
+    }
+  }
+}

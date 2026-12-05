@@ -1,0 +1,201 @@
+#include "gpu/selftest_strategies.hpp"
+
+#include "gpu/commands.hpp"
+#include "gpu/context.hpp"
+#include "sim/gpu_simulator.hpp"
+#include "sim/metrics.hpp"
+#include "sim/particles.hpp"
+#include "sim/scene.hpp"
+#include "sim/sim_params.hpp"
+
+#include <glm/vec4.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <print>
+#include <stdexcept>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace ckmpm {
+
+namespace {
+
+constexpr uint32_t kSelftestBatch = 64;
+
+std::string_view kernel_label(Kernel k) {
+  return k == Kernel::Compact ? "ck" : "q";
+}
+
+std::string_view strategy_label(Strategy s) {
+  switch (s) {
+    case Strategy::GCoop:
+      return "gcoop";
+    case Strategy::SAtom:
+      return "satom";
+    case Strategy::GLink:
+      break;
+  }
+  return "glink";
+}
+
+void run_steps(GpuContext& ctx, GpuSimulator& sim, uint32_t total_steps) {
+  OneShot one_shot(ctx);
+  uint32_t remaining = total_steps;
+  while (remaining > 0) {
+    const uint32_t batch = std::min(remaining, kSelftestBatch);
+    one_shot.run([&](VkCommandBuffer cmd) { sim.record(cmd, nullptr, batch); });
+    sim.advance_counters(batch);
+    remaining -= batch;
+  }
+}
+
+struct RunOutput {
+  ParticleState state;
+  double max_mass_rel_err = 0.0;
+};
+
+RunOutput run_strategy(GpuContext& ctx, const SimParams& params,
+                       const ParticleState& initial, uint32_t steps) {
+  const Derived derived = derive(params);
+  const auto sim = GpuSimulator::create(ctx, params, initial);
+  run_steps(ctx, *sim, steps);
+
+  const std::vector<glm::vec4> grid = sim->download_grid();
+  const double total_mass =
+      static_cast<double>(initial.size()) * derived.particle_mass;
+  double max_rel_err = 0.0;
+  for (uint32_t g = 0; g < derived.num_grids; ++g) {
+    double grid_mass = 0.0;
+    const size_t base = static_cast<size_t>(g) * derived.nodes_per_grid;
+    for (uint32_t i = 0; i < derived.nodes_per_grid; ++i) {
+      grid_mass += static_cast<double>(grid[base + i].w);
+    }
+    const double rel = std::abs(grid_mass - total_mass) / total_mass;
+    max_rel_err = std::max(max_rel_err, rel);
+  }
+  return {.state = sim->download(), .max_mass_rel_err = max_rel_err};
+}
+
+bool check_match(std::string_view label, const SimParams& params,
+                 const ParticleState& test, const ParticleState& ref,
+                 double max_mass_rel_err, const Errors& tol) {
+  const Derived derived = derive(params);
+  const Errors errors =
+      compare(test, ref, params.domain, velocity_scale(params, derived));
+  const Validity validity = check_validity(test);
+  const bool ok = within(errors, tol) && validity.finite &&
+                  validity.min_det_F > 0.0 && std::isfinite(max_mass_rel_err) &&
+                  max_mass_rel_err < 1e-5;
+  std::println("{}[{},{}]: pos={:.3e} vel={:.3e} F={:.3e} mass_err={:.3e} ({})",
+               label, kernel_label(params.kernel),
+               strategy_label(params.strategy), errors.pos_rmse_norm,
+               errors.vel_rel_l2, errors.F_rel_fro, max_mass_rel_err,
+               ok ? "PASS" : "FAIL");
+  return ok;
+}
+
+bool check_satom_rejected(GpuContext& ctx) {
+  SimParams params{};
+  params.strategy = Strategy::SAtom;
+  const ParticleState initial = make_scene(params, "block");
+  bool threw = false;
+  try {
+    (void)GpuSimulator::create(ctx, params, initial);
+  } catch (const std::runtime_error& e) {
+    const std::string_view msg = e.what();
+    threw = msg.contains("SAtom");
+    std::println("strategy_satom_reject: {} (PASS)", msg);
+  }
+  if (!threw) {
+    std::println("strategy_satom_reject: did not throw expected error (FAIL)");
+  }
+  return threw;
+}
+
+bool check_3level_scan(GpuContext& ctx, Kernel kernel) {
+  // cells = 41 -> 42^3 = 74,088 > 256^2 = 65,536 nodes/grid (3 scan levels).
+  SimParams params{};
+  params.kernel = kernel;
+  params.cells = 41;
+  const Derived derived = derive(params);
+
+  ParticleState initial = ParticleState::with_count(8);
+  for (size_t i = 0; i < 8; ++i) {
+    const double ox = (i & 1U) != 0U ? 0.45 : 0.40;
+    const double oy = (i & 2U) != 0U ? 0.55 : 0.50;
+    const double oz = (i & 4U) != 0U ? 0.65 : 0.60;
+    initial.x[i] = {ox * params.domain, oy * params.domain, oz * params.domain};
+  }
+
+  SimParams ref_params = params;
+  ref_params.strategy = Strategy::GLink;
+  const RunOutput ref = run_strategy(ctx, ref_params, initial, 1);
+
+  SimParams test_params = params;
+  test_params.strategy = Strategy::GCoop;
+  const RunOutput test = run_strategy(ctx, test_params, initial, 1);
+
+  constexpr Errors kTol1Step{
+      .pos_rmse_norm = 1e-6, .vel_rel_l2 = 1e-5, .F_rel_fro = 1e-5};
+  return check_match("strategy_scan3", test_params, test.state, ref.state,
+                     test.max_mass_rel_err, kTol1Step) &&
+         derived.nodes_per_grid > 65'536U;
+}
+
+}  // namespace
+
+bool run_strategy_checks(GpuContext& ctx) {
+  const bool has_satom = ctx.float32_atomic_add();
+  std::println("float32_atomic_add: {} ({})",
+               has_satom ? "supported" : "unsupported", ctx.device_name());
+
+  bool all_ok = true;
+  if (!has_satom) {
+    all_ok &= check_satom_rejected(ctx);
+  }
+
+  std::vector<Strategy> strategies{Strategy::GCoop};
+  if (has_satom) {
+    strategies.push_back(Strategy::SAtom);
+  }
+
+  // FP32 reordering tolerances vs G-link: cooperative shared-memory reduction
+  // and atomic scatter accumulate node sums in a different order than G-link's
+  // linked-list traversal, so rounding diverges slightly from O(1e-7) at step 1
+  // to O(1e-5) after 200 elastic wave steps.
+  constexpr Errors kTol1Step{
+      .pos_rmse_norm = 1e-6, .vel_rel_l2 = 1e-5, .F_rel_fro = 1e-5};
+  constexpr Errors kTol200Steps{
+      .pos_rmse_norm = 1e-5, .vel_rel_l2 = 1e-4, .F_rel_fro = 1e-4};
+
+  for (const Kernel kernel : {Kernel::Quadratic, Kernel::Compact}) {
+    SimParams ref_params{};
+    ref_params.kernel = kernel;
+    ref_params.strategy = Strategy::GLink;
+    const ParticleState initial = make_scene(ref_params, "block");
+    const RunOutput ref_1 = run_strategy(ctx, ref_params, initial, 1);
+    const RunOutput ref_200 = run_strategy(ctx, ref_params, initial, 200);
+
+    for (const Strategy strategy : strategies) {
+      SimParams test_params = ref_params;
+      test_params.strategy = strategy;
+      const RunOutput out_1 = run_strategy(ctx, test_params, initial, 1);
+      all_ok &= check_match("strategy_1step", test_params, out_1.state,
+                            ref_1.state, out_1.max_mass_rel_err, kTol1Step);
+
+      const RunOutput out_200 = run_strategy(ctx, test_params, initial, 200);
+      all_ok &=
+          check_match("strategy_200step", test_params, out_200.state,
+                      ref_200.state, out_200.max_mass_rel_err, kTol200Steps);
+    }
+
+    all_ok &= check_3level_scan(ctx, kernel);
+  }
+  return all_ok;
+}
+
+}  // namespace ckmpm

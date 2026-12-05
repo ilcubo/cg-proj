@@ -173,7 +173,8 @@ struct PoolAndFence {
 
 void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
                  const Options& options, const GpuSimulator& sim,
-                 const PassTotals& totals, double ms_per_substep) {
+                 const PassTotals& totals, double ms_per_substep,
+                 double wall_ms) {
   std::string passes;
   for (const auto& [name, ms] : totals.totals) {
     if (name == kBatchScope) {
@@ -190,14 +191,20 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   out << std::format(
       "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
       "\"strategy\": {}, \"scene\": {}, \"particles\": {}, \"cells\": {}, "
-      "\"dt\": {:.9g}, \"steps\": {}, \"passes\": {{{}}}, "
-      "\"ms_per_substep\": {:.6f}, \"pass_timers\": {}, "
+      "\"dt\": {:.9g}, \"steps\": {}, \"warmup_steps\": {}, "
+      "\"substeps_per_batch\": {}, \"passes\": {{{}}}, "
+      "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
+      "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
+      "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
       "\"placeholder_physics\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
       json_string(strategy_name(options.strategy)), json_string(options.scene),
       sim.num_particles(), sim.params().cells, sim.derived().dt, options.steps,
-      passes, ms_per_substep, options.pass_timers ? "true" : "false",
+      options.warmup, kBatch, passes, totals.get(kBatchScope), ms_per_substep,
+      wall_ms, sim.gpu_memory_bytes(),
+      gpu.float32_atomic_add() ? "true" : "false",
+      options.pass_timers ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false");
   if (!out) {
     throw std::runtime_error(
@@ -237,6 +244,7 @@ bool check_against_cpu(const Options& options, const SimParams& params,
 
 int run(GpuContext& gpu, const Options& options) {
   SimParams params{};
+  params.cells = options.cells;
   params.kernel = options.kernel;
   params.strategy = options.strategy;
   ParticleState initial;
@@ -257,6 +265,22 @@ int run(GpuContext& gpu, const Options& options) {
                sim->num_particles(), params.cells, sim->derived().dt);
 
   const PoolAndFence pf(gpu);
+  if (options.warmup > 0) {
+    RecordedBatch warm_full(gpu, pf.pool, *sim,
+                            std::min(kBatch, options.warmup), false);
+    const uint32_t warm_batches = options.warmup / warm_full.substeps();
+    PassTotals discard;
+    for (uint32_t b = 0; b < warm_batches; ++b) {
+      warm_full.run(gpu, pf.fence, discard);
+    }
+    if (const uint32_t warm_rest = options.warmup % warm_full.substeps();
+        warm_rest != 0) {
+      RecordedBatch warm_rem(gpu, pf.pool, *sim, warm_rest, false);
+      warm_rem.run(gpu, pf.fence, discard);
+    }
+    sim->upload(initial);
+  }
+
   PassTotals totals;
   double wall_ms = 0.0;
   ParticleState result;
@@ -372,7 +396,8 @@ int run(GpuContext& gpu, const Options& options) {
     std::println("snapshot: {}", options.dump->string());
   }
   if (options.bench) {
-    write_bench(*options.bench, gpu, options, *sim, totals, ms_per_substep);
+    write_bench(*options.bench, gpu, options, *sim, totals, ms_per_substep,
+                wall_ms);
     std::println("bench: {}", options.bench->string());
   }
   return ok ? 0 : 1;

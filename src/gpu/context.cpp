@@ -283,12 +283,35 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
         std::string("no Vulkan device has a graphics+compute queue with "
                     "timestamp support"));
   }
-  const auto chosen =
-      std::ranges::min_element(usable, {}, [](const Candidate& c) {
-        return device_type_rank(c.device.properties.deviceType);
-      });
+  auto chosen = std::ranges::min_element(usable, {}, [](const Candidate& c) {
+    return device_type_rank(c.device.properties.deviceType);
+  });
 
-  const vkb::DeviceBuilder device_builder(chosen->device);
+  bool has_float32_atomic_add = false;
+  VkPhysicalDeviceShaderAtomicFloatFeaturesEXT atomic_float_enable{};
+  atomic_float_enable.sType =
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT;
+  if (chosen->device.is_extension_present(
+          VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME)) {
+    VkPhysicalDeviceShaderAtomicFloatFeaturesEXT atomic_float_supported{};
+    atomic_float_supported.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT;
+    VkPhysicalDeviceFeatures2 features2{};
+    features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    features2.pNext = &atomic_float_supported;
+    vkGetPhysicalDeviceFeatures2(chosen->device.physical_device, &features2);
+    if (atomic_float_supported.shaderBufferFloat32AtomicAdd == VK_TRUE &&
+        chosen->device.enable_extension_if_present(
+            VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME)) {
+      atomic_float_enable.shaderBufferFloat32AtomicAdd = VK_TRUE;
+      has_float32_atomic_add = true;
+    }
+  }
+
+  vkb::DeviceBuilder device_builder(chosen->device);
+  if (has_float32_atomic_add) {
+    device_builder.add_pNext(&atomic_float_enable);
+  }
   auto device = device_builder.build();
   if (!device) {
     return std::unexpected(
@@ -297,6 +320,7 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   ctx->physical_device_ = chosen->device.physical_device;
   ctx->device_ = device->device;
   ctx->queue_family_ = chosen->family;
+  ctx->float32_atomic_add_ = has_float32_atomic_add;
   volkLoadDevice(ctx->device_);
   vkGetDeviceQueue(ctx->device_, ctx->queue_family_, 0, &ctx->queue_);
 
@@ -314,8 +338,10 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
       VK_API_VERSION_PATCH(props.properties.apiVersion));
   ctx->timestamp_period_ns_ =
       static_cast<double>(props.properties.limits.timestampPeriod);
-  ctx->max_compute_groups_x_ =
-      props.properties.limits.maxComputeWorkGroupCount[0];
+  ctx->max_compute_groups_ = {
+      props.properties.limits.maxComputeWorkGroupCount[0],
+      props.properties.limits.maxComputeWorkGroupCount[1],
+      props.properties.limits.maxComputeWorkGroupCount[2]};
 
   uint32_t family_count = 0;
   vkGetPhysicalDeviceQueueFamilyProperties(ctx->physical_device_, &family_count,
