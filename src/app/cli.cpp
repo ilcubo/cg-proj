@@ -62,6 +62,7 @@ std::expected<Options, std::string> parse_cli(
   // (checked after the loop, so the order of the options does not matter).
   std::optional<std::string_view> run_only;
   std::optional<std::string_view> viewer_only;
+  bool trace_every_set = false;
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
     if (arg == "--selftest") {
@@ -181,6 +182,25 @@ std::expected<Options, std::string> parse_cli(
       options.check_every = *n;
       options.check = true;
       run_only = run_only.value_or(arg);
+    } else if (arg == "--trace") {
+      const auto value = take_value(args, i, arg, "a CSV file path");
+      if (!value) {
+        return Error(value.error());
+      }
+      options.trace = std::filesystem::path(std::string(*value));
+      run_only = run_only.value_or(arg);
+    } else if (arg == "--trace-every") {
+      const auto value = take_value(args, i, arg, "a positive step interval");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "a positive step interval");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.trace_every = *n;
+      trace_every_set = true;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);
@@ -190,6 +210,9 @@ std::expected<Options, std::string> parse_cli(
   }
   if (options.selftest && options.run) {
     return Error(std::string("--selftest and --run cannot be combined"));
+  }
+  if (trace_every_set && !options.trace) {
+    return Error(std::string("--trace-every needs --trace"));
   }
   if (run_only && !options.run) {
     return Error(std::string(*run_only) + " needs --run");
