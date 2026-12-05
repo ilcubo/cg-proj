@@ -35,14 +35,27 @@ enable_testing()
 # --- ckmpm_core: everything except the entry point --------------------------
 add_library(ckmpm_core STATIC
     src/app/cli.cpp
+    src/app/run_sim.cpp
+    src/gpu/buffer.cpp
+    src/gpu/commands.cpp
+    src/gpu/compute.cpp
     src/gpu/context.cpp
     src/gpu/selftest.cpp
     src/gpu/timer.cpp
     src/gpu/vma.cpp
+    src/sim/cpu_stub.cpp
+    src/sim/gpu_simulator.cpp
+    src/sim/metrics.cpp
+    src/sim/scene.cpp
+    src/sim/sim_params.cpp
+    src/sim/snapshot.cpp
     src/viewer/imgui_layer.cpp
+    src/viewer/point_renderer.cpp
     src/viewer/swapchain.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
+# shaders/shared/sim_shared.h is included by both C++ and GLSL.
+target_include_directories(ckmpm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
 target_compile_definitions(ckmpm_core PUBLIC CKMPM_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ckmpm_core PUBLIC
     Vulkan::Headers
@@ -53,7 +66,14 @@ target_link_libraries(ckmpm_core PUBLIC
     glm::glm
     imgui)
 ckmpm_add_shaders(TARGET ckmpm_core SOURCES
-    shaders/selftest.comp)
+    shaders/selftest.comp
+    shaders/clear_grid.comp
+    shaders/material.comp
+    shaders/p2g.comp
+    shaders/grid_update.comp
+    shaders/g2p.comp
+    shaders/points.vert
+    shaders/points.frag)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------
@@ -84,7 +104,12 @@ endif()
 add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_cli.cpp
+    tests/test_metrics.cpp
+    tests/test_scene.cpp
+    tests/test_snapshot.cpp
+    tests/test_gpu_math.cpp
     tests/test_shaders.cpp
+    tests/test_sim_params.cpp
     tests/test_timer_math.cpp)
 target_link_libraries(ckmpm_tests PRIVATE ckmpm_core doctest::doctest)
 ckmpm_set_warnings(ckmpm_tests)

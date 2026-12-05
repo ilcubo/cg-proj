@@ -1,0 +1,15 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// placeholder: replaced by lane B (normalize, gravity, slip walls on grid
+// `push.grid`, docs/methods/mpm-equations.md section 6.4). Reads, writes
+// nothing.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint node = gl_GlobalInvocationID.x;
+  if (node >= sim.grid_dims.w) {
+    return;
+  }
+  const vec4 g = grid[push.grid * sim.grid_dims.w + node];
+}

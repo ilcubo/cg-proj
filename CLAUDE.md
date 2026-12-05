@@ -78,6 +78,8 @@ and release steps: `CONTRIBUTING.md`.
 - Swapchain is UNORM; render linear offscreen and encode before ImGui:
   `docs/methods/rendering.md`.
 - Every GPU pass is wrapped in a timestamp scope.
+- Simulation layout, pass order, how to add a pass/buffer/scene, lane
+  ownership: `docs/methods/sim-base.md`. Equations: `docs/methods/mpm-equations.md`.
 - No claims without numbers (record them in `docs/results/`).
 - The CPU reference checks the GPU, not the other way round.
 - No LICENSE file yet; do not add one.

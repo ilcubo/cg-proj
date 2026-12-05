@@ -4,6 +4,43 @@
 
 namespace ckmpm {
 
+namespace {
+
+using Error = std::unexpected<std::string>;
+
+// The value after option `name`, or an error if it is missing or looks like
+// another option.
+std::expected<std::string_view, std::string> take_value(
+    std::span<const std::string_view> args, std::size_t& i,
+    std::string_view name, std::string_view what) {
+  if (i + 1 >= args.size() || args[i + 1].empty() ||
+      args[i + 1].starts_with("--")) {
+    return Error(std::string(name) + " needs " + std::string(what));
+  }
+  return args[++i];
+}
+
+std::expected<uint32_t, std::string> positive(std::string_view value,
+                                              std::string_view name,
+                                              std::string_view what) {
+  uint32_t n = 0;
+  const auto [end, ec] =
+      std::from_chars(value.data(), value.data() + value.size(), n);
+  if (ec != std::errc{} || end != value.data() + value.size() || n == 0) {
+    return Error(std::string(name) + " needs " + std::string(what) + ", got '" +
+                 std::string(value) + "'");
+  }
+  return n;
+}
+
+std::string bad_value(std::string_view name, std::string_view value,
+                      std::string_view allowed) {
+  return std::string(name) + " must be " + std::string(allowed) + ", got '" +
+         std::string(value) + "'";
+}
+
+}  // namespace
+
 std::expected<Options, std::string> parse_cli(
     std::span<const std::string_view> args) {
   Options options;
@@ -17,30 +54,78 @@ std::expected<Options, std::string> parse_cli(
     } else if (arg == "--require-validation") {
       options.require_validation = true;
     } else if (arg == "--adapter") {
-      if (i + 1 >= args.size() || args[i + 1].empty() ||
-          args[i + 1].starts_with("--")) {
-        return std::unexpected(std::string("--adapter needs a GPU name"));
+      const auto value = take_value(args, i, arg, "a GPU name");
+      if (!value) {
+        return Error(value.error());
       }
-      options.adapter = std::string(args[++i]);
+      options.adapter = std::string(*value);
     } else if (arg == "--frames") {
       if (i + 1 >= args.size()) {
-        return std::unexpected(
-            std::string("--frames needs a positive frame count"));
+        return Error(std::string("--frames needs a positive frame count"));
       }
-      const std::string_view value = args[++i];
-      uint32_t frames = 0;
-      const auto [end, ec] =
-          std::from_chars(value.data(), value.data() + value.size(), frames);
-      if (ec != std::errc{} || end != value.data() + value.size() ||
-          frames == 0) {
-        return std::unexpected("--frames needs a positive frame count, got '" +
-                               std::string(value) + "'");
+      const auto n = positive(args[++i], arg, "a positive frame count");
+      if (!n) {
+        return Error(n.error());
       }
-      options.frames = frames;
+      options.frames = *n;
     } else if (arg == "--exercise-window") {
       options.exercise_window = true;
+    } else if (arg == "--run") {
+      options.run = true;
+      options.headless = true;  // a run never opens a window
+    } else if (arg == "--kernel") {
+      const auto value = take_value(args, i, arg, "q or ck");
+      if (!value) {
+        return Error(value.error());
+      }
+      if (*value == "q") {
+        options.kernel = Kernel::Quadratic;
+      } else if (*value == "ck") {
+        options.kernel = Kernel::Compact;
+      } else {
+        return Error(bad_value(arg, *value, "q or ck"));
+      }
+    } else if (arg == "--strategy") {
+      const auto value = take_value(args, i, arg, "glink, gcoop or satom");
+      if (!value) {
+        return Error(value.error());
+      }
+      if (*value == "glink") {
+        options.strategy = Strategy::GLink;
+      } else if (*value == "gcoop") {
+        options.strategy = Strategy::GCoop;
+      } else if (*value == "satom") {
+        options.strategy = Strategy::SAtom;
+      } else {
+        return Error(bad_value(arg, *value, "glink, gcoop or satom"));
+      }
+    } else if (arg == "--scene") {
+      const auto value = take_value(args, i, arg, "a scene name");
+      if (!value) {
+        return Error(value.error());
+      }
+      options.scene = std::string(*value);
+    } else if (arg == "--steps") {
+      const auto value = take_value(args, i, arg, "a positive step count");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "a positive step count");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.steps = *n;
+    } else if (arg == "--dump" || arg == "--bench") {
+      const auto value = take_value(args, i, arg, "a file path");
+      if (!value) {
+        return Error(value.error());
+      }
+      (arg == "--dump" ? options.dump : options.bench) =
+          std::filesystem::path(std::string(*value));
+    } else if (arg == "--check") {
+      options.check = true;
     } else {
-      return std::unexpected("unknown option '" + std::string(arg) + "'");
+      return Error("unknown option '" + std::string(arg) + "'");
     }
   }
   return options;

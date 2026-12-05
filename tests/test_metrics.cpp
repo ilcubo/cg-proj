@@ -1,0 +1,126 @@
+#include "sim/metrics.hpp"
+#include "sim/sim_params.hpp"
+#include "sim/particles.hpp"
+
+#include <doctest/doctest.h>
+
+#include <limits>
+#include <stdexcept>
+
+using namespace ckmpm;
+
+namespace {
+
+ParticleState sample() {
+  ParticleState s = ParticleState::with_count(4);
+  for (size_t i = 0; i < 4; ++i) {
+    const auto k = static_cast<double>(i + 1);
+    s.x[i] = {0.1 * k, 0.2, 0.3};
+    s.v[i] = {k, -k, 0.5};
+  }
+  return s;
+}
+
+}  // namespace
+
+TEST_CASE("compare: identical states have zero error") {
+  const ParticleState a = sample();
+  const Errors e = compare(a, a, 1.0, 1e-6);
+  CHECK(e.pos_rmse_norm == 0.0);
+  CHECK(e.vel_rel_l2 == 0.0);
+  CHECK(e.F_rel_fro == 0.0);
+  CHECK(within(e, kTolerance));
+}
+
+TEST_CASE("compare: a uniform shift of 1e-3 domain is 1e-3 position error") {
+  const ParticleState ref = sample();
+  ParticleState test = ref;
+  for (auto& x : test.x) {
+    x.x += 2e-3;  // domain 2.0
+  }
+  const Errors e = compare(test, ref, 2.0, 1e-6);
+  CHECK(e.pos_rmse_norm == doctest::Approx(1e-3));
+}
+
+TEST_CASE("compare: velocity and F errors are relative") {
+  const ParticleState ref = sample();
+  ParticleState test = ref;
+  for (auto& v : test.v) {
+    v *= 1.01;
+  }
+  for (auto& f : test.F) {
+    f *= 1.02;
+  }
+  const Errors e = compare(test, ref, 1.0, 1e-6);
+  CHECK(e.vel_rel_l2 == doctest::Approx(0.01));
+  CHECK(e.F_rel_fro == doctest::Approx(0.02));
+  CHECK_FALSE(within(e, kTolerance));
+}
+
+TEST_CASE("compare: zero reference velocity uses the floor, no NaN") {
+  const ParticleState a = ParticleState::with_count(5);
+  const Errors e = compare(a, a, 1.0, 0.01);
+  CHECK(e.vel_rel_l2 == 0.0);
+  ParticleState b = a;
+  b.v[0].x = 1e-9;
+  const Errors f = compare(b, a, 1.0, 0.01);
+  CHECK(f.vel_rel_l2 > 0.0);
+  CHECK(f.vel_rel_l2 < 1.0);
+}
+
+TEST_CASE("compare: a settled scene's FP32-sized velocity noise passes") {
+  // Reference at rest up to 1e-5 m/s; the test differs by 1e-5 m/s per
+  // particle. Against a floor of |g| dt per particle this is far inside the
+  // 1e-2 tolerance; against the norm of the reference alone it would be ~1.
+  const size_t n = 100;
+  ParticleState ref = ParticleState::with_count(n);
+  ParticleState test = ParticleState::with_count(n);
+  for (size_t p = 0; p < n; ++p) {
+    ref.v[p].y = 1e-5;
+    test.v[p].y = 2e-5;
+  }
+  const double scale = 9.81 * 8e-4;
+  const Errors e = compare(test, ref, 1.0, scale);
+  CHECK(e.vel_rel_l2 == doctest::Approx(1e-5 / scale));
+  CHECK(e.vel_rel_l2 < kTolerance.vel_rel_l2);
+}
+
+TEST_CASE("velocity_scale is |g| dt") {
+  const SimParams p;
+  const Derived d = derive(p);
+  CHECK(velocity_scale(p, d) == doctest::Approx(9.81 * d.dt));
+}
+
+TEST_CASE("compare: size mismatch throws") {
+  CHECK_THROWS_AS(compare(ParticleState::with_count(2),
+                          ParticleState::with_count(3), 1.0, 1e-6),
+                  std::invalid_argument);
+}
+
+TEST_CASE("within: NaN is never within tolerance") {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  CHECK_FALSE(within(Errors{nan, 0.0, 0.0}, kTolerance));
+  CHECK_FALSE(within(Errors{0.0, nan, 0.0}, kTolerance));
+  CHECK_FALSE(within(Errors{0.0, 0.0, nan}, kTolerance));
+  CHECK(within(Errors{1e-3, 1e-2, 1e-2}, kTolerance));
+  CHECK_FALSE(within(Errors{1.1e-3, 0.0, 0.0}, kTolerance));
+}
+
+TEST_CASE("check_validity: finite and min det F") {
+  ParticleState s = ParticleState::with_count(3);
+  s.F[1] = glm::dmat3(0.5);  // det 0.125
+  const Validity v = check_validity(s);
+  CHECK(v.finite);
+  CHECK(v.min_det_F == doctest::Approx(0.125));
+
+  s.x[2].y = std::numeric_limits<double>::quiet_NaN();
+  CHECK_FALSE(check_validity(s).finite);
+
+  s = ParticleState::with_count(1);
+  s.v[0].z = std::numeric_limits<double>::infinity();
+  CHECK_FALSE(check_validity(s).finite);
+
+  s = ParticleState::with_count(1);
+  s.F[0] = glm::dmat3(-1.0);  // inverted element
+  CHECK(check_validity(s).min_det_F < 0.0);
+}

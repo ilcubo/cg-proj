@@ -1,13 +1,23 @@
 #include "viewer/viewer.hpp"
 
+#include "gpu/barrier.hpp"
 #include "gpu/context.hpp"
 #include "gpu/timer.hpp"
+#include "sim/gpu_simulator.hpp"
+#include "sim/particles.hpp"
+#include "sim/scene.hpp"
 #include "viewer/imgui_layer.hpp"
+#include "viewer/point_renderer.hpp"
 #include "viewer/swapchain.hpp"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
 
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
+
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -26,7 +36,11 @@ namespace ckmpm {
 namespace {
 
 constexpr uint32_t kFramesInFlight = 2;
-constexpr uint32_t kMaxTimerScopes = 16;
+// Simulation substeps per rendered frame (spec section 9: fixed 8).
+constexpr uint32_t kSubstepsPerFrame = 8;
+// Simulation scopes plus "points" and "imgui".
+constexpr uint32_t kMaxTimerScopes =
+    (kSubstepsPerFrame * GpuSimulator::kMaxScopesPerSubstep) + 2;
 constexpr int kInitialWidth = 1280;
 constexpr int kInitialHeight = 720;
 constexpr double kSmoothing =
@@ -144,7 +158,18 @@ class Stats {
     cpu_sum_ms_ += ms;
     ++cpu_samples_;
   }
-  void add_gpu(const std::vector<TimedScope>& scopes) {
+  // One frame's scopes; scopes with the same name (one per substep or grid)
+  // are summed first, so each stat is a per-frame total.
+  void add_gpu(const std::vector<TimedScope>& frame_scopes) {
+    std::vector<TimedScope> scopes;
+    for (const auto& s : frame_scopes) {
+      auto it = std::ranges::find(scopes, s.name, &TimedScope::name);
+      if (it == scopes.end()) {
+        scopes.push_back(s);
+      } else {
+        it->ms += s.ms;
+      }
+    }
     for (const auto& s : scopes) {
       GpuStat* stat = nullptr;
       for (auto& g : gpu_) {
@@ -328,14 +353,39 @@ void begin_rendering(VkCommandBuffer cmd, VkImageView view, VkExtent2D extent,
   vkCmdBeginRendering(cmd, &info);
 }
 
-// Records one frame: clear pass, then ImGui, each in its own timer scope. Later
-// passes (simulation, particles) go between them, each in a scope.
+// What the frame draws and whether it advances the simulation.
+struct SimView {
+  const GpuSimulator* sim;
+  const PointRenderer* points;
+  bool step;  // record kSubstepsPerFrame substeps this frame
+  glm::mat4 view_proj;
+};
+
+// Fixed camera on the domain [0, L]^3: from (0.5, 0.6, 2.2) L towards the
+// centre, 45 degree vertical field of view, Vulkan clip space (y down, z in
+// [0, 1]).
+glm::mat4 camera(double domain, VkExtent2D extent) {
+  const auto l = static_cast<float>(domain);
+  const glm::mat4 view =
+      glm::lookAt(glm::vec3(0.5F, 0.6F, 2.2F) * l, glm::vec3(0.5F) * l,
+                  glm::vec3(0.0F, 1.0F, 0.0F));
+  const float aspect =
+      static_cast<float>(extent.width) / static_cast<float>(extent.height);
+  glm::mat4 proj =
+      glm::perspectiveRH_ZO(glm::radians(45.0F), aspect, 0.01F * l, 10.0F * l);
+  proj[1][1] *= -1.0F;
+  return proj * view;
+}
+
+// Records one frame: the simulation substeps (unless paused), the particles
+// (with the clear) and ImGui, each pass in its own timer scope.
 void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
-                  uint32_t image_index, ImGuiLayer& imgui) {
+                  uint32_t image_index, ImGuiLayer& imgui,
+                  const SimView& view) {
   VkCommandBuffer cmd = frame.cmd;
   GpuTimer& timer = *frame.timer;
   const VkImage image = swapchain.image(image_index);
-  const VkImageView view = swapchain.view(image_index);
+  const VkImageView image_view = swapchain.view(image_index);
   const VkExtent2D extent = swapchain.extent();
 
   check(vkResetCommandPool(device, frame.pool, 0), "vkResetCommandPool");
@@ -344,6 +394,15 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
   check(vkBeginCommandBuffer(cmd, &begin_info), "vkBeginCommandBuffer");
   timer.reset(cmd);
+
+  if (view.step) {
+    // The previous frame's vertex shader may still read the positions this
+    // frame's g2p overwrites (frames in flight): execution dependency only.
+    memory_barrier(cmd, VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT, VK_ACCESS_2_NONE,
+                   VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_NONE);
+    view.sim->record(cmd, &timer, kSubstepsPerFrame);
+    compute_to_vertex(cmd);
+  }
 
   // The acquire semaphore is waited at COLOR_ATTACHMENT_OUTPUT, so the layout
   // transition chains after it on that stage.
@@ -354,10 +413,11 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
                 VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
                 VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
-  const uint32_t clear_scope = timer.begin(cmd, "clear");
-  begin_rendering(cmd, view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
+  const uint32_t points_scope = timer.begin(cmd, "points");
+  begin_rendering(cmd, image_view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
+  view.points->record(cmd, view.sim->num_particles(), view.view_proj, extent);
   vkCmdEndRendering(cmd);
-  timer.end(cmd, clear_scope);
+  timer.end(cmd, points_scope);
 
   image_barrier(cmd, image, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -368,7 +428,7 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
                     VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
 
   const uint32_t imgui_scope = timer.begin(cmd, "imgui");
-  begin_rendering(cmd, view, extent, VK_ATTACHMENT_LOAD_OP_LOAD);
+  begin_rendering(cmd, image_view, extent, VK_ATTACHMENT_LOAD_OP_LOAD);
   imgui.record(cmd);
   vkCmdEndRendering(cmd);
   timer.end(cmd, imgui_scope);
@@ -382,8 +442,36 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
 }
 
+// Simulation controls shown in the panel.
+struct SimControls {
+  bool paused = false;
+  bool reset = false;  // set by the Reset button, consumed by the loop
+};
+
+void build_sim_panel(const GpuSimulator& sim, const Stats& stats,
+                     SimControls& controls) {
+  const SimParams& p = sim.params();
+  ImGui::Text("Kernel: %s%s",
+              p.kernel == Kernel::Compact ? "CK (two grids)" : "quadratic",
+              placeholder_physics(p.kernel) ? " (placeholder passes)" : "");
+  ImGui::Text("Particles: %u, grid %u^3, dt %.3g s", sim.num_particles(),
+              p.cells, sim.derived().dt);
+  // Simulated time per frame over the frame interval.
+  const double frame_ms = stats.cpu_avg_ms();
+  const double sim_ms = kSubstepsPerFrame * sim.derived().dt * 1000.0;
+  ImGui::Text("Substeps/frame: %u, sim time / real time: %.3f",
+              kSubstepsPerFrame,
+              controls.paused || frame_ms <= 0.0 ? 0.0 : sim_ms / frame_ms);
+  ImGui::Checkbox("Pause", &controls.paused);
+  ImGui::SameLine();
+  if (ImGui::Button("Reset")) {
+    controls.reset = true;
+  }
+}
+
 void build_panel(const GpuContext& ctx, const Swapchain& swapchain,
-                 const Stats& stats, VkPresentModeKHR& requested_mode) {
+                 const Stats& stats, VkPresentModeKHR& requested_mode,
+                 const GpuSimulator& sim, SimControls& controls) {
   ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
   ImGui::Begin("ckmpm");
   ImGui::Text("Device: %s", ctx.device_name().c_str());
@@ -391,6 +479,8 @@ void build_panel(const GpuContext& ctx, const Swapchain& swapchain,
   ImGui::Text("Validation: %s (%u errors)",
               ctx.validation_enabled() ? "on" : "off",
               ctx.validation_error_count());
+  ImGui::Separator();
+  build_sim_panel(sim, stats, controls);
   ImGui::Separator();
   const double cpu_ms = stats.cpu_avg_ms();
   // Includes vsync / present waits, so with FIFO this is the display refresh
@@ -459,6 +549,13 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       size;  // size the swapchain was last requested for
   ImGuiLayer imgui(ctx, window, swapchain.format(), kFramesInFlight);
   FrameRing frames(ctx);
+  SimParams params{};
+  params.kernel = options.kernel;
+  params.strategy = options.strategy;
+  const ParticleState initial = make_scene(params, options.scene);
+  const auto sim = GpuSimulator::create(ctx, params, initial);
+  const PointRenderer points(ctx, swapchain.format(), sim->positions());
+  SimControls controls;
   const DeviceIdleGuard idle_guard{
       device};  // destroyed first: GPU idle before the rest
 
@@ -607,11 +704,20 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     last_frame_start = now;
 
     imgui.new_frame();
-    build_panel(ctx, swapchain, stats, requested_mode);
+    build_panel(ctx, swapchain, stats, requested_mode, *sim, controls);
     imgui.end_frame();
+    if (controls.reset) {
+      vkDeviceWaitIdle(device);  // no frame in flight reads the buffers
+      sim->upload(initial);
+      controls.reset = false;
+    }
 
     check(vkResetFences(device, 1, &frame.fence), "vkResetFences");
-    record_frame(device, frame, swapchain, image_index, imgui);
+    const SimView view{.sim = sim.get(),
+                       .points = &points,
+                       .step = !controls.paused,
+                       .view_proj = camera(params.domain, swapchain.extent())};
+    record_frame(device, frame, swapchain, image_index, imgui, view);
 
     VkSemaphoreSubmitInfo wait{};
     wait.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
@@ -635,6 +741,9 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     check(vkQueueSubmit2(ctx.queue(), 1, &submit, frame.fence),
           "vkQueueSubmit2");
     frame.timer_pending = true;
+    if (view.step) {
+      sim->advance_counters(kSubstepsPerFrame);
+    }
 
     const VkSwapchainKHR handle = swapchain.handle();
     VkPresentInfoKHR present{};

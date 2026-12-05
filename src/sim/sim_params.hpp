@@ -1,0 +1,61 @@
+#pragma once
+
+#include <glm/vec3.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+#include "shared/sim_shared.h"
+
+namespace ckmpm {
+
+enum class Kernel : uint8_t { Quadratic, Compact };
+enum class Strategy : uint8_t { GLink, GCoop, SAtom };
+
+// User-facing simulation parameters (SI units).
+struct SimParams {
+  double domain = 1.0;  // cube side length in m
+  uint32_t cells = 32;  // grid cells per axis
+  uint32_t ppc = 8;     // particles per cell
+  double E = 1e5;       // Young's modulus
+  double nu = 0.3;      // Poisson's ratio
+  double rho = 1000.0;
+  glm::dvec3 gravity{0.0, -9.81, 0.0};
+  double cfl = 0.3;
+  std::optional<double> dt_override;
+  Kernel kernel = Kernel::Quadratic;
+  Strategy strategy = Strategy::GLink;
+};
+
+// True while the GPU passes for `kernel` are placeholders (ballistic g2p, no
+// P2G physics; docs/methods/sim-base.md). Lane B flips one kernel at a time as
+// its real passes land, so a placeholder timing is never labelled real.
+inline constexpr std::array<bool, 2> kPlaceholderPhysics{
+    true,  // Kernel::Quadratic
+    true,  // Kernel::Compact
+};
+constexpr bool placeholder_physics(Kernel kernel) {
+  return kPlaceholderPhysics.at(static_cast<size_t>(kernel));
+}
+
+// Quantities computed from SimParams.
+struct Derived {
+  double dx, inv_dx, dt, mu, lambda;
+  double particle_volume, particle_mass;
+  double wall_lo, wall_hi;  // wall planes (same on every axis), in m
+  uint32_t num_grids, nodes_per_axis, nodes_per_grid;
+};
+
+// Throws std::invalid_argument for cells == 0, ppc == 0, a non-positive
+// domain, nu outside (-1, 0.5) or a non-positive E or rho.
+Derived derive(const SimParams& params);
+
+// Rounds to float32 for the GPU. Grid convention: nodes per axis = cells + 1;
+// the quadratic kernel has one grid at offset 0, the compact kernel two grids
+// at +0.25 and -0.25 cells.
+gpu::SimUniforms make_uniforms(const SimParams& params, const Derived& derived,
+                               uint32_t num_particles);
+
+}  // namespace ckmpm

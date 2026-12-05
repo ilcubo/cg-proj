@@ -1,0 +1,14 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// placeholder: replaced by lane B (MLS/APIC P2G into grid `push.grid`,
+// docs/methods/mpm-equations.md section 6.3). Reads x, writes nothing.
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec4 x = px[p];
+}
