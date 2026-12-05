@@ -1,0 +1,60 @@
+#pragma once
+
+#include "sim/sim_params.hpp"
+
+#include <cstdint>
+#include <filesystem>
+#include <expected>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+
+namespace ckmpm {
+
+// Command-line options for the ckmpm executable.
+struct Options {
+  bool selftest = false;  // --selftest: headless GPU check, then exit
+  bool headless = false;  // --headless: no window
+  bool require_validation =
+      false;  // --require-validation: missing layers is an error
+  std::optional<std::string>
+      adapter;  // --adapter <name>: pick GPU by name substring
+  // Verification aids (not in the original brief): run the viewer unattended.
+  std::optional<uint32_t>
+      frames;  // --frames <n>: render n frames (n > 0), then exit
+  bool exercise_window =
+      false;  // --exercise-window: resize/maximize/minimize the window
+  bool fullscreen = false;  // --fullscreen: viewer window fullscreen
+
+  // Simulation (--run is a headless run; the viewer also uses kernel,
+  // strategy and scene).
+  bool run = false;  // --run: headless simulation run, then exit
+  Kernel kernel = Kernel::Quadratic;    // --kernel q|ck
+  Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|gcser|satom
+  // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
+  // --strategy gcoop).
+  uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  std::string scene = "block";  // --scene <name>
+  uint32_t cells = 32;          // --cells <n>, n > 0 (--run and the viewer)
+  uint32_t steps = 100;         // --steps <n>, n > 0
+  uint32_t warmup = 0;          // --warmup <n>, n >= 0
+  std::optional<std::filesystem::path> dump;   // --dump <file.ckps>
+  std::optional<std::filesystem::path> bench;  // --bench <file.json>
+  bool check = false;  // --check: compare against the CPU reference
+  std::optional<uint32_t> check_every;  // --check-every <n>: compare every n
+                                        // steps (implies --check)
+  // --trace <file.csv>: write energies, extents and probes every
+  // --trace-every <n> steps (default 100; needs --trace).
+  std::optional<std::filesystem::path> trace;
+  uint32_t trace_every = 100;
+  // --no-pass-timers: time only whole batches (no per-pass timestamps, so
+  // nothing is inserted between passes).
+  bool pass_timers = true;
+};
+
+// Parses arguments (without argv[0]). Returns an error message on bad input.
+std::expected<Options, std::string> parse_cli(
+    std::span<const std::string_view> args);
+
+}  // namespace ckmpm

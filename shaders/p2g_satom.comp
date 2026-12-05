@@ -1,0 +1,72 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_shader_atomic_float : require
+// S-atom P2G scatter: one thread per particle, scattering momentum and mass
+// into the grid(s) via VK_EXT_shader_atomic_float (shaderBufferFloat32AtomicAdd).
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec3 x_p = px[p].xyz;
+  const vec3 v_p = pv[p].xyz;
+  const mat3 A_p = load_A(p);
+  const float dx = sim.h.x;
+  const float inv_dx = sim.h.y;
+  const float m_p = sim.h.z;
+  const vec3 mp_vp = m_p * v_p;
+
+  if (sim.counts.z == kKernelQuadratic) {
+    const ivec3 base = q_base(x_p);
+    const vec3 u = x_p * inv_dx - vec3(base);
+    const float wx[3] = float[3](
+        q_weight_1d(u.x, 0), q_weight_1d(u.x, 1), q_weight_1d(u.x, 2));
+    const float wy[3] = float[3](
+        q_weight_1d(u.y, 0), q_weight_1d(u.y, 1), q_weight_1d(u.y, 2));
+    const float wz[3] = float[3](
+        q_weight_1d(u.z, 0), q_weight_1d(u.z, 1), q_weight_1d(u.z, 2));
+    for (int oz = 0; oz < 3; ++oz) {
+      for (int oy = 0; oy < 3; ++oy) {
+        const float wyz = wy[oy] * wz[oz];
+        for (int ox = 0; ox < 3; ++ox) {
+          const float w = wx[ox] * wyz;
+          const ivec3 ijk = base + ivec3(ox, oy, oz);
+          const vec3 d_ip = vec3(ijk) * dx - x_p;
+          const vec3 mom = w * (mp_vp + A_p * d_ip);
+          const uint idx = node_index(0u, ijk);
+          atomicAdd(grid[idx].x, mom.x);
+          atomicAdd(grid[idx].y, mom.y);
+          atomicAdd(grid[idx].z, mom.z);
+          atomicAdd(grid[idx].w, w * m_p);
+        }
+      }
+    }
+  } else {
+    for (uint g = 0u; g < 2u; ++g) {
+      const vec3 g_off = sim.grid_offset[g].xyz;
+      const ivec3 base = ck_base(x_p, g);
+      const vec3 u = x_p * inv_dx - (vec3(base) + g_off);
+      const vec3 w0 = k1_weight(u);
+      const vec3 w[2] = vec3[2](w0, 1.0 - w0);
+      for (int oz = 0; oz < 2; ++oz) {
+        for (int oy = 0; oy < 2; ++oy) {
+          const float wyz = w[oy].y * w[oz].z;
+          for (int ox = 0; ox < 2; ++ox) {
+            const float weight = w[ox].x * wyz;
+            const ivec3 ijk = base + ivec3(ox, oy, oz);
+            const vec3 d_ip = (vec3(ijk) + g_off) * dx - x_p;
+            const vec3 mom = weight * (mp_vp + A_p * d_ip);
+            const uint idx = node_index(g, ijk);
+            atomicAdd(grid[idx].x, mom.x);
+            atomicAdd(grid[idx].y, mom.y);
+            atomicAdd(grid[idx].z, mom.z);
+            atomicAdd(grid[idx].w, weight * m_p);
+          }
+        }
+      }
+    }
+  }
+}

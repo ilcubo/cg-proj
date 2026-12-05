@@ -1,0 +1,95 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// G2P, APIC C, F update, advection, and safety clamp
+// (docs/methods/mpm-equations.md section 6.5).
+#include "shared/sim_shared.h"
+layout(local_size_x = kWorkgroupSize) in;
+
+void main() {
+  const uint p = gl_GlobalInvocationID.x;
+  if (p >= sim.counts.x) {
+    return;
+  }
+  const vec3 x_p = px[p].xyz;
+  const float inv_dx = sim.h.y;
+  const float dt = sim.gravity_dt.w;
+  const vec3 xp_grid = x_p * inv_dx;
+
+  vec3 v_new = vec3(0.0);
+  mat3 C_new = mat3(0.0);
+
+  if (sim.counts.z == kKernelQuadratic) {
+    const ivec3 base = q_base(x_p);
+    const vec3 u = xp_grid - vec3(base);
+    const vec3 w[3] = vec3[3](
+        0.5 * (1.5 - u) * (1.5 - u),
+        0.75 - (u - 1.0) * (u - 1.0),
+        0.5 * (u - 0.5) * (u - 0.5));
+    mat3 B_norm = mat3(0.0);
+    for (int oz = 0; oz < 3; ++oz) {
+      for (int oy = 0; oy < 3; ++oy) {
+        for (int ox = 0; ox < 3; ++ox) {
+          const float weight = w[ox].x * w[oy].y * w[oz].z;
+          const ivec3 ijk = base + ivec3(ox, oy, oz);
+          const vec3 v_i = grid[node_index(0u, ijk)].xyz;
+          const vec3 r_ip = vec3(ijk) - xp_grid;
+          v_new += weight * v_i;
+          B_norm += weight * outerProduct(v_i, r_ip);
+        }
+      }
+    }
+    C_new = (4.0 * inv_dx) * B_norm;
+  } else {
+    mat3 B_norm = mat3(0.0);
+    mat3 D_norm = mat3(0.0);
+    for (uint g = 0u; g < 2u; ++g) {
+      const vec3 g_off = sim.grid_offset[g].xyz;
+      const ivec3 base = ck_base(x_p, g);
+      const vec3 u = xp_grid - (vec3(base) + g_off);
+      const vec3 w0 = k1_weight(u);
+      const vec3 w[2] = vec3[2](w0, 1.0 - w0);
+      for (int oz = 0; oz < 2; ++oz) {
+        for (int oy = 0; oy < 2; ++oy) {
+          for (int ox = 0; ox < 2; ++ox) {
+            const float weight = w[ox].x * w[oy].y * w[oz].z;
+            const ivec3 ijk = base + ivec3(ox, oy, oz);
+            const vec3 v_i = grid[node_index(g, ijk)].xyz;
+            const vec3 r_ip = (vec3(ijk) + g_off) - xp_grid;
+            v_new += weight * v_i;
+            B_norm += weight * outerProduct(v_i, r_ip);
+            D_norm += weight * outerProduct(r_ip, r_ip);
+          }
+        }
+      }
+    }
+    v_new *= 0.5;
+    C_new = inv_dx * (B_norm * inverse(D_norm));
+  }
+
+  const mat3 F_new = (mat3(1.0) + dt * C_new) * load_F(p);
+  vec3 x_new = x_p + dt * v_new;
+
+  bool clamped = false;
+  const float safe_lo = sim.h.x;
+  for (int axis = 0; axis < 3; ++axis) {
+    const float safe_hi = float(sim.grid_dims[axis] - 2u) * sim.h.x;
+    // !(x >= lo): a NaN position is clamped too (equations section 6.5).
+    if (!(x_new[axis] >= safe_lo)) {
+      x_new[axis] = safe_lo;
+      v_new[axis] = 0.0;
+      clamped = true;
+    } else if (!(x_new[axis] <= safe_hi)) {
+      x_new[axis] = safe_hi;
+      v_new[axis] = 0.0;
+      clamped = true;
+    }
+  }
+  if (clamped) {
+    atomicAdd(counters[1], 1u);
+  }
+
+  px[p] = vec4(x_new, 0.0);
+  pv[p] = vec4(v_new, 0.0);
+  store_F(p, F_new);
+  store_C(p, C_new);
+}

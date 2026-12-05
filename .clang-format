@@ -1,0 +1,3 @@
+BasedOnStyle: Google
+# Include order matters (volk.h must precede vulkan headers).
+SortIncludes: Never

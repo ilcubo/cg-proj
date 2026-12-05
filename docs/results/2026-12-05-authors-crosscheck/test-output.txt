@@ -1,0 +1,4 @@
+affine ck: max |dx|/dx = 0, max |dv|/|v| = 5.54195e-13, max |dF|_F = 1.95764e-05, max |F_ref - I|_F = 0.000179549
+affine q: max |dx|/dx = 8.88178e-15, max |dv|/|v| = 7.23989e-12, max |dF|_F = 9.59046e-06, max |F_ref - I|_F = 0.000149277
+nonlinear ck: max |dx|/dx = 0, max |dv|/|v| = 4.71966e-13, max |dF|_F = 3.10644e-05, max |F_ref - I|_F = 0.000348496
+nonlinear q: max |dx|/dx = 8.88178e-15, max |dv|/|v| = 6.26162e-12, max |dF|_F = 1.70937e-05, max |F_ref - I|_F = 0.000264292

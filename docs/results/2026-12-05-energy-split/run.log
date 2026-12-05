@@ -1,0 +1,12 @@
+scene: block (6480 particles, 32 cells, dt 0.000808 s)
+simulated: 5000 steps, 4.040117 s
+scene: block (6480 particles, 32 cells, dt 0.000808 s)
+simulated: 5000 steps, 4.040117 s
+scene: jelly (4096 particles, 32 cells, dt 0.000808 s)
+simulated: 5000 steps, 4.040117 s
+scene: jelly (4096 particles, 32 cells, dt 0.000808 s)
+simulated: 5000 steps, 4.040117 s
+scene: block (57760 particles, 64 cells, dt 0.000404 s)
+scene: block (57760 particles, 64 cells, dt 0.000404 s)
+scene: jelly (32768 particles, 64 cells, dt 0.000404 s)
+scene: jelly (32768 particles, 64 cells, dt 0.000404 s)

@@ -1,0 +1,36 @@
+== q-32
+scene: cantilever-small (2560 particles, 32 cells, dt 0.0001143 s)
+ms/substep (GPU, whole batch): 0.204517
+simulated: 12300 steps, 1.405543 s
+validation errors: 0
+wall 3 s
+== ck-32
+scene: cantilever-small (2560 particles, 32 cells, dt 0.0001143 s)
+ms/substep (GPU, whole batch): 0.171304
+simulated: 12300 steps, 1.405543 s
+validation errors: 0
+wall 3 s
+== q-64
+scene: cantilever-small (20480 particles, 64 cells, dt 5.714e-05 s)
+ms/substep (GPU, whole batch): 1.231487
+simulated: 24600 steps, 1.405543 s
+validation errors: 0
+wall 32 s
+== ck-64
+scene: cantilever-small (20480 particles, 64 cells, dt 5.714e-05 s)
+ms/substep (GPU, whole batch): 1.203701
+simulated: 24600 steps, 1.405543 s
+validation errors: 0
+wall 32 s
+== q-128
+scene: cantilever-small (163840 particles, 128 cells, dt 2.857e-05 s)
+ms/substep (GPU, whole batch): 11.895299
+simulated: 49100 steps, 1.402686 s
+validation errors: 0
+wall 595 s
+== ck-128
+scene: cantilever-small (163840 particles, 128 cells, dt 2.857e-05 s)
+ms/substep (GPU, whole batch): 10.623900
+simulated: 49100 steps, 1.402686 s
+validation errors: 0
+wall 531 s

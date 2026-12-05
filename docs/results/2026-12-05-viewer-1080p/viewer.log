@@ -1,0 +1,108 @@
+== uniform q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 21.081
+gpu clear_grid ms (mean of 300): 0.4420
+gpu material ms (mean of 300): 1.8152
+gpu p2g ms (mean of 300): 14.4840
+gpu grid_update ms (mean of 300): 0.4672
+gpu g2p ms (mean of 300): 3.3421
+gpu points ms (mean of 300): 0.3665
+gpu imgui ms (mean of 300): 0.0163
+validation: off, errors: 0
+== uniform ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 19.988
+gpu clear_grid ms (mean of 300): 1.1519
+gpu material ms (mean of 300): 2.3654
+gpu p2g ms (mean of 300): 8.7747
+gpu grid_update ms (mean of 300): 0.9904
+gpu g2p ms (mean of 300): 2.4907
+gpu points ms (mean of 300): 0.3402
+gpu imgui ms (mean of 300): 0.0153
+validation: off, errors: 0
+== clustered q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 25.238
+gpu clear_grid ms (mean of 300): 0.5439
+gpu material ms (mean of 300): 1.7267
+gpu p2g ms (mean of 300): 19.3820
+gpu grid_update ms (mean of 300): 0.4319
+gpu g2p ms (mean of 300): 1.8886
+gpu points ms (mean of 300): 1.0995
+gpu imgui ms (mean of 300): 0.0166
+validation: off, errors: 0
+== clustered ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 20.163
+gpu clear_grid ms (mean of 300): 1.4040
+gpu material ms (mean of 300): 2.5263
+gpu p2g ms (mean of 300): 12.1212
+gpu grid_update ms (mean of 300): 0.9701
+gpu g2p ms (mean of 300): 1.6875
+gpu points ms (mean of 300): 1.1662
+gpu imgui ms (mean of 300): 0.0178
+validation: off, errors: 0
+== jelly q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 19.965
+gpu clear_grid ms (mean of 300): 0.4170
+gpu material ms (mean of 300): 0.6059
+gpu p2g ms (mean of 300): 7.6315
+gpu grid_update ms (mean of 300): 0.4002
+gpu g2p ms (mean of 300): 0.8745
+gpu points ms (mean of 300): 0.1621
+gpu imgui ms (mean of 300): 0.0141
+validation: off, errors: 0
+== jelly ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+swapchain (created): 1920x1080 FIFO (4 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (4 images; window 1920x1080 px)
+swapchain (present out of date/suboptimal): 1920x1080 FIFO (4 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 19.945
+gpu clear_grid ms (mean of 300): 1.0540
+gpu material ms (mean of 300): 1.3098
+gpu p2g ms (mean of 300): 5.1814
+gpu grid_update ms (mean of 300): 0.8403
+gpu g2p ms (mean of 300): 0.7770
+gpu points ms (mean of 300): 0.1625
+gpu imgui ms (mean of 300): 0.0143
+validation: off, errors: 0

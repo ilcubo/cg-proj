@@ -1,0 +1,327 @@
+name: Release
+
+# Pushing a tag vX.Y.Z (or vX.Y.Z-suffix, a pre-release) builds the release archives and
+# publishes them as a GitHub release. Tags are created on main (feature -> dev -> main).
+# The tag must match PROJECT_VERSION in CMakeLists.txt; see docs/methods/release.md.
+on:
+  push:
+    tags: ['v*']
+
+# Never cancel a release half way.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Fail fast on a tag that does not match the project version, before any build minutes.
+  check:
+    name: Check tag against project version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare tag with PROJECT_VERSION
+        id: version
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          re='^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$'
+          if [[ ! $tag =~ $re ]]; then
+            echo "::error::tag '$tag' is not vX.Y.Z or vX.Y.Z-suffix"
+            exit 1
+          fi
+          tag_version="${BASH_REMATCH[1]}"
+          suffix="${BASH_REMATCH[2]}"
+          # project(ckmpm VERSION x.y.z ...) spans several lines in CMakeLists.txt.
+          project_version=$(tr '\n' ' ' < CMakeLists.txt \
+            | sed -nE 's/.*project\([^)]*VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')
+          if [ -z "$project_version" ]; then
+            echo "::error::could not read the project VERSION from CMakeLists.txt"
+            exit 1
+          fi
+          if [ "$tag_version" != "$project_version" ]; then
+            echo "::error::tag '$tag' is version $tag_version but CMakeLists.txt says $project_version"
+            exit 1
+          fi
+          prerelease=false
+          if [ -n "$suffix" ]; then prerelease=true; fi
+          echo "tag $tag -> version $tag_version (prerelease=$prerelease)"
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux x86_64 (ubuntu-22.04, glibc 2.35, GCC 14)
+    needs: check
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      CC: gcc-14
+      CXX: g++-14
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          sudo apt-get update
+          # Same set as ci.yml. SDL3 is built from source (static); these are the headers it
+          # probes for. glslang-tools provides glslangValidator (checked below).
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 ninja-build pkg-config glslang-tools \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols \
+            libegl1-mesa-dev libgl1-mesa-dev \
+            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+          # Optional: SDL3 simply builds without the matching feature when one is missing
+          # on jammy, so a failed install is a warning, not an error.
+          for pkg in libdecor-0-dev libxss-dev libxtst-dev vulkan-tools; do
+            sudo apt-get install -y --no-install-recommends "$pkg" \
+              || echo "::warning::optional package $pkg is not installable on this runner"
+          done
+          g++-14 --version | head -n 1
+          cmake --version | head -n 1
+          ldd --version | head -n 1
+
+      # jammy ships an old glslang (11.x). Probe the exact command line cmake/Shaders.cmake
+      # uses; if this glslangValidator cannot do it, build glslang from source instead.
+      - name: Check glslangValidator
+        run: |
+          probe=$(mktemp -d)
+          printf '#version 450\nlayout(local_size_x = 1) in;\nvoid main() {}\n' > "$probe/p.comp"
+          if glslangValidator -V --target-env vulkan1.3 --depfile "$probe/p.d" \
+               -o "$probe/p.spv" "$probe/p.comp"; then
+            echo "glslangValidator supports -V --target-env vulkan1.3 --depfile"
+          else
+            echo "::warning::system glslangValidator is too old; building glslang from source"
+            echo "CKMPM_CMAKE_EXTRA=-DCKMPM_FETCH_GLSLANG=ON" >> "$GITHUB_ENV"
+          fi
+
+      # Source-only cache, same design as ci.yml (see docs/methods/ci.md).
+      - name: Cache fetched dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/ci/_deps/*-src
+            build/ci/_deps/*-subbuild
+          key: deps-release-${{ runner.os }}-${{ env.CXX }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
+
+      # CKMPM_CMAKE_EXTRA is empty or a single -D flag: pass it as one word, or not at all.
+      - name: Configure
+        run: cmake --preset ci ${CKMPM_CMAKE_EXTRA:+"$CKMPM_CMAKE_EXTRA"}
+
+      - name: Build
+        run: cmake --build --preset ci
+
+      - name: Unit tests
+        run: ctest --preset ci --output-on-failure
+
+      - name: Package
+        run: cpack --config build/ci/CPackConfig.cmake -B dist
+
+      # The archive name is built from PROJECT_VERSION, so this also proves tag == package.
+      - name: Check package name
+        run: |
+          test -f "dist/ckmpm-${VERSION}-linux-x86_64.tar.gz" \
+            || { echo "::error::dist/ckmpm-${VERSION}-linux-x86_64.tar.gz missing"; ls -l dist; exit 1; }
+
+      - name: Extract package into a fresh directory
+        run: |
+          work=$(mktemp -d)
+          tar -xzf "dist/ckmpm-${VERSION}-linux-x86_64.tar.gz" -C "$work"
+          ls -R "$work"
+          echo "PKG_DIR=$work/ckmpm-${VERSION}-linux-x86_64" >> "$GITHUB_ENV"
+
+      - name: Check dynamic dependencies and glibc baseline
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          set -euo pipefail
+          needed=$(readelf -d bin/ckmpm | sed -nE 's/.*NEEDED.*\[(.*)\]/\1/p')
+          echo "NEEDED:"; echo "$needed"
+          bad=$(echo "$needed" | grep -vxE 'libc\.so\.6|libm\.so\.6|ld-linux-x86-64\.so\.2' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::unexpected shared library dependencies: $bad"
+            exit 1
+          fi
+          # libstdc++ and libgcc are linked statically: no GLIBCXX/CXXABI/GCC_ version needs.
+          if objdump -T bin/ckmpm | grep -E 'GLIBCXX_|CXXABI_|GCC_[0-9]'; then
+            echo "::error::binary needs libstdc++/libgcc_s symbol versions (not static)"
+            exit 1
+          fi
+          max=$(objdump -T bin/ckmpm | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sed 's/^GLIBC_//' | sort -uV | tail -n 1)
+          echo "highest GLIBC symbol version needed: $max"
+          if [ -z "$max" ]; then
+            echo "::error::no GLIBC symbol versions found, cannot check the baseline"
+            exit 1
+          fi
+          top=$(printf '%s\n%s\n' "$max" 2.35 | sort -V | tail -n 1)
+          if [ "$top" != "2.35" ]; then
+            echo "::error::binary needs GLIBC_$max, but the baseline is 2.35"
+            exit 1
+          fi
+
+      - name: Locate lavapipe ICD
+        run: |
+          # Same logic as ci.yml: glob, fail on zero matches, prefer the host architecture.
+          shopt -s nullglob
+          files=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          if [ ${#files[@]} -lt 1 ]; then
+            echo "no lavapipe ICD found in /usr/share/vulkan/icd.d"
+            exit 1
+          fi
+          chosen=("${files[@]}")
+          if [ ${#files[@]} -gt 1 ]; then
+            arch_files=()
+            for f in "${files[@]}"; do
+              case "$f" in *"$(uname -m)"*) arch_files+=("$f") ;; esac
+            done
+            if [ ${#arch_files[@]} -ge 1 ]; then chosen=("${arch_files[@]}"); fi
+          fi
+          icd=$(IFS=:; echo "${chosen[*]}")
+          echo "Using lavapipe ICD: $icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+
+      - name: Vulkan environment diagnostics
+        run: |
+          dpkg -l mesa-vulkan-drivers vulkan-validationlayers libvulkan1 | tail -n 3
+          ls -l /usr/share/vulkan/icd.d /usr/share/vulkan/explicit_layer.d || true
+
+      # Runs the packaged binary, not the build tree, strictly with validation. The only
+      # tolerated failure is exit 3 with "VK_LAYER_KHRONOS_validation is not available"
+      # (the layer cannot be loaded on jammy); then a plain selftest still proves the glibc
+      # 2.35 package starts and computes correctly. Exit 1 (validation errors or wrong values)
+      # or exit 3 for any other reason fails the job. See docs/methods/release.md.
+      - name: Selftest of the packaged binary on lavapipe
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          set +e
+          out=$(bin/ckmpm --selftest --require-validation 2>&1)
+          rc=$?
+          set -e
+          echo "$out"
+          if [ "$rc" -eq 0 ]; then
+            echo "selftest path: strict (--require-validation) passed"
+          elif [ "$rc" -eq 3 ] && grep -qF 'VK_LAYER_KHRONOS_validation is not available' <<< "$out"; then
+            echo "::warning::validation layer not available on this runner; selftest path: plain --selftest (no validation)"
+            bin/ckmpm --selftest
+            echo "selftest path: plain (validation layer unavailable)"
+          else
+            echo "::error::strict selftest failed with exit code $rc"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-linux
+          path: dist/ckmpm-${{ env.VERSION }}-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Windows x64 (windows-2022, MSVC)
+    needs: check
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      CC: cl
+      CXX: cl
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+
+      - name: Enable MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Cache fetched dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/ci/_deps/*-src
+            build/ci/_deps/*-subbuild
+          key: deps-release-${{ runner.os }}-${{ env.CXX }}-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/Shaders.cmake') }}
+
+      - name: Configure
+        run: cmake --preset ci
+
+      - name: Build
+        run: cmake --build --preset ci
+
+      - name: Unit tests
+        run: ctest --preset ci --output-on-failure
+
+      # The ci preset is Ninja single-config, so no -C Release is needed.
+      - name: Package
+        run: cpack --config build/ci/CPackConfig.cmake -B dist
+
+      - name: Check package name and contents
+        shell: pwsh
+        run: |
+          $zip = "dist/ckmpm-$env:VERSION-windows-x64.zip"
+          if (-not (Test-Path $zip)) { Write-Error "$zip missing"; Get-ChildItem dist; exit 1 }
+          $work = Join-Path $env:RUNNER_TEMP "pkg"
+          Expand-Archive -Path $zip -DestinationPath $work
+          Get-ChildItem -Recurse $work | Select-Object -ExpandProperty FullName
+          $exe = Join-Path $work "ckmpm-$env:VERSION-windows-x64/bin/ckmpm.exe"
+          if (-not (Test-Path $exe)) { Write-Error "bin/ckmpm.exe missing from the archive"; exit 1 }
+          # Static CRT (/MT): the exe must not need the VC runtime DLLs. No GPU on hosted
+          # runners, so the GPU selftest is not run here.
+          $deps = dumpbin /dependents $exe
+          $deps
+          if ($deps -match '(?i)vcruntime|msvcp') { Write-Error "exe depends on the dynamic VC runtime"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-windows
+          path: dist/ckmpm-${{ env.VERSION }}-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    needs: [check, linux, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The only job that can write to the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+
+      - name: List assets
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          ls -l dist
+          test -f "dist/ckmpm-${VERSION}-linux-x86_64.tar.gz"
+          test -f "dist/ckmpm-${VERSION}-windows-x64.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ckmpm ${{ github.ref_name }}
+          prerelease: ${{ needs.check.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/ckmpm-${{ needs.check.outputs.version }}-linux-x86_64.tar.gz
+            dist/ckmpm-${{ needs.check.outputs.version }}-windows-x64.zip
