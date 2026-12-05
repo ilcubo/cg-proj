@@ -11,9 +11,9 @@ back the two missing comparisons in 3D (method:
 - **G-coop width** `W` = 8, 16, 32 (old default, label `gcoop`), 64, 128.
 
 - **Date (UTC):** 2026-12-05T12:16Z
-- **Commit:** `feat/p2g-ablations` on `dev` `e20ab9f` (the manifest says
-  "dirty": the code under test was uncommitted at run time; it is this
-  branch's commit)
+- **Commit:** `fca3d1e` (`feat/p2g-ablations` on `dev` `e20ab9f`; the
+  manifest says `e20ab9f` "dirty" because the code under test was committed
+  after the run as `fca3d1e`)
 - **GPU / driver / OS:** Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa
   26.3.1-arch1.3 (ANV, Vulkan 1.4.363), Linux 7.3.6-arch1-2
 - **Power mode:** `balanced`, on AC
