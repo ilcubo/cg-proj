@@ -85,7 +85,7 @@ void OneShot::upload(Buffer& dst, std::span<const std::byte> data) {
     const VkBufferCopy region{
         .srcOffset = 0, .dstOffset = 0, .size = data.size()};
     vkCmdCopyBuffer(cmd, staging.handle(), dst.handle(), 1, &region);
-    transfer_to_compute(cmd);
+    transfer_to_shaders(cmd);
   });
 }
 

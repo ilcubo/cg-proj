@@ -23,7 +23,8 @@ class OneShot {
   // Records `record` into a fresh command buffer, submits it and waits.
   void run(const std::function<void(VkCommandBuffer)>& record);
   // Copies `data` to the start of `dst` through a staging buffer; later compute
-  // work sees the data. Throws std::invalid_argument if it does not fit.
+  // and vertex shader work sees the data. Throws std::invalid_argument if it
+  // does not fit.
   void upload(Buffer& dst, std::span<const std::byte> data);
   // Copies the first out.size() bytes of `src` into `out` through a staging
   // buffer; earlier compute writes are visible. Throws std::invalid_argument
