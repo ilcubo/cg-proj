@@ -223,3 +223,19 @@ TEST_CASE("mean_dy: average vertical displacement of the chosen particles") {
   CHECK(mean_dy(now, initial, idx) == doctest::Approx(-0.03));
   CHECK(mean_dy(now, initial, {}) == 0.0);
 }
+
+TEST_CASE("min_wall_gap: smallest distance from any particle to any wall") {
+  SimParams p{};
+  p.cells = 32;
+  const Derived d = derive(p);  // walls at 3 dx and 1 - 3 dx on every axis
+  ParticleState s = ParticleState::with_count(2);
+  s.x[0] = {0.5, 0.5, 0.5};
+  s.x[1] = {0.5, d.wall_lo + 0.01, 0.5};
+  CHECK(min_wall_gap(s, d) == doctest::Approx(0.01));
+  s.x[1] = {d.wall_hi - 0.002, 0.5, 0.5};
+  CHECK(min_wall_gap(s, d) == doctest::Approx(0.002));
+  s.x[1] = {0.5, 0.5, d.wall_lo - 0.003};  // past the wall: negative
+  CHECK(min_wall_gap(s, d) == doctest::Approx(-0.003));
+  CHECK(min_wall_gap(ParticleState{}, d) ==
+        std::numeric_limits<double>::infinity());
+}

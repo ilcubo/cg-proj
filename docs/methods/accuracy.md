@@ -42,8 +42,21 @@ Scene `cantilever-small` (geometry and the derivation of `q`, `I`:
 
 ## 3. Energy
 
-`--trace` also records kinetic, elastic (neo-Hookean `Psi(F) V0`) and
+`--trace` records kinetic, elastic (neo-Hookean `Psi(F) V0`) and
 gravitational energy of the GPU state, and of the CPU reference with
-`--check-every`. Total energy must never grow beyond FP32 noise; the drop
-over a run measures numerical dissipation plus, in drops onto the floor, the
-energy lost at the slip wall. The two are not separated yet.
+`--check-every`. The drop over a run measures numerical dissipation plus, in
+drops onto the floor, the energy lost at the walls.
+
+- **Monotonicity.** Sampled every 50 steps no run gains energy. Sampled
+  every 5 steps small transient rises appear (<= 0.3 % of the initial energy):
+  the explicit integrator's energy oscillates around the falling trend. A
+  rise that persists would be a bug.
+- **Walls vs bulk.** Per-node wall bookkeeping does not work: the velocity a
+  wall cancels includes the step's elastic impulse, whose energy stays as
+  strain energy (tried; it "removed" 7x more energy than was lost). Instead,
+  `scripts/accuracy/energy_split.py` uses the `min_wall_gap_m` trace column
+  to classify each interval as flight (every particle farther from every wall
+  than the kernel's reach, Q 1.5 dx and CK 0.75 dx, plus 0.5 dx margin) or
+  contact, and reports the loss in each and in the first contact episode.
+  Contact loss also contains the bulk loss during contact, so it bounds the
+  wall loss from above.

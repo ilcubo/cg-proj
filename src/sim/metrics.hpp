@@ -72,4 +72,9 @@ std::vector<uint32_t> tip_layer(const ParticleState& initial, double dx);
 double mean_dy(const ParticleState& state, const ParticleState& initial,
                std::span<const uint32_t> indices);
 
+// Smallest signed distance (m) from any particle to any of the six wall
+// planes (derived.wall_lo / wall_hi on every axis); negative if a particle is
+// past a wall, +inf for no particles. Used to tell free flight from contact.
+double min_wall_gap(const ParticleState& state, const Derived& derived);
+
 }  // namespace ckmpm
