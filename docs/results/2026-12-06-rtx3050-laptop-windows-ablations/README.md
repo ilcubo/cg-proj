@@ -68,7 +68,8 @@ it. It does, but only by 1–2 % at W = 16 (and W = 16 is 2.4 % slower on
 `clustered@64`), while on Iris Xe W = 32 is 21–50 % slower than CK's
 best width (8 or 16). So a per-kernel
 default (CK 16, Q 32) would help Iris Xe a lot and change the RTX 3050 by at
-most ±2.5 %. That code change is not made here.
+most ±2.5 %. The change was made afterwards (PR #27, 2026-12-06): CK now
+defaults to W = 16, Q to 32; benchmark label `gcoop` still means W = 32.
 
 ## Caveats
 

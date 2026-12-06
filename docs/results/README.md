@@ -1,5 +1,46 @@
 # docs/results — what we measured
 
-One file or directory per experiment. Each records: date, commit, GPU / OS /
-driver, exact command, path to the raw data, and the result table. Claims in the
-report must trace back to a file here.
+One directory per experiment. Each records the date, commit, GPU / OS /
+driver, the exact command, the raw data, and the result table. Claims in the
+report must trace back to a file here. Directories are dated records: a later
+run supersedes an earlier one by saying so in its own README, and the older
+one stays.
+
+GPUs: Intel Iris Xe (TGL GT2, Mesa ANV, Linux) and NVIDIA RTX 3050 Laptop
+(NVIDIA 610.91, Windows 11). Benchmark protocol (all speed runs): 5
+randomized paired blocks, 32 warm-up substeps, >= 500 ms GPU time per run,
+median ms/substep (`scripts/bench/run_bench.py`, tables by
+`scripts/bench/report.py`).
+
+## Speed: CK vs Q and P2G strategies
+
+| Directory | GPU | What |
+|---|---|---|
+| [2026-12-06-rtx3050-laptop-windows](2026-12-06-rtx3050-laptop-windows/) | RTX 3050 | Main benchmark (6 cases, G-link/G-coop/S-atom), machine info, selftest and GPU-vs-CPU checks |
+| [2026-12-06-rtx3050-laptop-windows-128](2026-12-06-rtx3050-laptop-windows-128/) | RTX 3050 | 128^3 (262,144 particles) |
+| [2026-12-06-rtx3050-laptop-windows-ablations](2026-12-06-rtx3050-laptop-windows-ablations/) | RTX 3050 | G-cser and G-coop widths 8–128, S-atom |
+| [2026-12-06-intel-iris-xe-linux-rerun](2026-12-06-intel-iris-xe-linux-rerun/) | Iris Xe | Full rerun on the same simulation code as the RTX 3050 run: tests, checks, benchmark, 128^3, ablation, viewer |
+| [2026-12-05-intel-iris-xe-linux-validated](2026-12-05-intel-iris-xe-linux-validated/) | Iris Xe | Main benchmark after the physics was validated; same-strategy addendum |
+| [2026-12-05-intel-iris-xe-linux-128](2026-12-05-intel-iris-xe-linux-128/) | Iris Xe | 128^3 |
+| [2026-12-05-p2g-ablations-iris-xe](2026-12-05-p2g-ablations-iris-xe/) | Iris Xe | G-cser and G-coop widths; recheck after the width became compile-time |
+| [2026-12-06-strategy-select-iris-xe](2026-12-06-strategy-select-iris-xe/) | Iris Xe | Init-time selector vs fixed strategies, overhead and break-even |
+| [2026-12-05-intel-iris-xe-linux](2026-12-05-intel-iris-xe-linux/) | Iris Xe | Preliminary run before the physics fixes; superseded, do not quote |
+
+## Correctness and accuracy
+
+| Directory | What |
+|---|---|
+| [2026-12-05-gpu-vs-cpu](2026-12-05-gpu-vs-cpu/) | GPU vs CPU reference on `block`, 2000 steps, both kernels; slip-wall fix |
+| [2026-12-05-jelly-gpu-vs-cpu](2026-12-05-jelly-gpu-vs-cpu/) | Same check on `jelly` |
+| [2026-12-06-beam-every-step](2026-12-06-beam-every-step/) | GPU vs CPU at every one of 500 steps, both beams, 32^3 and 64^3 |
+| [2026-12-05-authors-crosscheck](2026-12-05-authors-crosscheck/) | One step against the CK-MPM authors' Python demo |
+| [2026-12-05-mass-error](2026-12-05-mass-error/) | Grid mass error, det F, finiteness over 96 runs |
+| [2026-12-05-cantilever](2026-12-05-cantilever/) | Q vs CK against beam theory at 32^3, 64^3, 128^3 |
+| [2026-12-05-energy-split](2026-12-05-energy-split/) | Where CK's extra energy loss goes (contact vs flight) |
+| [2026-12-05-impact-wall-vs-mirror](2026-12-05-impact-wall-vs-mirror/) | Impact at a wall vs a mirror image: is the wall rule the cause? |
+
+## Viewer
+
+| Directory | What |
+|---|---|
+| [2026-12-05-viewer-1080p](2026-12-05-viewer-1080p/) | 1080p frame rate, render vs simulation cost; Iris Xe and RTX 3050 |
