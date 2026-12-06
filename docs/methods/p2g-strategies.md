@@ -231,3 +231,11 @@ if that GPU also prefers narrower widths for CK, switch the default
 keep 32 and report the best width per device instead. Headline comparisons
 already pick each kernel's best measured width (`report.md` section 3), so
 the default only matters for runs that do not sweep it.
+
+RTX 3050 result (2026-12-06,
+`docs/results/2026-12-06-rtx3050-laptop-windows-ablations/`): Q is again
+fastest at W = 32; CK's best width is 8-16 on 3 of 4 cases but W = 16 is
+within 2.5 % of W = 32 everywhere (and 2.4 % slower on `clustered@64`), and
+G-coop is never CK's best strategy on that GPU. So the RTX 3050 neither
+needs nor objects to a CK default of 16; the default is still 32 until that
+change is decided.
