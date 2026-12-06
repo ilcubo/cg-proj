@@ -32,6 +32,9 @@ struct Options {
   bool run = false;  // --run: headless simulation run, then exit
   Kernel kernel = Kernel::Quadratic;    // --kernel q|ck
   Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|gcser|satom
+  // --strategy select (--run only): pick the strategy at start-up by timing
+  // each candidate (select_strategy); `strategy` is then ignored.
+  bool select_strategy = false;
   // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
   // --strategy gcoop).
   uint32_t coop_width = gpu::kCoopWorkgroupSize;

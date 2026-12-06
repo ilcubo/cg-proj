@@ -318,3 +318,19 @@ TEST_CASE("parse_cli: --coop-width rejects bad widths and other strategies") {
     CHECK(r.error().find("--coop-width") != std::string::npos);
   }
 }
+
+TEST_CASE("parse_cli: --strategy select is --run only") {
+  const auto r = parse({"--run", "--strategy", "select"});
+  REQUIRE(r.has_value());
+  CHECK(r->select_strategy);
+  const auto later =
+      parse({"--run", "--strategy", "select", "--strategy", "gcoop"});
+  REQUIRE(later.has_value());
+  CHECK_FALSE(later->select_strategy);
+  CHECK(later->strategy == ckmpm::Strategy::GCoop);
+  CHECK(parse({"--strategy", "select"}).error() ==
+        "--strategy select needs --run");
+  CHECK(
+      parse({"--run", "--strategy", "select", "--coop-width", "16"}).error() ==
+      "--coop-width needs --strategy gcoop");
+}

@@ -8,6 +8,7 @@
 #include "sim/metrics.hpp"
 #include "sim/scene.hpp"
 #include "sim/snapshot.hpp"
+#include "sim/strategy_select.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -61,6 +62,14 @@ std::string_view strategy_name(Strategy s) {
       break;
   }
   return "glink";
+}
+
+// "gcoop (width 16)" for G-coop, else the strategy name.
+std::string strategy_label(Strategy s, uint32_t coop_width) {
+  if (s == Strategy::GCoop) {
+    return std::format("gcoop (width {})", coop_width);
+  }
+  return std::string(strategy_name(s));
 }
 
 std::string json_string(std::string_view s) {
@@ -178,7 +187,7 @@ struct PoolAndFence {
 void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
                  const Options& options, const GpuSimulator& sim,
                  const PassTotals& totals, double ms_per_substep,
-                 double wall_ms) {
+                 double wall_ms, const StrategySelection* selection) {
   std::string passes;
   for (const auto& [name, ms] : totals.totals) {
     if (name == kBatchScope) {
@@ -187,6 +196,24 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
     passes += std::format(
         R"({}{}: {{"total_ms": {:.6f}, "per_substep_ms": {:.6f}}})",
         passes.empty() ? "" : ", ", json_string(name), ms, ms / options.steps);
+  }
+  // --strategy select: what the selector timed and what it cost.
+  std::string select_json = "null";
+  if (selection != nullptr) {
+    std::string probes;
+    for (const StrategyProbe& probe : selection->probes) {
+      probes += std::format(
+          R"({}{{"strategy": {}, "coop_width": {}, "ms_per_substep": {:.6f}, )"
+          R"("rounds": {}}})",
+          probes.empty() ? "" : ", ",
+          json_string(strategy_name(probe.choice.strategy)),
+          probe.choice.coop_width, probe.ms_per_substep, probe.rounds);
+    }
+    select_json = std::format(
+        R"({{"gpu_ms": {:.6f}, "wall_ms": {:.3f}, "probe_steps": {}, )"
+        R"("rounds": {}, "probes": [{}]}})",
+        selection->gpu_ms, selection->wall_ms, kSelectProbeSteps, kSelectRounds,
+        probes);
   }
   std::ofstream out(path);
   if (!out) {
@@ -201,16 +228,16 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
       "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
       "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
-      "\"placeholder_physics\": {}}}\n",
+      "\"placeholder_physics\": {}, \"selection\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
-      json_string(strategy_name(options.strategy)), sim.params().coop_width,
-      json_string(options.scene), sim.num_particles(), sim.params().cells,
-      sim.derived().dt, options.steps, options.warmup, kBatch, passes,
-      totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
-      gpu.float32_atomic_add() ? "true" : "false",
+      json_string(strategy_name(sim.params().strategy)),
+      sim.params().coop_width, json_string(options.scene), sim.num_particles(),
+      sim.params().cells, sim.derived().dt, options.steps, options.warmup,
+      kBatch, passes, totals.get(kBatchScope), ms_per_substep, wall_ms,
+      sim.gpu_memory_bytes(), gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
-      placeholder_physics(options.kernel) ? "true" : "false");
+      placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
     throw std::runtime_error(
         std::format("write to '{}' failed", path.string()));
@@ -340,15 +367,33 @@ int run(GpuContext& gpu, const Options& options) {
     return 2;
   }
 
-  const auto sim = GpuSimulator::create(gpu, params, initial);
+  std::optional<StrategySelection> selection;
+  std::unique_ptr<GpuSimulator> sim_owner;
+  if (options.select_strategy) {
+    selection = select_strategy(gpu, params, initial);
+    params.strategy = selection->choice.strategy;
+    params.coop_width = selection->choice.coop_width;
+    sim_owner = std::move(selection->sim);
+  } else {
+    sim_owner = GpuSimulator::create(gpu, params, initial);
+  }
+  const std::unique_ptr<GpuSimulator>& sim = sim_owner;
   std::println(
       "kernel: {}{}", kernel_name(options.kernel),
       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
-  if (options.strategy == Strategy::GCoop) {
-    std::println("strategy: gcoop (width {})", options.coop_width);
-  } else {
-    std::println("strategy: {}", strategy_name(options.strategy));
+  if (selection) {
+    for (const StrategyProbe& probe : selection->probes) {
+      std::println(
+          "select: {:<17} {:.6f} ms/substep (best of {} rounds)",
+          strategy_label(probe.choice.strategy, probe.choice.coop_width),
+          probe.ms_per_substep, probe.rounds);
+    }
+    std::println("select: overhead {:.3f} ms GPU, {:.3f} ms wall",
+                 selection->gpu_ms, selection->wall_ms);
   }
+  std::println("strategy: {}{}",
+               strategy_label(params.strategy, params.coop_width),
+               selection ? " (selected)" : "");
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 
@@ -526,7 +571,7 @@ int run(GpuContext& gpu, const Options& options) {
   }
   if (options.bench) {
     write_bench(*options.bench, gpu, options, *sim, totals, ms_per_substep,
-                wall_ms);
+                wall_ms, selection ? &*selection : nullptr);
     std::println("bench: {}", options.bench->string());
   }
   return ok ? 0 : 1;

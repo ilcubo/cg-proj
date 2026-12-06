@@ -113,11 +113,16 @@ std::expected<Options, std::string> parse_cli(
       }
     } else if (arg == "--strategy") {
       const auto value =
-          take_value(args, i, arg, "glink, gcoop, gcser or satom");
+          take_value(args, i, arg, "glink, gcoop, gcser, satom or select");
       if (!value) {
         return Error(value.error());
       }
-      if (*value == "glink") {
+      options.select_strategy = false;
+      if (*value == "select") {
+        options.select_strategy = true;
+        options.strategy = Strategy::GLink;
+        run_only = run_only.value_or("--strategy select");
+      } else if (*value == "glink") {
         options.strategy = Strategy::GLink;
       } else if (*value == "gcoop") {
         options.strategy = Strategy::GCoop;
@@ -126,7 +131,8 @@ std::expected<Options, std::string> parse_cli(
       } else if (*value == "gcser") {
         options.strategy = Strategy::GCser;
       } else {
-        return Error(bad_value(arg, *value, "glink, gcoop, gcser or satom"));
+        return Error(
+            bad_value(arg, *value, "glink, gcoop, gcser, satom or select"));
       }
     } else if (arg == "--scene") {
       const auto value = take_value(args, i, arg, "a scene name");

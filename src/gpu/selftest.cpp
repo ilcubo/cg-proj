@@ -12,6 +12,7 @@
 #include "sim/metrics.hpp"
 #include "sim/scene.hpp"
 #include "sim/sim_params.hpp"
+#include "sim/strategy_select.hpp"
 
 #include <ckmpm/shaders.hpp>
 #include <glm/geometric.hpp>
@@ -316,6 +317,37 @@ bool check_pin(GpuContext& ctx, Kernel kernel) {
   return ok;
 }
 
+// --strategy select: one probe per candidate, a winner among them, and the
+// winner's simulator reset to the initial state and still stepping.
+bool check_select(GpuContext& ctx) {
+  const SimParams params{};
+  const ParticleState initial = make_scene(params, "block");
+  StrategySelection sel = select_strategy(ctx, params, initial);
+  const auto candidates = selection_candidates(ctx.float32_atomic_add());
+  bool winner_is_candidate = false;
+  bool probes_finite = sel.probes.size() == candidates.size();
+  for (size_t i = 0; i < sel.probes.size() && probes_finite; ++i) {
+    const StrategyProbe& probe = sel.probes[i];
+    probes_finite = std::isfinite(probe.ms_per_substep) &&
+                    probe.ms_per_substep > 0.0 && probe.rounds >= 1 &&
+                    probe.choice.strategy == candidates[i].strategy &&
+                    probe.choice.coop_width == candidates[i].coop_width;
+    winner_is_candidate |= probe.choice.strategy == sel.choice.strategy &&
+                           probe.choice.coop_width == sel.choice.coop_width;
+  }
+  const ParticleState reset = sel.sim->download();
+  const bool is_reset = reset.step == 0 && reset.x == initial.x;
+  run_steps(ctx, *sel.sim, 4);
+  const Validity validity = check_validity(sel.sim->download());
+  const bool ok = probes_finite && winner_is_candidate && is_reset &&
+                  validity.finite && sel.gpu_ms > 0.0;
+  std::println(
+      "select: chose {} (width {}), {} probes, reset={} gpu_ms={:.1f} ({})",
+      static_cast<int>(sel.choice.strategy), sel.choice.coop_width,
+      sel.probes.size(), is_reset, sel.gpu_ms, ok ? "PASS" : "FAIL");
+  return ok;
+}
+
 // A NaN position must end on the lower safety bound (dx) with zeroed velocity
 // after one substep (never indexes or draws outside the domain).
 bool check_nan_clamp(GpuContext& ctx, Kernel kernel) {
@@ -348,6 +380,7 @@ bool run_sim_checks(GpuContext& ctx) {
     all_ok &= check_pin(ctx, k);
     all_ok &= check_nan_clamp(ctx, k);
   }
+  all_ok &= check_select(ctx);
   all_ok &= run_strategy_checks(ctx);
   return all_ok;
 }
