@@ -6,6 +6,7 @@
 #include "sim/gpu_simulator.hpp"
 #include "sim/particles.hpp"
 #include "sim/scene.hpp"
+#include "viewer/camera.hpp"
 #include "viewer/imgui_layer.hpp"
 #include "viewer/point_renderer.hpp"
 #include "viewer/swapchain.hpp"
@@ -345,7 +346,7 @@ void begin_rendering(VkCommandBuffer cmd, VkImageView view, VkExtent2D extent,
   color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   color.loadOp = load_op;
   color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-  color.clearValue.color = {{0.08F, 0.09F, 0.11F, 1.0F}};
+  color.clearValue.color = kClearColor;
   VkRenderingInfo info{};
   info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
   info.renderArea = {.offset = {.x = 0, .y = 0}, .extent = extent};
@@ -363,58 +364,6 @@ struct SimView {
   glm::mat4 view_proj;
   glm::vec3 box_lo;
   glm::vec3 box_hi;
-};
-
-// Orbit camera around the domain centre (0.5, 0.5, 0.5) * L: left-drag to
-// rotate, mouse wheel to zoom, Vulkan clip space (y down, z in [0, 1]).
-struct OrbitCamera {
-  static constexpr float kDefaultYaw = 0.45F;      // rad (~26 deg)
-  static constexpr float kDefaultPitch = 0.30F;    // rad (~17 deg)
-  static constexpr float kDefaultDistance = 1.9F;  // in units of domain
-  static constexpr float kMinPitch = -1.48F;       // ~-85 deg
-  static constexpr float kMaxPitch = 1.48F;        // ~+85 deg
-  static constexpr float kMinDistance = 0.35F;
-  static constexpr float kMaxDistance = 6.0F;
-  static constexpr float kRotateSpeed = 0.006F;  // rad / pixel
-  static constexpr float kZoomFactor = 0.9F;     // per wheel notch
-
-  float yaw = kDefaultYaw;
-  float pitch = kDefaultPitch;
-  float distance = kDefaultDistance;
-  bool dragging = false;
-
-  void reset() {
-    yaw = kDefaultYaw;
-    pitch = kDefaultPitch;
-    distance = kDefaultDistance;
-  }
-
-  void orbit(float dx, float dy) {
-    yaw -= dx * kRotateSpeed;
-    pitch = std::clamp(pitch + (dy * kRotateSpeed), kMinPitch, kMaxPitch);
-  }
-
-  void zoom(float wheel_y) {
-    distance = std::clamp(distance * std::pow(kZoomFactor, wheel_y),
-                          kMinDistance, kMaxDistance);
-  }
-
-  [[nodiscard]] glm::mat4 view_proj(double domain, VkExtent2D extent) const {
-    const auto l = static_cast<float>(domain);
-    const glm::vec3 target = glm::vec3(0.5F) * l;
-    const float cp = std::cos(pitch);
-    const glm::vec3 offset(std::sin(yaw) * cp, std::sin(pitch),
-                           std::cos(yaw) * cp);
-    const glm::vec3 eye = target + (offset * (distance * l));
-    const glm::mat4 view =
-        glm::lookAt(eye, target, glm::vec3(0.0F, 1.0F, 0.0F));
-    const float aspect =
-        static_cast<float>(extent.width) / static_cast<float>(extent.height);
-    glm::mat4 proj = glm::perspectiveRH_ZO(glm::radians(45.0F), aspect,
-                                           0.01F * l, 20.0F * l);
-    proj[1][1] *= -1.0F;
-    return proj * view;
-  }
 };
 
 // Records one frame: the simulation substeps (unless paused), the particles
