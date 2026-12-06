@@ -291,7 +291,7 @@ TEST_CASE("parse_cli: the viewer takes --cells and --fullscreen") {
 
 TEST_CASE("parse_cli: --strategy gcser and --coop-width for gcoop") {
   CHECK(parse({"--strategy", "gcser"})->strategy == ckmpm::Strategy::GCser);
-  CHECK(parse({})->coop_width == 32U);
+  CHECK_FALSE(parse({})->coop_width.has_value());  // default per kernel
   const auto r = parse({"--run", "--strategy", "gcoop", "--coop-width", "16"});
   REQUIRE(r.has_value());
   CHECK(r->coop_width == 16U);

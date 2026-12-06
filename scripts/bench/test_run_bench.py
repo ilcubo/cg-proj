@@ -15,8 +15,12 @@ import run_bench  # noqa: E402
 
 class StrategyArgs(unittest.TestCase):
   def test_plain_strategies(self) -> None:
-    for label in ("glink", "gcoop", "gcser", "satom", "select"):
+    for label in ("glink", "gcser", "satom", "select"):
       self.assertEqual(run_bench.strategy_args(label), ["--strategy", label])
+    # Plain `gcoop` pins W = 32 (ckmpm's CK default is 16).
+    self.assertEqual(
+        run_bench.strategy_args("gcoop"), ["--strategy", "gcoop", "--coop-width", "32"]
+    )
 
   def test_coop_width_labels(self) -> None:
     self.assertEqual(
