@@ -105,17 +105,22 @@ Median ms/substep, n = 5 per configuration, IQR <= 0.047 ms.
    >= 1.2x faster `p2g` than G-link on >= 1 scene: **met** (2.99x,
    `clustered@64` CK S-atom). CK >= 10 % lower at 64^3: **met**.
 
-## Compared with Iris Xe (same protocol, different code version)
+## Compared with Iris Xe (same simulation code)
 
-| Case, best strategy each | Iris Xe CK saving | RTX 3050 CK saving | RTX 3050 vs Iris Xe, CK ms/substep |
+The Iris Xe rerun
+([`../2026-12-06-intel-iris-xe-linux-rerun/`](../2026-12-06-intel-iris-xe-linux-rerun/))
+uses simulation code identical to `v1.0.0`. Q / CK with G-link:
+
+| Case | Iris Xe | RTX 3050 | CK ms/substep, Iris Xe -> RTX 3050 |
 |---|---:|---:|---:|
-| `uniform@64` | 22.3 % | 18.5 % | 2.475 -> 0.990 (2.5x faster) |
-| `clustered@64` | 23.4 % | 23.0 % | 2.639 -> 0.649 (4.1x faster) |
+| `uniform@64` | 1.272 | 1.227 | 2.004 -> 0.990 |
+| `clustered@64` | 1.276 | 1.471 | 2.228 -> 1.413 |
+| `uniform@128` | 1.053 | 0.973 | 14.594 -> 6.440 |
+| `clustered@128` | 1.125 | 1.213 | 12.077 -> 7.206 |
 
-The Iris Xe run used `dev` at `33a5142` and this one `v1.0.0`; both are
-before the selector and use the same simulation passes, but the code was not
-held fixed, and the two machines differ in OS, driver and background load.
-Compare savings within one device, not absolute times across devices.
+CK's saving at 64^3 is similar on both GPUs (18–32 % here, 21–22 % on
+Iris Xe). The machines differ in OS, driver and background load, so compare
+ratios within a device, not absolute times across devices.
 
 ## Caveats
 

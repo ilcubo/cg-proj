@@ -33,8 +33,9 @@ Median ms/substep, n = 5, IQR <= 0.07 ms.
 
 1. **Each kernel at its best strategy:** `uniform@128` CK is **2.7 % slower**
    (G-link both, 6.269 -> 6.440 ms); `clustered@128` CK is **12.3 % faster**
-   (S-atom both, 3.053 -> 2.678 ms). On Iris Xe the savings were 13.6 % and
-   5.5 %, so CK's advantage shrinks at 128^3 on both GPUs, and on this one it
+   (S-atom both, 3.053 -> 2.678 ms). On Iris Xe (G-link) they are 5.5 % and
+   13.6 % (2026-12-05), 5.0 % and 11.1 % on the same code as here
+   ([rerun](../2026-12-06-intel-iris-xe-linux-rerun/)), so CK's advantage shrinks at 128^3 on both GPUs, and on this one it
    disappears for `uniform`.
 2. **Why `uniform@128` G-link loses (pass timers):** CK's `p2g` is 0.56 ms
    faster (3.203 -> 2.639 ms), but its two grids cost more elsewhere: `clear`

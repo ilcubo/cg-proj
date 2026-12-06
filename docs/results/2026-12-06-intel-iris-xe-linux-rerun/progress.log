@@ -1,0 +1,22 @@
+2026-12-06T21:07:18+07:00 RUN ./run-all-local.sh out=results-local/2026-12-06-localhost steps=build machine tests checks bench bench128 ablations select viewer report
+2026-12-06T21:07:18+07:00 START build
+2026-12-06T21:07:18+07:00 END build exit=0
+2026-12-06T21:07:18+07:00 START machine
+2026-12-06T21:07:18+07:00 END machine exit=0
+2026-12-06T21:07:18+07:00 START tests
+2026-12-06T21:07:40+07:00 END tests exit=0
+2026-12-06T21:07:40+07:00 START checks
+2026-12-06T21:07:51+07:00 END checks exit=0
+2026-12-06T21:07:51+07:00 START bench
+2026-12-06T21:12:08+07:00 END bench exit=0
+2026-12-06T21:12:08+07:00 START bench128
+2026-12-06T21:15:48+07:00 END bench128 exit=0
+2026-12-06T21:15:48+07:00 START ablations
+2026-12-06T21:32:09+07:00 END ablations exit=0
+2026-12-06T21:32:09+07:00 START select
+2026-12-06T21:32:09+07:00 END select exit=0
+2026-12-06T21:32:09+07:00 START viewer
+2026-12-06T21:32:49+07:00 END viewer exit=0
+2026-12-06T21:32:49+07:00 START report
+2026-12-06T21:32:49+07:00 END report exit=0
+2026-12-06T21:32:49+07:00 ALL DONE (results-local/2026-12-06-localhost)
