@@ -50,6 +50,7 @@ add_library(ckmpm_core STATIC
     src/sim/scene.cpp
     src/sim/sim_params.cpp
     src/sim/snapshot.cpp
+    src/viewer/frame_recorder.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/point_renderer.cpp
     src/viewer/swapchain.cpp
