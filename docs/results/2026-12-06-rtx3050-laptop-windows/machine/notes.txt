@@ -1,0 +1,6 @@
+laptop model: ASUS TUF Gaming F15 FX506HCB (RTX 3050 Laptop + Intel UHD)
+power mode: AC plugged in; active Windows power scheme 'Turbo' (6fecc5ae-...). Windows 'Best performance' slider and Armoury Crate mode NOT verified by the tester (an AI agent ran this).
+screen: 1920x1080 @ 144 Hz (internal display)
+OS: Windows 11 Home 10.0.26300; NVIDIA driver 610.91 (Windows 32.0.16.1091)
+run by: Claude Code agent on the user's machine; Chrome, Edge, Discord, STM32CubeIDE, NVIDIA overlay were left open
+unit tests (3b): built locally with MSVC 14.51 (VS 2026 Build Tools) + Ninja, Debug, not the 'debug' preset (no VS 2022 Dev shell)
