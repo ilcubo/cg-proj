@@ -165,6 +165,13 @@ TEST_CASE("valid_coop_width: powers of two from 8 to 128") {
   CHECK(ckmpm::SimParams{}.coop_width == ckmpm::gpu::kCoopWorkgroupSize);
 }
 
+TEST_CASE("default_coop_width: 16 for CK, 32 for Q") {
+  CHECK(ckmpm::default_coop_width(ckmpm::Kernel::Compact) == 16U);
+  CHECK(ckmpm::default_coop_width(ckmpm::Kernel::Quadratic) == 32U);
+  CHECK(ckmpm::valid_coop_width(
+      ckmpm::default_coop_width(ckmpm::Kernel::Compact)));
+}
+
 TEST_CASE("make_uniforms: G-cser strategy id") {
   ckmpm::SimParams p{};
   p.strategy = ckmpm::Strategy::GCser;

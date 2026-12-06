@@ -580,7 +580,7 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     p.cells = options.cells;
     p.kernel = k;
     p.strategy = options.strategy;
-    p.coop_width = options.coop_width;
+    p.coop_width = options.coop_width.value_or(default_coop_width(k));
     apply_scene_params(p, scene_name);
     return p;
   };

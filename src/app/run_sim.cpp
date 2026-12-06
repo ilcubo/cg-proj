@@ -359,7 +359,8 @@ int run(GpuContext& gpu, const Options& options) {
   params.cells = options.cells;
   params.kernel = options.kernel;
   params.strategy = options.strategy;
-  params.coop_width = options.coop_width;
+  params.coop_width =
+      options.coop_width.value_or(default_coop_width(options.kernel));
   ParticleState initial;
   try {
     apply_scene_params(params, options.scene);

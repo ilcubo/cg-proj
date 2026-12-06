@@ -30,6 +30,7 @@ struct SimParams {
   Kernel kernel = Kernel::Quadratic;
   Strategy strategy = Strategy::GLink;
   // G-coop workgroup width (threads per grid node); valid_coop_width().
+  // The CLI and the viewer default it per kernel: default_coop_width().
   uint32_t coop_width = gpu::kCoopWorkgroupSize;
   // Pinned plane (spec section 5): grid nodes at x < pin_x (m) keep zero
   // velocity, on every grid. Unset: nothing is pinned. Set by the cantilever
@@ -52,6 +53,13 @@ constexpr bool placeholder_physics(Kernel kernel) {
 // shared-memory reduction halves the width each round).
 constexpr bool valid_coop_width(uint32_t width) {
   return width >= 8U && width <= 128U && (width & (width - 1U)) == 0U;
+}
+
+// Default G-coop width per kernel: 16 for CK, 32 for Q. CK's best width was
+// 8-16 on Iris Xe (W = 32 is 19-51 % slower) and within 2.5 % of 32 on the
+// RTX 3050 (docs/methods/p2g-strategies.md section 6).
+constexpr uint32_t default_coop_width(Kernel kernel) {
+  return kernel == Kernel::Compact ? 16U : gpu::kCoopWorkgroupSize;
 }
 
 // Quantities computed from SimParams.
