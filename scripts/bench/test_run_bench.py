@@ -15,7 +15,7 @@ import run_bench  # noqa: E402
 
 class StrategyArgs(unittest.TestCase):
   def test_plain_strategies(self) -> None:
-    for label in ("glink", "gcoop", "gcser", "satom"):
+    for label in ("glink", "gcoop", "gcser", "satom", "select"):
       self.assertEqual(run_bench.strategy_args(label), ["--strategy", label])
 
   def test_coop_width_labels(self) -> None:
@@ -37,6 +37,15 @@ class StrategyLabel(unittest.TestCase):
     self.assertEqual(report.strategy_label({"strategy": "gcoop", "coop_width": 32}), "gcoop")
     self.assertEqual(report.strategy_label({"strategy": "gcoop"}), "gcoop")
     self.assertEqual(report.strategy_label({"strategy": "gcser", "coop_width": 32}), "gcser")
+    self.assertEqual(
+        report.strategy_label(
+            {"strategy": "gcoop", "coop_width": 16, "selection": {"gpu_ms": 1.0}}
+        ),
+        "select",
+    )
+    self.assertEqual(
+        report.strategy_label({"strategy": "glink", "selection": None}), "glink"
+    )
     for label in report.STRATEGY_ORDER:
       run_bench.strategy_args(label)  # every reported label is runnable
 

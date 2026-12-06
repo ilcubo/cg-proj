@@ -50,6 +50,7 @@ add_library(ckmpm_core STATIC
     src/sim/scene.cpp
     src/sim/sim_params.cpp
     src/sim/snapshot.cpp
+    src/sim/strategy_select.cpp
     src/viewer/frame_recorder.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/point_renderer.cpp
@@ -125,6 +126,7 @@ add_executable(ckmpm_tests
     tests/test_metrics.cpp
     tests/test_scene.cpp
     tests/test_snapshot.cpp
+    tests/test_strategy_select.cpp
     tests/test_gpu_math.cpp
     tests/test_p2g_strategies.cpp
     tests/test_shaders.cpp
