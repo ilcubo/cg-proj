@@ -67,3 +67,31 @@ breaks ImGui (see above) and changes the clear colour.
   positions the previous frame in flight may still be drawing.
 
 Any change to this (format, offscreen target, composite pass) is recorded here.
+
+## Headless recording (`--run --record`)
+`FrameRecorder` (`src/viewer/frame_recorder.*`) draws the same `PointRenderer`
+passes as the viewer (wall box, then particles; `OrbitCamera` defaults from
+`src/viewer/camera.hpp`; clear colour `kClearColor`) into an offscreen
+`R8G8B8A8_UNORM` image. UNORM like the swapchain, because the shaders already
+encode to sRGB, so the bytes match what the viewer shows. No ImGui. The image is
+copied to a host-visible buffer and written as a binary PPM.
+
+- **When:** frame 0 before the first step, then every round(1 / (fps dt))
+  steps. `run_sim` stops its batch loop at those steps (as for `--check-every`
+  and `--trace`). Each capture is its own submission, waited on a fence, so it
+  never sits inside a timed batch.
+- **Sync:** compute -> vertex barrier at the start (the positions come from
+  the last batch's g2p), image layout transitions around the pass and the
+  copy, copy -> host barrier before reading, and a vertex -> compute execution
+  barrier at the end (the next batch overwrites the positions).
+- **Cost (Iris Xe, `jelly`, 5000 steps, 122 frames at 1280x720):**
+  `ms/substep` 0.228 plain vs 0.243–0.252 with recording (3 runs each); split
+  at the same steps without rendering (`--trace-every 41`): 0.225–0.230. So
+  the slowdown comes from rendering between batches, not from the split.
+  Benchmarks run without `--record`.
+- **Physics unchanged:** a 1000-step `block` run with and without recording
+  differs by `pos_rmse_norm` 6.1e-7, the same order as two plain runs
+  (5.1e-7; G-link sums are not bit-reproducible).
+- **Selftest:** `record` renders a 160x90 frame of `block` and checks the
+  corner pixel is the clear colour and some pixels are drawn (lavapipe in CI,
+  with validation).

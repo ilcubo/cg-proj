@@ -12,6 +12,11 @@
 namespace ckmpm {
 
 class Buffer;
+
+// Background of the particle pass (raw values: the target is UNORM and the
+// shaders encode to sRGB themselves; docs/methods/rendering.md).
+inline constexpr VkClearColorValue kClearColor = {{0.08F, 0.09F, 0.11F, 1.0F}};
+
 class GpuContext;
 
 // Draws particles as small flat-coloured squares (6 vertices each) from a

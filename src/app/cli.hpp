@@ -9,6 +9,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ckmpm {
 
@@ -54,7 +55,18 @@ struct Options {
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;
+  // --record <dir>: write a PPM frame of the particles (default camera) every
+  // 1 / --record-fps seconds of simulated time, at --record-size (WxH, both
+  // even). Rendering is outside the timed batches. Encode with ffmpeg.
+  std::optional<std::filesystem::path> record;
+  uint32_t record_fps = 30;
+  uint32_t record_width = 1280;
+  uint32_t record_height = 720;
 };
+
+// Parses "WxH" with 16 <= W, H <= 8192, both even (yuv420p video needs even
+// sizes). Returns nullopt on bad input.
+std::optional<std::pair<uint32_t, uint32_t>> parse_size(std::string_view text);
 
 // Parses arguments (without argv[0]). Returns an error message on bad input.
 std::expected<Options, std::string> parse_cli(

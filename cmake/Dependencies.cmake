@@ -102,6 +102,27 @@ if(TARGET volk)  # fetched volk (a found package brings its own headers)
     target_link_libraries(volk PUBLIC Vulkan::Headers)
 endif()
 
+# The LunarG Vulkan SDK's volk package (and volk built with VOLK_STATIC_DEFINES)
+# exports VK_USE_PLATFORM_{XLIB,XCB,WAYLAND,...}_KHR to everything that links
+# it. <vulkan/vulkan.h> then includes <X11/Xlib.h>, whose macros (None, Bool,
+# Status, Success, ...) break other headers, e.g. doctest's `None = 0`. We use
+# no platform-specific Vulkan entry points (SDL creates the surface) and no
+# VolkDeviceTable, so consumers do not need them: drop them from the interface.
+foreach(_volk_target IN ITEMS volk::volk volk volk::volk_headers volk_headers)
+    if(TARGET ${_volk_target})
+        get_target_property(_volk_real ${_volk_target} ALIASED_TARGET)
+        if(NOT _volk_real)
+            set(_volk_real ${_volk_target})
+        endif()
+        get_target_property(_volk_defs ${_volk_real} INTERFACE_COMPILE_DEFINITIONS)
+        if(_volk_defs)
+            list(FILTER _volk_defs EXCLUDE REGEX "VK_USE_PLATFORM_")
+            set_target_properties(${_volk_real} PROPERTIES
+                INTERFACE_COMPILE_DEFINITIONS "${_volk_defs}")
+        endif()
+    endif()
+endforeach()
+
 # ImGui wrapped in our own static target with the SDL3 + Vulkan backends.
 # The Vulkan backend loads functions through volk, never the loader directly.
 add_library(imgui STATIC

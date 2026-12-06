@@ -202,10 +202,12 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
             [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers]
             [--trace <file.csv> [--trace-every <n>]]
+            [--record <dir> [--record-fps <n>] [--record-size WxH]]
 ```
 
 `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
-`--trace`, `--trace-every` and `--no-pass-timers` need `--run`; `--frames`,
+`--trace`, `--trace-every`, `--record` and `--no-pass-timers` need `--run`
+(`--record-fps` and `--record-size` need `--record`); `--frames`,
 `--exercise-window` and `--fullscreen` are viewer-only; `--cells` works for
 `--run` and the viewer, not `--selftest`. Anything else is rejected (exit 2) rather than silently ignored.
 
@@ -225,6 +227,9 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
 | `--trace <file.csv>` | write one CSV row every `--trace-every` steps (default 100, plus step 0 and the final step): energies, vertical extent, min det F, `min_wall_gap_m` (smallest particle-to-wall distance), `grid_mass_rel_err` (summed grid mass vs particle mass, worst grid), and `tip_dy_m`, the mean y displacement of the particle layer with the largest initial x (the beam tip in `cantilever*`). With `--check-every`, adds the CPU reference's energies and tip displacement |
 | `--trace-every <n>` | sampling interval for `--trace` (needs `--trace`) |
+| `--record <dir>` | write the run as numbered PPM frames `<dir>/frame_00000.ppm`, ... (step 0, then one every 1 / `--record-fps` s of simulated time): the viewer's default camera and colours, no UI. Rendered offscreen between batches (outside the timers), so it needs no window. It still slows the simulation passes (Iris Xe, `jelly`, 5000 steps: `ms/substep` 0.228 -> 0.243–0.252), so time runs without it Frames are uncompressed (2.8 MB at 1280x720); turn them into a video with ffmpeg, see [Recording a video](#recording-a-video) |
+| `--record-fps <n>` | frames per simulated second (default 30): one frame every round(1 / (n dt)) steps, so playing at `n` fps is real time; the exact rate is printed |
+| `--record-size WxH` | frame size (default `1280x720`; W and H even, 16 to 8192) |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |
@@ -238,6 +243,22 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 Exit codes: 0 success, 1 failure (wrong selftest result, `--check` out of
 tolerance, validation errors, runtime error), 2 bad command line or unknown scene, 3 setup failed (no window/video device, or no
 usable Vulkan loader, device or validation setup).
+
+### Recording a video
+
+`--record` needs no display, so it also works over ssh or on a headless GPU
+server. It only writes frames; encode them with [ffmpeg](https://ffmpeg.org)
+(not bundled), using the same rate as `--record-fps`:
+
+```sh
+ckmpm --run --scene jelly --kernel ck --steps 5000 --no-pass-timers --record frames
+ffmpeg -framerate 30 -i frames/frame_%05d.ppm -c:v libx264 -pix_fmt yuv420p -crf 18 jelly-ck.mp4
+```
+
+`--steps` sets the length: simulated seconds = steps x dt (`dt` is printed at
+the start). Delete the frame directory afterwards; 5000 jelly steps at 30 fps
+is 122 frames, about 320 MB.
+
 
 Viewer panel: device and driver, validation state and error count, frame
 interval and FPS, a table of GPU pass timings (average and last, from

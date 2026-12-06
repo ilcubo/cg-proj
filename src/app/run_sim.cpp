@@ -9,9 +9,11 @@
 #include "sim/scene.hpp"
 #include "sim/snapshot.hpp"
 #include "sim/strategy_select.hpp"
+#include "viewer/frame_recorder.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -419,7 +421,27 @@ int run(GpuContext& gpu, const Options& options) {
   ParticleState result;
   std::optional<uint32_t> first_violation;
 
-  if (options.check_every || options.trace) {
+  // --record: one frame every `record_interval` steps, the step count closest
+  // to 1 / record_fps seconds of simulated time (at least 1).
+  uint32_t record_interval = 0;
+  std::unique_ptr<FrameRecorder> recorder;
+  uint32_t frames_written = 0;
+  if (options.record) {
+    const double steps_per_frame =
+        1.0 / (options.record_fps * sim->derived().dt);
+    record_interval = static_cast<uint32_t>(
+        std::max(1.0, std::round(std::min(steps_per_frame, 1e9))));
+    std::filesystem::create_directories(*options.record);
+    recorder = std::make_unique<FrameRecorder>(gpu, *sim, options.record_width,
+                                               options.record_height);
+  }
+  const auto write_frame = [&] {
+    recorder->capture(*options.record /
+                      std::format("frame_{:05}.ppm", frames_written));
+    ++frames_written;
+  };
+
+  if (options.check_every || options.trace || options.record) {
     const uint32_t check_interval = options.check_every.value_or(0U);
     const uint32_t trace_interval = options.trace ? options.trace_every : 0U;
     const auto due = [](uint32_t step, uint32_t interval) {
@@ -427,7 +449,8 @@ int run(GpuContext& gpu, const Options& options) {
     };
     const auto next_stop = [&](uint32_t done) {
       uint64_t next = options.steps;
-      for (const uint32_t interval : {check_interval, trace_interval}) {
+      for (const uint32_t interval :
+           {check_interval, trace_interval, record_interval}) {
         if (interval != 0U) {
           next = std::min<uint64_t>(
               next, ((uint64_t{done} / interval) + 1U) * interval);
@@ -436,7 +459,8 @@ int run(GpuContext& gpu, const Options& options) {
       return static_cast<uint32_t>(next);
     };
     uint32_t batch_size = std::min(kBatch, options.steps);
-    for (const uint32_t interval : {check_interval, trace_interval}) {
+    for (const uint32_t interval :
+         {check_interval, trace_interval, record_interval}) {
       if (interval != 0U) {
         batch_size = std::min(batch_size, interval);
       }
@@ -487,6 +511,9 @@ int run(GpuContext& gpu, const Options& options) {
                     cpu.has_value());
       trace->row(initial, cpu ? &reference : nullptr, {});
     }
+    if (recorder) {
+      write_frame();
+    }
     uint32_t done = 0;
     while (done < options.steps) {
       const uint32_t seg = next_stop(done) - done;
@@ -506,6 +533,9 @@ int run(GpuContext& gpu, const Options& options) {
       if (trace && (due(done, trace_interval) || last)) {
         const std::vector<glm::vec4> grid = sim->download_grid();
         trace->row(result, cpu ? &reference : nullptr, grid);
+      }
+      if (recorder && due(done, record_interval)) {
+        write_frame();
       }
     }
   } else {
@@ -564,6 +594,14 @@ int run(GpuContext& gpu, const Options& options) {
   }
   if (options.trace) {
     std::println("trace: {}", options.trace->string());
+  }
+  if (options.record) {
+    const double frame_s = record_interval * sim->derived().dt;
+    std::println(
+        "record: {} frames ({}x{}) in {}, one every {} steps ({:.4f} s "
+        "simulated, {:.2f} fps at real-time playback)",
+        frames_written, options.record_width, options.record_height,
+        options.record->string(), record_interval, frame_s, 1.0 / frame_s);
   }
   if (options.dump) {
     save_snapshot(*options.dump, result, snapshot_info(params));

@@ -13,6 +13,8 @@
 #include "sim/scene.hpp"
 #include "sim/sim_params.hpp"
 #include "sim/strategy_select.hpp"
+#include "viewer/frame_recorder.hpp"
+#include "viewer/point_renderer.hpp"
 
 #include <ckmpm/shaders.hpp>
 #include <glm/geometric.hpp>
@@ -348,6 +350,43 @@ bool check_select(GpuContext& ctx) {
   return ok;
 }
 
+// --record path: one offscreen frame of the block scene after a few steps.
+// The corner pixel must be the clear colour (UNORM, so 0.08 -> byte 20 etc.)
+// and some pixels (particles, wall box) must differ from it.
+bool check_record(GpuContext& ctx) {
+  constexpr uint32_t kWidth = 160;
+  constexpr uint32_t kHeight = 90;
+  const SimParams params{};
+  const ParticleState initial = make_scene(params, "block");
+  const auto sim = GpuSimulator::create(ctx, params, initial);
+  run_steps(ctx, *sim, 16);
+  FrameRecorder recorder(ctx, *sim, kWidth, kHeight);
+  const std::vector<uint8_t> rgba = recorder.render();
+
+  std::array<int, 3> clear{};
+  for (size_t c = 0; c < 3; ++c) {
+    clear.at(c) =
+        static_cast<int>(std::lround(kClearColor.float32[c] * 255.0F));
+  }
+  const auto is_clear = [&](size_t px) {
+    for (size_t c = 0; c < 3; ++c) {
+      if (std::abs(static_cast<int>(rgba[(4 * px) + c]) - clear.at(c)) > 1) {
+        return false;
+      }
+    }
+    return true;
+  };
+  size_t drawn = 0;
+  for (size_t px = 0; px < size_t{kWidth} * kHeight; ++px) {
+    drawn += is_clear(px) ? 0U : 1U;
+  }
+  const bool ok =
+      rgba.size() == size_t{kWidth} * kHeight * 4 && is_clear(0) && drawn > 100;
+  std::println("record: drawn_pixels={} corner_is_clear={} ({})", drawn,
+               is_clear(0), ok ? "PASS" : "FAIL");
+  return ok;
+}
+
 // A NaN position must end on the lower safety bound (dx) with zeroed velocity
 // after one substep (never indexes or draws outside the domain).
 bool check_nan_clamp(GpuContext& ctx, Kernel kernel) {
@@ -381,6 +420,7 @@ bool run_sim_checks(GpuContext& ctx) {
     all_ok &= check_nan_clamp(ctx, k);
   }
   all_ok &= check_select(ctx);
+  all_ok &= check_record(ctx);
   all_ok &= run_strategy_checks(ctx);
   return all_ok;
 }
