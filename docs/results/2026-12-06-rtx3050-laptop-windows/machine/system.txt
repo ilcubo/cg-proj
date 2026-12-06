@@ -1,0 +1,4 @@
+
+OsName                                    OsVersion  CsModel
+------                                    ---------  -------
+Microsoft Windows 11 Home Single Language 10.0.26300 ASUS TUF Gaming F15 FX506HCB_FX506HCB

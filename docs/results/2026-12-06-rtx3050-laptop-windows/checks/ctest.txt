@@ -1,0 +1,8 @@
+Test project W:/Coding/cg-proj/build/msvc2
+    Start 1: ckmpm_tests
+1/1 Test #1: ckmpm_tests ......................   Passed   16.94 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  17.28 sec
+exit=0

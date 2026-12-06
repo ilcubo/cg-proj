@@ -1,0 +1,108 @@
+== uniform q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 7.031
+gpu clear_grid ms (mean of 300): 0.2638
+gpu material ms (mean of 300): 0.6035
+gpu p2g ms (mean of 300): 3.7763
+gpu grid_update ms (mean of 300): 0.3455
+gpu g2p ms (mean of 300): 1.1573
+gpu points ms (mean of 300): 0.1112
+gpu imgui ms (mean of 300): 0.0128
+validation: off, errors: 0
+== uniform ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 9.249
+gpu clear_grid ms (mean of 300): 0.5239
+gpu material ms (mean of 300): 0.6603
+gpu p2g ms (mean of 300): 6.0328
+gpu grid_update ms (mean of 300): 0.5546
+gpu g2p ms (mean of 300): 1.0809
+gpu points ms (mean of 300): 0.0930
+gpu imgui ms (mean of 300): 0.0128
+validation: off, errors: 0
+== clustered q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 18.879
+gpu clear_grid ms (mean of 300): 0.2545
+gpu material ms (mean of 300): 0.5116
+gpu p2g ms (mean of 300): 17.2347
+gpu grid_update ms (mean of 300): 0.2220
+gpu g2p ms (mean of 300): 0.5925
+gpu points ms (mean of 300): 0.0785
+gpu imgui ms (mean of 300): 0.0133
+validation: off, errors: 0
+== clustered ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 12.680
+gpu clear_grid ms (mean of 300): 0.5139
+gpu material ms (mean of 300): 0.5641
+gpu p2g ms (mean of 300): 10.4656
+gpu grid_update ms (mean of 300): 0.4356
+gpu g2p ms (mean of 300): 0.6109
+gpu points ms (mean of 300): 0.0796
+gpu imgui ms (mean of 300): 0.0130
+validation: off, errors: 0
+== jelly q
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 6.974
+gpu clear_grid ms (mean of 300): 0.2498
+gpu material ms (mean of 300): 0.2604
+gpu p2g ms (mean of 300): 4.1743
+gpu grid_update ms (mean of 300): 0.2254
+gpu g2p ms (mean of 300): 0.3019
+gpu points ms (mean of 300): 0.0451
+gpu imgui ms (mean of 300): 0.0131
+validation: off, errors: 0
+== jelly ck
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 6.973
+gpu clear_grid ms (mean of 300): 0.5652
+gpu material ms (mean of 300): 0.2765
+gpu p2g ms (mean of 300): 2.5737
+gpu grid_update ms (mean of 300): 0.4635
+gpu g2p ms (mean of 300): 0.3912
+gpu points ms (mean of 300): 0.0455
+gpu imgui ms (mean of 300): 0.0128
+validation: off, errors: 0
