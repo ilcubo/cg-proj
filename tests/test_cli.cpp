@@ -318,3 +318,42 @@ TEST_CASE("parse_cli: --coop-width rejects bad widths and other strategies") {
     CHECK(r.error().find("--coop-width") != std::string::npos);
   }
 }
+
+TEST_CASE("parse_cli: --record with --run, defaults and options") {
+  const auto r = parse({"--run", "--record", "frames"});
+  REQUIRE(r.has_value());
+  CHECK(r->record == std::filesystem::path("frames"));
+  CHECK(r->record_fps == 30);
+  CHECK(r->record_width == 1280);
+  CHECK(r->record_height == 720);
+
+  const auto r2 = parse({"--record-size", "1920x1080", "--record-fps", "60",
+                         "--record", "out", "--run"});
+  REQUIRE(r2.has_value());
+  CHECK(r2->record_fps == 60);
+  CHECK(r2->record_width == 1920);
+  CHECK(r2->record_height == 1080);
+}
+
+TEST_CASE("parse_cli: --record errors") {
+  CHECK(parse({"--record", "out"}).error() == "--record needs --run");
+  CHECK(parse({"--run", "--record-fps", "30"}).error() ==
+        "--record-fps needs --record");
+  CHECK(parse({"--run", "--record-size", "640x480"}).error() ==
+        "--record-size needs --record");
+  CHECK_FALSE(parse({"--run", "--record", "o", "--record-fps", "0"}));
+  CHECK_FALSE(parse({"--run", "--record"}));
+  for (const std::string_view bad :
+       {"1280", "1281x720", "8x8", "16384x16", "x720", "1280x", "1280x720p"}) {
+    CAPTURE(bad);
+    CHECK_FALSE(parse({"--run", "--record", "o", "--record-size", bad}));
+  }
+}
+
+TEST_CASE("parse_size: WxH, even, in [16, 8192]") {
+  CHECK(ckmpm::parse_size("16x8192") ==
+        std::pair<uint32_t, uint32_t>{16, 8192});
+  CHECK_FALSE(ckmpm::parse_size("15x16"));
+  CHECK_FALSE(ckmpm::parse_size("16x8194"));
+  CHECK_FALSE(ckmpm::parse_size("-16x16"));
+}
