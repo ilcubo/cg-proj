@@ -180,6 +180,18 @@ function Finish-Step([string]$Step, [bool]$Ok, [System.Diagnostics.Stopwatch]$Cl
   }
 }
 
+# S-atom needs float atomics (the RTX 3050 has them, Intel Iris Xe does not).
+$script:SAtom = $null
+function Test-SAtom([string]$Exe) {
+  if ($null -eq $script:SAtom) {
+    $probe = Join-Path $Out 'satom-probe.txt'
+    if (Test-Path $probe) { Remove-Item $probe }
+    $script:SAtom = (Invoke-Logged $probe $Exe @('--run', '--adapter', $Adapter, '--strategy', 'satom', '--steps', '1')) -eq 0
+    if (-not $script:SAtom) { Say '  (this GPU has no float atomics: S-atom runs are skipped)' DarkGray }
+  }
+  return $script:SAtom
+}
+
 function Require-Binary([string]$Path) {
   if (-not (Test-Path $Path)) {
     Say "Missing $Path. Run the build step first (run the script without -Only)." Red
@@ -307,14 +319,17 @@ if (Want 'validation') {
     $env:VK_KHRONOS_VALIDATION_SYNCVAL_SHADER_ACCESSES_HEURISTIC = '1'
     if ((Invoke-Logged (Join-Path $dir 'selftest-shader-heuristic.txt') $Dbg (@('--selftest') + $common)) -ne 0) { $bad += 'selftest-heuristic' }
     Remove-Item Env:\VK_KHRONOS_VALIDATION_SYNCVAL_SHADER_ACCESSES_HEURISTIC
+    $runStrategies = @('glink', 'gcoop', 'gcser', 'select')
+    $viewStrategies = @('glink')
+    if (Test-SAtom $Dbg) { $runStrategies += 'satom'; $viewStrategies += 'satom' }
     foreach ($k in @('q', 'ck')) {
-      foreach ($s in @('glink', 'gcoop', 'gcser', 'satom', 'select')) {
+      foreach ($s in $runStrategies) {
         $name = "run-clustered-$k-$s"
         Say "  $name"
         $code = Invoke-Logged (Join-Path $dir "$name.txt") $Dbg (@('--run', '--scene', 'clustered', '--cells', '32', '--kernel', $k, '--strategy', $s, '--steps', '64') + $common)
         if ($code -ne 0) { $bad += $name }
       }
-      foreach ($s in @('glink', 'satom')) {
+      foreach ($s in $viewStrategies) {
         $name = "viewer-$k-$s"
         Say "  $name (window)"
         $code = Invoke-Logged (Join-Path $dir "$name.txt") $Dbg (@('--exercise-window', '--frames', '120', '--scene', 'clustered', '--kernel', $k, '--strategy', $s) + $common) 600
@@ -370,6 +385,7 @@ if ((Want 'select') -and (Require-Binary $Rel)) {
   $dir = Join-Path $Out 'select'
   if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
   $env:PYTHONUNBUFFERED = '1'
+  # run_bench.py probes S-atom itself and skips it where unsupported.
   $code = Invoke-Live (Join-Path $Out 'select.log') $python @(
     'scripts\bench\run_bench.py', '--binary', $Rel, '--adapter', $Adapter, '--out-dir', $dir,
     '--blocks', '5', '--warmup', '32', '--min-gpu-ms', '500',
@@ -381,15 +397,18 @@ if ((Want 'select') -and (Require-Binary $Rel)) {
 # ---------------------------------------------------------------- viewer
 
 if ((Want 'viewer') -and (Require-Binary $Rel)) {
-  Title 'Step 7/7: fullscreen viewer, 14 runs (~10 min; do not touch mouse or keyboard)'
+  Title 'Step 7/7: fullscreen viewer, up to 14 runs (~10 min; do not touch mouse or keyboard)'
   for ($i = 10; $i -gt 0; $i--) { Write-Host -NoNewline "$i "; Start-Sleep 1 }
   Write-Host ''
   $clock = [System.Diagnostics.Stopwatch]::StartNew()
   $f = Join-Path $Out 'viewer.txt'
   if (Test-Path $f) { Remove-Item $f }
+  # 64^3 with S-atom (the RTX 3050's fastest strategy there), 128^3 with both.
+  $best = 'glink'; $all128 = @('glink')
+  if (Test-SAtom $Rel) { $best = 'satom'; $all128 += 'satom' }
   $runs = @()
-  foreach ($s in @('uniform', 'clustered', 'jelly')) { foreach ($k in @('q', 'ck')) { $runs += , @('64', $s, $k, 'satom') } }
-  foreach ($s in @('uniform', 'clustered')) { foreach ($k in @('q', 'ck')) { foreach ($st in @('glink', 'satom')) { $runs += , @('128', $s, $k, $st) } } }
+  foreach ($s in @('uniform', 'clustered', 'jelly')) { foreach ($k in @('q', 'ck')) { $runs += , @('64', $s, $k, $best) } }
+  foreach ($s in @('uniform', 'clustered')) { foreach ($k in @('q', 'ck')) { foreach ($st in $all128) { $runs += , @('128', $s, $k, $st) } } }
   $bad = @()
   foreach ($r in $runs) {
     $name = "$($r[1])@$($r[0]) $($r[2]) $($r[3])"
@@ -405,7 +424,7 @@ if ((Want 'viewer') -and (Require-Binary $Rel)) {
 # ---------------------------------------------------------------- summary + zip
 
 Title 'Summary'
-$Summary | Format-Table -AutoSize | Out-String | Tee-Object -Variable table | Out-Host
+$Summary | Format-Table -AutoSize -Wrap | Out-String | Tee-Object -Variable table | Out-Host
 Add-Content -Path (Join-Path $Out 'summary.txt') -Encoding UTF8 -Value "--- $(Get-Date -Format o)`r`n$table"
 
 $zip = "$Out.zip"
