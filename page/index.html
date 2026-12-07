@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CK-MPM vs Quadratic MLS-MPM on Laptop GPUs (Vulkan Compute)</title>
+  <title>CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</title>
   <meta name="description" content="Reduced Vulkan 1.3 compute reproduction of CK-MPM (SIGGRAPH 2025) vs quadratic MLS-MPM on Intel Iris Xe and RTX 3050 Laptop GPUs.">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -31,17 +31,16 @@
     <section id="overview" class="hero" aria-labelledby="page-title">
       <div class="hero-grid">
         <div>
-          <h1 id="page-title">CK-MPM vs Quadratic MLS-MPM on Laptop GPUs</h1>
+          <h1 id="page-title">CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</h1>
           <p class="hero-one-liner">
-            At matched 64³ resolution with G-link, <span class="badge-ck">CK-MPM</span> cuts GPU simulation time by
-            <strong>20.4%–20.5%</strong><!-- claim:T-I-U64 --><!-- claim:T-I-C64 --> on Intel Iris Xe and
-            <strong>18.5%–32.0%</strong><!-- claim:T-R-U64 --><!-- claim:T-R-C64 --> on RTX 3050 Laptop while cutting
+            At matched 64³ resolution, with each kernel at its fastest P2G strategy, <span class="badge-ck">CK-MPM</span> cuts GPU simulation time by
+            <strong>18.5%–23.0%</strong><!-- claim:BEST-I-U64 --><!-- claim:BEST-I-C64 --><!-- claim:BEST-R-U64 --><!-- claim:BEST-R-C64 --> on both Intel Iris Xe and RTX 3050 Laptop while cutting
             cantilever tip-deflection error <strong>3.24×</strong><!-- claim:ACC-64 --> compared with
             <span class="badge-q">Quadratic MLS-MPM</span>.
           </p>
           <blockquote class="rq-quote">
             <strong>Research question</strong>
-            On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy?
+            On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy changes with scene, GPU and kernel, we also ask how close a selector that briefly times each strategy at start-up comes to the best fixed strategy, and how long a run must be to repay its cost.
           </blockquote>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://github.com/ilcubo/cg-proj">GitHub Repository</a>
@@ -312,6 +311,16 @@
         Targeting the P2G bottleneck with cooperative workgroup reduction (<strong>G-coop</strong>) and float-atomic scatter
         (<strong>S-atom</strong>, supported on RTX 3050 only<!-- claim:ATOM -->) yields up to <strong>4.411×</strong> P2G
         and <strong>2.691×</strong> full-substep speedups on dense clustered workloads<!-- claim:GAIN-R-C128-CK -->—while proving slower on uniform grids.
+      </p>
+      <h3>Choosing the P2G strategy</h3>
+      <p>
+        The fastest strategy changes with scene and kernel on the RTX 3050 (S-atom wins clustered 64³, G-link wins uniform 64³<!-- claim:BEST-R-C64 --><!-- claim:BEST-R-U64 -->),
+        but rarely on Iris Xe, where G-link wins <strong>10 of 12</strong> selector cases<!-- claim:SELECT-I-WINS -->.
+        <code>--strategy select</code> times each candidate for a few substeps at start-up and keeps the fastest. It picks the best fixed strategy in
+        <strong>100/100</strong> Iris Xe runs<!-- claim:SELECT-I-TOTAL --> and <strong>55/60</strong> RTX 3050 runs<!-- claim:SELECT-R -->.
+        It repays its start-up cost (within 5%) only after <strong>2,021–6,452</strong> substeps on Iris Xe<!-- claim:BREAK-I-TTY -->
+        and <strong>3,660–10,770</strong> on RTX 3050<!-- claim:BREAK-R -->; in ~0.5 s runs it costs 12–52% more<!-- claim:BREAK-I-SHORT -->.
+        This timing selector replaces the proposal's statistics rule with frozen thresholds, and it does not switch strategy mid-run.
       </p>
 
       <div class="figure-grid">
