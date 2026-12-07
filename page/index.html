@@ -27,86 +27,72 @@
   </header>
 
   <main id="main" class="container">
-    <!-- Section 1: Hero GIF <= 10 s + ONE sentence with a number -->
-    <section id="overview" class="hero" aria-labelledby="page-title">
-      <div class="hero-grid">
-        <div>
-          <h1 id="page-title">CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</h1>
-          <p class="hero-byline">Korapat Phukitirat · Jeerabhat Supapinit · Pisitpong Duangkaeo</p>
-          <p class="hero-one-liner">
-            At matched 64³ resolution, with each kernel at its fastest P2G strategy, <span class="badge-ck">CK-MPM</span> cuts GPU simulation time by
-            <strong>18.5%–23.0%</strong><!-- claim:BEST-I-U64 --><!-- claim:BEST-I-C64 --><!-- claim:BEST-R-U64 --><!-- claim:BEST-R-C64 --> on both Intel Iris Xe and RTX 3050 Laptop while cutting
-            cantilever tip-deflection error <strong>3.24×</strong><!-- claim:ACC-64 --> compared with
-            <span class="badge-q">Quadratic MLS-MPM</span>.
-          </p>
-          <blockquote class="rq-quote">
-            <strong>Research question</strong>
-            On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy changes with scene, GPU and kernel, we also ask how close a selector that briefly times each strategy at start-up comes to the best fixed strategy, and how long a run must be to repay its cost.
-          </blockquote>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/ilcubo/cg-proj">GitHub Repository</a>
-            <a class="btn" href="https://doi.org/10.1145/3731155">SIGGRAPH 2025 Paper (DOI)</a>
-            <a class="btn" href="#results">Jump to Results</a>
-          </div>
-        </div>
+    <!-- Section 1: Hero GIF <= 10 s + ONE sentence with a number (title block, teaser, abstract) -->
+    <header class="titleblock" id="overview">
+      <h1 id="page-title">CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</h1>
+      <p class="authors">Korapat Phukitirat, Jeerabhat Supapinit, Pisitpong Duangkaeo</p>
+      <p class="venue">2110479 Computer Graphics term project &middot; <a href="https://github.com/ilcubo/cg-proj">Source code</a> &middot; <a href="https://doi.org/10.1145/3731155">Original CK-MPM paper (DOI)</a></p>
+    </header>
 
-        <figure class="hero-media">
-          <img
-            src="assets/hero.gif"
-            alt="Animated tour of the ckmpm Vulkan 1.3 viewer showing live switching between blue quadratic MLS-MPM and orange CK-MPM particle simulations, parameter controls, and presentation mode."
-            width="480"
-            height="300">
-          <figcaption>
-            Interactive Vulkan 1.3 viewer tour (&lt; 10 s, sped up from <code>viewer-tour.gif</code>).
-            <span class="badge-q">Q</span> blue vs <span class="badge-ck">CK</span> orange; debug overlay shown for UI illustration only—benchmark numbers are below.
-          </figcaption>
-        </figure>
-      </div>
+    <figure class="teaser">
+      <img
+        src="assets/hero.gif"
+        alt="Animated tour of the ckmpm Vulkan 1.3 viewer showing live switching between blue quadratic MLS-MPM and orange CK-MPM particle simulations, parameter controls, and presentation mode."
+        width="480"
+        height="300">
+      <figcaption>
+        <b>Figure 1.</b> A short tour of the Vulkan viewer (under 10 s, sped up from <code>viewer-tour.gif</code>).
+        <span class="badge-q">Q</span> is blue and <span class="badge-ck">CK</span> is orange. The debug overlay is only there to show the UI; the benchmark numbers are below.
+      </figcaption>
+    </figure>
 
-      <div class="kpi-grid" aria-label="Headline measurements">
-        <div class="kpi-card">
-          <div class="kpi-value ck">18.5%–32.0%<!-- claim:T-R-U64 --><!-- claim:T-R-C64 --></div>
-          <div class="kpi-label">CK time saved at 64³ (G-link)</div>
-          <div class="kpi-sub">RTX 3050 Laptop; 20.4%–20.5%<!-- claim:T-I-U64 --><!-- claim:T-I-C64 --> on Iris Xe</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-value ck">3.24×<!-- claim:ACC-64 --></div>
-          <div class="kpi-label">Lower cantilever error at 64³</div>
-          <div class="kpi-sub">CK +3.8% vs Q +12.4%<!-- claim:ACC-64 --> vs Timoshenko</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-value q">2.990× / 4.411×<!-- claim:GAIN-R-C64-CK --><!-- claim:GAIN-R-C128-CK --></div>
-          <div class="kpi-label">S-atom P2G speedup vs G-link</div>
-          <div class="kpi-sub">RTX 3050 clustered CK at 64³ / 128³</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-value q">0 errors<!-- claim:VK-I --><!-- claim:VK-R --></div>
-          <div class="kpi-label">Vulkan validation &amp; sync</div>
-          <div class="kpi-sub">Iris Xe selftest &amp; 16/16 RTX debug runs<!-- claim:VK-R --></div>
-        </div>
-      </div>
+    <section class="abstract" aria-labelledby="abs-heading">
+      <h2 id="abs-heading" class="plain">Abstract</h2>
+      <p>
+        At matched 64³ resolution, with each kernel at its fastest P2G strategy, <span class="badge-ck">CK-MPM</span> cuts GPU simulation time by
+        <strong>18.5%–23.0%</strong><!-- claim:BEST-I-U64 --><!-- claim:BEST-I-C64 --><!-- claim:BEST-R-U64 --><!-- claim:BEST-R-C64 --> on both Intel Iris Xe and RTX 3050 Laptop, and cuts
+        cantilever tip-deflection error <strong>3.24×</strong><!-- claim:ACC-64 --> compared with
+        <span class="badge-q">Quadratic MLS-MPM</span>.
+      </p>
+      <p>
+        <b>Research question.</b> On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy? The fastest particle-to-grid (P2G) strategy changes with scene, GPU and kernel, so we also ask how close a selector that briefly times each strategy at start-up comes to the best fixed strategy, and how long a run must be to repay its cost.
+      </p>
     </section>
+
+    <div class="table-wrap summary-wrap">
+    <table class="summary">
+      <caption><b>Summary of results.</b> Details and conditions are in the sections below.</caption>
+      <tbody>
+        <tr><th scope="row">CK time saved at 64³, Iris Xe (G-link baseline)</th><td class="num">20.4%–20.5%<!-- claim:T-I-U64 --><!-- claim:T-I-C64 --></td><td><code>uniform</code> and <code>clustered</code></td></tr>
+        <tr><th scope="row">CK time saved at 64³, RTX 3050 Laptop (G-link baseline)</th><td class="num">18.5%–32.0%<!-- claim:T-R-U64 --><!-- claim:T-R-C64 --></td><td><code>uniform</code> and <code>clustered</code></td></tr>
+        <tr><th scope="row">CK slower: RTX 3050 Laptop, <code>uniform@128</code> (G-link)</th><td class="num"><span class="neg">−2.7%<!-- claim:T-R-U128 --></span></td><td>The one case in Table 1 where CK loses</td></tr>
+        <tr><th scope="row">Lower cantilever error at 64³</th><td class="num">3.24×<!-- claim:ACC-64 --></td><td>CK +3.8% vs Q +12.4%<!-- claim:ACC-64 --> against the Timoshenko solution</td></tr>
+        <tr><th scope="row">S-atom P2G speedup vs G-link</th><td class="num">2.990× / 4.411×<!-- claim:GAIN-R-C64-CK --><!-- claim:GAIN-R-C128-CK --></td><td>RTX 3050 clustered CK at 64³ / 128³</td></tr>
+        <tr><th scope="row">Vulkan validation and sync</th><td class="num">0 errors<!-- claim:VK-I --><!-- claim:VK-R --></td><td>Iris Xe selftest and 16/16 RTX debug runs<!-- claim:VK-R --></td></tr>
+      </tbody>
+    </table>
+    </div>
 
     <!-- Section 2: Pipeline diagram naming passes and GPU resources -->
     <section id="pipeline" class="section" aria-labelledby="pipeline-heading">
-      <h2 id="pipeline-heading">Vulkan Compute Pipeline &amp; GPU Resources</h2>
+      <h2 id="pipeline-heading">Pipeline and GPU resources</h2>
       <p class="section-lead">
-        Both kernels run on the same C++23 / raw Vulkan 1.3 compute pipeline with five named passes
-        (<code>clear_grid</code> → <code>material</code> → <code>p2g</code> → <code>grid_update</code> → <code>g2p</code>)
-        and a compute-to-vertex barrier before the viewer draws from <code>px[]</code><!-- claim:PIPE -->.
-        <span class="badge-q">Q</span> uses 1 grid and 27 nodes per particle;
-        <span class="badge-ck">CK</span> uses 2 staggered grids (offsets ±Δx/4) and 8 nodes per grid (16 total)<!-- claim:KERNEL -->,
-        shrinking the P2G stencil while doubling grid-pass dispatches.
+        Both kernels run through the same C++23 and raw Vulkan 1.3 compute pipeline: five passes
+        (<code>clear_grid</code> → <code>material</code> → <code>p2g</code> → <code>grid_update</code> → <code>g2p</code>),
+        then a compute-to-vertex barrier before the viewer draws from <code>px[]</code><!-- claim:PIPE -->.
+        <span class="badge-q">Q</span> uses 1 grid and 27 nodes per particle.
+        <span class="badge-ck">CK</span> uses 2 staggered grids (offsets ±Δx/4) with 8 nodes each, 16 in total<!-- claim:KERNEL -->.
+        That shrinks the P2G stencil but doubles the grid-pass dispatches.
       </p>
 
-      <figure class="figure-card">
-        <div class="figure-frame">
+      <figure>
+        <div class="plate">
           <img
             src="assets/pipeline.svg"
             alt="Vulkan compute pipeline diagram for G-link showing five passes (clear_grid, material, p2g, grid_update, g2p) with storage buffers grid[], bin_head[], bin_next[], pA[], px[], pv[], pC[], pF[], single-grid Q path vs dual staggered-grid CK path, global compute barriers, and compute-to-vertex handoff to points render.">
         </div>
         <figcaption>
-          <strong>G-link compute pipeline and viewer handoff.</strong>
+          <b>Figure 2.</b> <strong>G-link compute pipeline and viewer handoff.</strong>
           Headless RenderDoc captures on Intel Iris Xe (<code>clustered</code>, 64³, 65,536 particles, 65³ nodes/grid) verify
           16 substeps = 80 dispatches / 80 global compute memory barriers for <span class="badge-q">Q</span> (1/1/1/1/1 per substep)<!-- claim:RDC-Q -->
           and 128 dispatches / 128 barriers for <span class="badge-ck">CK</span> (2/1/2/2/1 per substep)<!-- claim:RDC-CK -->,
@@ -118,15 +104,15 @@
 
     <!-- Section 3: Results table (quality + ms + hardware) -->
     <section id="results" class="section" aria-labelledby="results-heading">
-      <h2 id="results-heading">Results: Speed, Physical Accuracy &amp; Viewer</h2>
+      <h2 id="results-heading">Results</h2>
       <p class="section-lead">
-        All speed rows use the paired GPU timestamp protocol: 5 randomized blocks, 32 warm-up substeps,
-        calibrated to ≥500 ms GPU time per run, reporting median completed <code>ms/substep</code> with pass timers off<!-- claim:PROTO -->.
+        Every speed row uses the same paired GPU-timestamp protocol: 5 randomized blocks and 32 warm-up substeps, each run
+        calibrated to at least 500 ms of GPU time. We report the median <code>ms/substep</code> with pass timers off<!-- claim:PROTO -->.
       </p>
 
       <div class="table-wrap">
         <table>
-          <caption>Table 1 — Matched-resolution simulation speed (G-link baseline; positive saving = CK faster)</caption>
+          <caption><b>Table 1.</b> Matched-resolution simulation speed (G-link baseline; positive saving = CK faster)</caption>
           <thead>
             <tr>
               <th scope="col">Hardware &amp; OS</th>
@@ -217,7 +203,7 @@
 
       <div class="table-wrap">
         <table>
-          <caption>Table 2 — Physical accuracy, GPU–CPU verification, state validity &amp; 1080p interactive viewer</caption>
+          <caption><b>Table 2.</b> Physical accuracy, GPU–CPU verification, state validity &amp; 1080p interactive viewer</caption>
           <thead>
             <tr>
               <th scope="col">Metric</th>
@@ -271,29 +257,29 @@
         </table>
       </div>
 
-      <div class="figure-grid">
-        <figure class="figure-card">
-          <div class="figure-frame">
+      <div class="figure-pair">
+        <figure>
+          <div class="plate">
             <img
               src="assets/time-ratio.svg"
               alt="Scatter plot of CK/Q completed GPU time ratio across 32³, 64³, and 128³ scenes with G-link on Intel Iris Xe and RTX 3050 Laptop, showing CK below 1.0 parity except RTX 3050 uniform at 128³.">
           </div>
           <figcaption>
-            <strong>Matched-resolution CK/Q ratio (G-link).</strong>
+            <b>Figure 3.</b> <strong>Matched-resolution CK/Q ratio (G-link).</strong>
             CK beats Q across 32³ (17.9%–45.0% faster)<!-- claim:T-I-B32 --><!-- claim:T-I-U32 --><!-- claim:T-I-C32 --><!-- claim:T-I-J32 --><!-- claim:T-R-B32 --><!-- claim:T-R-U32 --><!-- claim:T-R-C32 --><!-- claim:T-R-J32 -->
             and 64³ (18.5%–32.0%)<!-- claim:T-I-U64 --><!-- claim:T-I-C64 --><!-- claim:T-R-U64 --><!-- claim:T-R-C64 -->,
             then narrows at 128³ and crosses parity on RTX 3050 <code>uniform@128</code> (1.0273×)<!-- claim:T-R-U128 -->.
           </figcaption>
         </figure>
 
-        <figure class="figure-card">
-          <div class="figure-frame">
+        <figure>
+          <div class="plate">
             <img
               src="assets/cantilever-error.svg"
               alt="Line plot of signed cantilever tip-deflection error relative to Timoshenko beam theory across 32³, 64³, and 128³ grids, showing CK consistently 2.35× to 3.24× closer than Q.">
           </div>
           <figcaption>
-            <strong>Cantilever tip deflection under grid refinement.</strong>
+            <b>Figure 4.</b> <strong>Cantilever tip deflection under grid refinement.</strong>
             Measured on <code>cantilever-small</code> (Intel Iris Xe, G-link) against the Timoshenko solution (12.523 mm)<!-- claim:ACC-REF -->.
             CK at 32³ (+8.7%) outperforms Q at 64³ (+12.4%)<!-- claim:ACC-COARSE -->.
           </figcaption>
@@ -303,15 +289,16 @@
 
     <!-- Section 4: Performance breakdown before/after optimization -->
     <section id="performance" class="section" aria-labelledby="perf-heading">
-      <h2 id="perf-heading">Performance Breakdown: Before vs After P2G Optimization</h2>
+      <h2 id="perf-heading">Performance: before and after P2G changes</h2>
+      <div class="cols">
       <p class="section-lead">
-        Per-pass GPU timestamps show P2G consumes <strong>55%–91%</strong><!-- claim:PASS-RANGE-I --> of summed substep time
+        Per-pass GPU timestamps show P2G taking <strong>55%–91%</strong><!-- claim:PASS-RANGE-I --> of summed substep time
         on Iris Xe and <strong>57%–92%</strong><!-- claim:PASS-RANGE-R --> on RTX 3050 Laptop with G-link.
         CK cuts P2G time to 0.60–0.69× (Iris Xe)<!-- claim:PASS-RANGE-I --> and 0.51–0.76× (RTX 3050)<!-- claim:PASS-RANGE-R -->,
         but its two grids make <code>clear_grid</code> 2.0–3.1× / 2.0–2.4× and <code>grid_update</code> 2.0–2.6× / 2.0–3.3× slower<!-- claim:PASS-RANGE-I --><!-- claim:PASS-RANGE-R -->.
-        Targeting the P2G bottleneck with cooperative workgroup reduction (<strong>G-coop</strong>) and float-atomic scatter
-        (<strong>S-atom</strong>, supported on RTX 3050 only<!-- claim:ATOM -->) yields up to <strong>4.411×</strong> P2G
-        and <strong>2.691×</strong> full-substep speedups on dense clustered workloads<!-- claim:GAIN-R-C128-CK -->—while proving slower on uniform grids.
+        We then went after the P2G bottleneck with cooperative workgroup reduction (<strong>G-coop</strong>) and float-atomic scatter
+        (<strong>S-atom</strong>, supported on RTX 3050 only<!-- claim:ATOM -->). Together they give up to <strong>4.411×</strong> P2G
+        and <strong>2.691×</strong> full-substep speedups on dense clustered workloads<!-- claim:GAIN-R-C128-CK -->, and they are slower on uniform grids.
       </p>
       <h3>Choosing the P2G strategy</h3>
       <p>
@@ -323,29 +310,30 @@
         and <strong>3,660–10,770</strong> on RTX 3050<!-- claim:BREAK-R -->; in ~0.5 s runs it costs 12–52% more<!-- claim:BREAK-I-SHORT -->.
         This timing selector replaces the proposal's statistics rule with frozen thresholds, and it does not switch strategy mid-run.
       </p>
+      </div>
 
-      <div class="figure-grid">
-        <figure class="figure-card">
-          <div class="figure-frame">
+      <div class="figure-pair">
+        <figure>
+          <div class="plate">
             <img
               src="assets/pass-breakdown.svg"
               alt="Stacked bar chart of median GPU pass times (clear_grid, material, p2g, grid_update, g2p) at 64³ with G-link on Intel Iris Xe and RTX 3050 Laptop, highlighting P2G at 55% to 91% of total pass time.">
           </div>
           <figcaption>
-            <strong>Where substep time goes (64³, G-link).</strong>
+            <b>Figure 5.</b> <strong>Where substep time goes (64³, G-link).</strong>
             P2G accounts for 70% / 55% (Q / CK) on Iris Xe <code>uniform</code><!-- claim:PASS-I-U64-Q --><!-- claim:PASS-I-U64-CK -->
             and 91% / 82% on RTX 3050 <code>clustered</code><!-- claim:PASS-R-C64-Q --><!-- claim:PASS-R-C64-CK -->.
           </figcaption>
         </figure>
 
-        <figure class="figure-card">
-          <div class="figure-frame">
+        <figure>
+          <div class="plate">
             <img
               src="assets/p2g-strategies.svg"
               alt="Log-scale comparison of median completed GPU time per substep for G-link, G-coop (W=32), and S-atom across clustered 32³, uniform 64³, clustered 64³, and clustered 128³ on Intel Iris Xe and RTX 3050 Laptop.">
           </div>
           <figcaption>
-            <strong>Effect of P2G strategy on whole-substep time.</strong>
+            <b>Figure 6.</b> <strong>Effect of P2G strategy on whole-substep time.</strong>
             No single strategy wins everywhere: G-link leads <code>uniform</code>; G-coop wins small dense <code>clustered@32</code> Q;
             S-atom dominates <code>clustered</code> 64³–128³ on RTX 3050 (unsupported on Iris Xe<!-- claim:ATOM -->; benchmark pins G-coop W=32, runtime defaults Q W=32 / CK W=16<!-- claim:WIDTH -->).
           </figcaption>
@@ -354,7 +342,7 @@
 
       <div class="table-wrap">
         <table>
-          <caption>Table 3 — Before (G-link) vs After (alternative P2G strategy) optimization</caption>
+          <caption><b>Table 3.</b> Before (G-link) vs After (alternative P2G strategy) optimization</caption>
           <thead>
             <tr>
               <th scope="col">Hardware &amp; Case</th>
@@ -421,10 +409,10 @@
 
     <!-- Section 5: Honest limitations + links to repo, video, report, cited paper -->
     <section id="limitations" class="section" aria-labelledby="lim-heading">
-      <h2 id="lim-heading">Honest Limitations &amp; Project Links</h2>
-      <div class="two-col">
-        <div class="card">
-          <h3>Limitations &amp; Mixed Results</h3>
+      <h2 id="lim-heading">Limitations and links</h2>
+      <div class="limits">
+        <div>
+          <h3>Limitations and mixed results</h3>
           <ul class="limitation-list">
             <li>
               <strong>Two-grid overhead at 128³:</strong> CK loses <code>uniform@128</code> with G-link on RTX 3050 Laptop
@@ -458,8 +446,8 @@
           </ul>
         </div>
 
-        <div class="card">
-          <h3>Links &amp; References</h3>
+        <div>
+          <h3>Links and references</h3>
           <ul class="resource-list">
             <li>
               <span class="resource-label">Source Code &amp; Reproducible Benchmarks</span>
@@ -473,11 +461,11 @@
             </li>
             <li>
               <span class="resource-label">Technical Report (PDF)</span>
-              <span class="todo-pill">TODO(team): link</span>
+              <span class="todo">TODO(team): link</span>
             </li>
             <li>
               <span class="resource-label">Demo &amp; Walkthrough Video</span>
-              <span class="todo-pill">TODO(team): link</span>
+              <span class="todo">TODO(team): link</span>
             </li>
             <li>
               <span class="resource-label">AI-Use Disclosure</span>
@@ -490,27 +478,15 @@
 
     <!-- Section 6: Each member's role -->
     <section id="team" class="section" aria-labelledby="team-heading">
-      <h2 id="team-heading">Team Roles</h2>
+      <h2 id="team-heading">Team</h2>
       <p class="section-lead">
         2110479 Computer Graphics term project. Contributions are tracked through commits.
       </p>
-      <div class="team-grid">
-        <article class="team-card">
-          <div class="team-role">Vulkan Core &amp; Profiling</div>
-          <h3>Korapat Phukitirat <span class="team-id">6730007221</span></h3>
-          <p>Vulkan core, GPU resources, synchronization and profiling.</p>
-        </article>
-        <article class="team-card">
-          <div class="team-role">MPM Equations &amp; Transfer</div>
-          <h3>Jeerabhat Supapinit <span class="team-id">6733035321</span></h3>
-          <p>MPM equations, transfer kernels and the P2G strategy selector.</p>
-        </article>
-        <article class="team-card">
-          <div class="team-role">Reference, Evaluation &amp; QA</div>
-          <h3>Pisitpong Duangkaeo <span class="team-id">6730379721</span></h3>
-          <p>CPU reference, baseline qualification, evaluation and QA.</p>
-        </article>
-      </div>
+      <ul class="team-list">
+        <li><b>Korapat Phukitirat</b> <span class="team-id">6730007221</span><span class="team-role">Vulkan Core &amp; Profiling</span><br>Vulkan core, GPU resources, synchronization and profiling.</li>
+        <li><b>Jeerabhat Supapinit</b> <span class="team-id">6733035321</span><span class="team-role">MPM Equations &amp; Transfer</span><br>MPM equations, transfer kernels and the P2G strategy selector.</li>
+        <li><b>Pisitpong Duangkaeo</b> <span class="team-id">6730379721</span><span class="team-role">Reference, Evaluation &amp; QA</span><br>CPU reference, baseline qualification, evaluation and QA.</li>
+      </ul>
     </section>
   </main>
 
