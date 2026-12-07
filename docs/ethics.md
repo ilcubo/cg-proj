@@ -39,7 +39,7 @@ Notes on attribution and licensing:
 ## 3. Datasets, Assets, and Privacy
 
 - **Procedural scenes only:** All simulation scenes (`block`, `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`, `jelly-wall`, `jelly-collide`) are generated deterministically in code (`src/sim/scene.cpp`). No external geometry datasets, game/film assets, texture packs, or human scans were used or redistributed.
-- **Privacy and personal data:** Published benchmark logs, validation logs, manifests, and deliverables contain no personal names, e-mail addresses, student IDs, or personal workstation paths (local directory paths and usernames were stripped or replaced with repository-relative paths).
+- **Privacy and personal data:** Published benchmark logs, validation logs, and manifests contain no personal names, e-mail addresses, student IDs, or personal workstation paths (local directory paths and usernames were stripped or replaced with repository-relative paths). Course deliverables include only the course-required author names and student IDs.
 
 ## 4. Compute and Energy Footprint
 

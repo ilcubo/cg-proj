@@ -12,11 +12,11 @@ Both share compressible neo-Hookean hyperelasticity $\Psi(F) = \frac{\mu}{2}(\op
 guarding $J_p \le 0$ to zero stress and counting invalid particles.
 Using neo-Hookean stress rather than SVD-based fixed-corotated elasticity~\cite{liu2025ckmpmcode} ensures identical constitutive work for \Q{} and \CK{}.
 
-\paragraph{Quadratic B-spline (\Q{}).}
+\paragraph{Quadratic B-spline (\Q{})}
 Following Hu et al.~\cite{hu2018mlsmpm}, \Q{} places one grid at $x_i = i\,\Delta x$ with 27-node tensor-product weights $w_{ip}$, % claim:KERNEL
-constant inertia $D_p = \sum_i w_{ip} d_{ip} d_{ip}^\top = (\Delta x^2 / 4) I$ ($d_{ip} = x_i - x_p$), P2G affine momentum $A_p = m_p C_p - \Delta t V_{p0}(4/\Delta x^2)\tau_p$, and G2P $C_p = (4/\Delta x^2)\sum_i w_{ip} v_i d_{ip}^\top$.
+constant inertia $D_p = \sum_i w_{ip} d_{ip} d_{ip}^\top = (\Delta x^2 / 4) I$ ($d_{ip} = x_i - x_p$), P2G affine momentum $A_p = m_p C_p - \Delta t V_{p0}(4/\Delta x^2)\tau_p$, and grid-to-particle (G2P) $C_p = (4/\Delta x^2)\sum_i w_{ip} v_i d_{ip}^\top$.
 
-\paragraph{Compact kernel (\CK{}).}
+\paragraph{Compact kernel (\CK{})}
 Following Liu et al.~\cite{liu2025ckmpm}, \CK{} uses the $C^2$ 1D kernel
 \begin{equation}
   \mathcal{K}_1(r) =
@@ -32,7 +32,7 @@ Because one grid lacks linear reproduction, both grids enter $D_p = \sum_g\sum_i
 
 We adopt three deliberate implementation decisions relative to~\cite{liu2025ckmpmcode}:
 (1)~To prevent $\Delta x^6$ determinant underflow in FP32 $3\times 3$ matrix inversion, shaders form dimensionless $D_{\mathrm{norm}} = D_p/\Delta x^2$ from $r_{ip} = d_{ip}/\Delta x$ and rescale by $\Delta x^{-2}$ / $\Delta x^{-1}$.
-(2)~We write P2G stress as $\tau_p \hat{D}_p^{-1}$ rather than the authors' CUDA order $\hat{D}_p^{-1}\tau_p$, matching the MLS gradient $\nabla\tilde{w}_{ip} = \hat{w}_{ip}\hat{D}_p^{-1}d_{ip}$ and enforcing exact torque symmetry $\sum_i d_{ip}\times f_{ip} = 0$ for non-diagonal $\hat{D}_p$ (verified in unit tests).
+(2)~We write P2G stress as $\tau_p \hat{D}_p^{-1}$ rather than the authors' CUDA order $\hat{D}_p^{-1}\tau_p$, matching the MLS gradient $\nabla\tilde{w}_{ip} = \hat{w}_{ip}\hat{D}_p^{-1}d_{ip}$ ($\hat{w}_{ip} = w_{ip}/2$) and enforcing exact torque symmetry $\sum_i d_{ip}\times f_{ip} = 0$ for non-diagonal $\hat{D}_p$ (verified in unit tests).
 (3)~Boundaries use inclusive slip planes inset inside the domain (with a small $\Delta x$-scaled tolerance so FP32 and FP64 constrain the same \Q{} boundary-plane nodes) rather than sticky bands, a far-away G2P safety clamp near the outer domain edge, and nodal velocity pinning $x_i[0] < x_{\mathrm{pin}}$ for cantilevers.
 A one-step cross-check against the authors' float64 Python/Taichi demo~\cite{liu2025ckmpmcode} at zero stress ($F=I, C=0$) matched positions and velocities to float64 rounding.
 
@@ -64,9 +64,9 @@ Because default sync validation ignores shader storage-buffer accesses, we addit
 All four strategies share \passname{pA[]} from \code{material.comp} and identical weights, differing only in FP32 reduction order:
 \begin{itemize}\sloppy
   \item \textbf{\Glink{} (baseline):} Per-cell linked lists built in \passname{material}; each node thread walks 27 (\Q{}) or 8 per grid (\CK{}) neighbor cells. % claim:KERNEL
-  \item \textbf{\Gcoop{} (cooperative gather):} Contiguous bins (\passname{bins_clear}, \passname{bins_count}, three-level Blelloch scan \passname{bins_scan}, \passname{bins_fill}) followed by a 3D $W$-thread workgroup/node dispatch with empty-node fast exit and shared-memory reduction. Width $W$ uses per-width shaders (replacing \code{LocalSizeId}, rejected on older Ubuntu validation layers); benchmarks pin \Gcoop{} to $W=32$ while runtime defaults are $W=32$ (\Q{}) and $W=16$ (\CK{}). % claim:WIDTH
+  \item \textbf{\Gcoop{} (cooperative gather):} Contiguous bins (\passname{bins_clear}, \passname{bins_count}, three-level Blelloch scan \passname{bins_scan}, \passname{bins_fill}) followed by a 3D $W$-thread workgroup/node dispatch with empty-node fast exit and shared-memory reduction. Width $W$ uses per-width shaders (replacing SPIR-V \code{LocalSizeId}, rejected on older Ubuntu validation layers); benchmarks pin \Gcoop{} to $W=32$ while runtime defaults are $W=32$ (\Q{}) and $W=16$ (\CK{}). % claim:WIDTH
   \item \textbf{\Gcser{} (contiguous bins, serial per node; ablation):} \Gcoop{}'s contiguous bins with one thread per node, isolating bin layout from workgroup cooperation.
-  \item \textbf{\Satom{} (scatter atomics):} One thread/particle FP32 \code{atomicAdd} into \passname{grid[]} (both \CK{} grids in one dispatch), requiring \code{VK_EXT_shader_atomic_float} with \code{shaderBufferFloat32AtomicAdd} $=$ \code{true} (\code{false} on Iris Xe despite extension advertisement, and \code{true} on RTX~3050). % claim:ATOM
+  \item \textbf{\Satom{} (scatter atomics):} One thread/particle FP32 \code{atomicAdd} into \passname{grid[]} (both \CK{} grids in one dispatch), requiring \code{VK_EXT_shader_atomic_float} and \code{shaderBufferFloat32AtomicAdd} (\code{false} on Iris Xe despite extension advertisement; \code{true} on RTX~3050). % claim:ATOM
 \end{itemize}
 The start-up selector (\code{--strategy select}) builds candidate simulators (\Glink{}, \Gcoop{} $W=16$/$32$, plus \Satom{} where supported), runs an untimed warm-up, times interleaved 8-substep GPU probes, % claim:WIDTH SELECT-I-TTY SELECT-R SELECT-MISS
 prunes slow candidates, and resets the winner.
