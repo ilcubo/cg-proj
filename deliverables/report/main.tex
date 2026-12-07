@@ -1,0 +1,71 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+
+\usepackage{amssymb}
+
+\newcommand{\Q}{\textup{Q}}
+\newcommand{\CK}{\textup{CK}}
+\newcommand{\Glink}{\textup{G-link}}
+\newcommand{\Gcoop}{\textup{G-coop}}
+\newcommand{\Gcser}{\textup{G-cser}}
+\newcommand{\Satom}{\textup{S-atom}}
+\newcommand{\passname}[1]{\nolinkurl{#1}}
+\newcommand{\scenename}[1]{\nolinkurl{#1}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowcaptionskip}{2pt plus 1pt minus 1pt}
+
+\begin{document}
+
+\title{Evaluating Compact-Kernel MPM Against Quadratic MLS-MPM on Laptop GPUs in Vulkan}
+
+\author{TODO(team): Member A}
+\author{TODO(team): Member B}
+\author{TODO(team): Member C}
+\author{TODO(team): Member D}
+\affiliation{%
+  \institution{TODO(team): Department and University}
+  \city{TODO(team): City}
+  \country{TODO(team): Country}
+}
+
+\begin{abstract}
+We present a reduced 3D Vulkan~1.3 compute reproduction of Compact-Kernel MPM (\CK{})~\cite{liu2025ckmpm} against quadratic B-spline MLS-MPM (\Q{})~\cite{hu2018mlsmpm} on two laptop GPUs (Intel Iris Xe and NVIDIA RTX~3050 Laptop).
+\CK{} replaces \Q{}'s 27-node single-grid stencil with two staggered grids ($\pm\Delta x/4$, 8 nodes/grid, 16 total) % claim:KERNEL
+under identical neo-Hookean elasticity, grid spacing $\Delta x$, and time step $\Delta t$.
+With portable linked-list gathering (\Glink{}) at $64^3$, \CK{} saves $+20.4\%$ (\scenename{uniform}) and $+20.5\%$ (\scenename{clustered}) GPU time on Iris Xe, % claim:T-I-U64 T-I-C64
+and $+18.5\%$ and $+32.0\%$ on RTX~3050. % claim:T-R-U64 T-R-C64
+At $128^3$, savings narrow ($+5.1\%$ and $+11.3\%$ Iris Xe; $+17.5\%$ RTX \scenename{clustered}) % claim:T-I-U128 T-I-C128 T-R-C128
+and reverse to $-2.7\%$ on RTX \scenename{uniform} % claim:T-R-U128
+as dual-grid passes outweigh \passname{p2g} savings.
+Profiles show \passname{p2g} takes $55\%\text{--}91\%$ (Iris Xe) and $57\%\text{--}92\%$ (RTX~3050) of \Glink{} pass time; % claim:PASS-RANGE-I PASS-RANGE-R
+optimizing \passname{p2g} achieves $2.155\times$ (\Gcoop{} $W=16$ on Iris Xe \scenename{clustered} $32^3$) % claim:GAIN-I-ABL
+and up to $2.990\times$ ($64^3$) / $4.411\times$ ($128^3$) via FP32 atomics (\Satom{}) on RTX \scenename{clustered}, % claim:GAIN-R-C64-CK GAIN-R-C128-CK
+where \CK{} saves $+23.0\%$ and $+12.3\%$ under each kernel's best strategy. % claim:BEST-R-C64 BEST-R-C128
+On accuracy, \CK{} cuts static cantilever tip-deflection error by $2.35\times\text{--}3.24\times$ % claim:ACC-32 ACC-64 ACC-128
+(\CK{} $32^3$ $+8.7\%$ beats \Q{} $64^3$ $+12.4\%$) % claim:ACC-COARSE
+and reduces smooth beam energy drift at $32^3\text{--}64^3$, % claim:ENERGY-BEAM-32 ENERGY-BEAM-64
+but loses more energy in impacts ($14.7\%\text{--}17.6\%$ vs.\ \Q{}'s $9.8\%\text{--}15.3\%$). % claim:ENERGY-IMPACT-BLOCK ENERGY-IMPACT-JELLY
+\end{abstract}
+
+\maketitle
+
+\input{sections/01-introduction}
+\input{sections/02-method}
+\input{sections/03-evaluation-setup}
+\input{sections/04-results}
+\input{sections/05-performance-engineering}
+\input{sections/06-limitations}
+\input{sections/07-ai-ethics}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

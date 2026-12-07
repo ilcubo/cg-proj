@@ -1,0 +1,131 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Matched-Resolution Speed: CK vs.\ Q}
+\label{sec:speed}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/time-ratio.pdf}
+  \caption{Ratio of \CK{} to \Q{} median completed GPU time per substep with \Glink{} on Iris Xe (Linux text console) and RTX~3050 Laptop (Windows), $n=5$ blocks, $\ge 500\text{ ms}$ GPU/run. Below blue parity favors \CK{}; RTX \scenename{uniform} $128^3$ is $-2.7\%$ slower.} % claim:PROTO T-I-B32 T-I-U32 T-I-C32 T-I-J32 T-I-U64 T-I-C64 T-I-U128 T-I-C128 T-R-B32 T-R-U32 T-R-C32 T-R-J32 T-R-U64 T-R-C64 T-R-U128 T-R-C128
+  \Description{Scatter plot of CK over Q completed GPU time ratio across eight scene-grid pairs for Intel Iris Xe and RTX 3050 Laptop.}
+  \label{fig:time-ratio}
+\end{figure*}
+
+\begin{table*}[t]
+  \centering
+  \caption{Matched-resolution median completed GPU time (ms/substep) and \CK{} savings under \Glink{}, plus RTX \scenename{clustered} under \Satom{} (the fastest main-sweep strategy where \Glink{} does not already win on both GPUs).} % claim:PROTO T-I-B32 T-I-U32 T-I-C32 T-I-J32 T-I-U64 T-I-C64 T-I-U128 T-I-C128 T-R-B32 T-R-U32 T-R-C32 T-R-J32 T-R-U64 T-R-C64 T-R-U128 T-R-C128 BEST-I-U64 BEST-I-C64 BEST-I-U128 BEST-I-C128 BEST-R-U64 BEST-R-C64 BEST-R-U128 BEST-R-C128
+  \label{tab:speed}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    & \multicolumn{4}{c}{Intel Iris Xe $\cdot$ Linux} & \multicolumn{4}{c}{RTX 3050 Laptop $\cdot$ Windows} \\
+    \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+    Case ($N$) & \Q{} (ms) & \CK{} (ms) & \Q{}/\CK{} & Saving & \Q{} (ms) & \CK{} (ms) & \Q{}/\CK{} & Saving \\
+    \midrule
+    \scenename{block} $32^3$ ($6{,}480$)      & 0.2923 & 0.2211 & 1.322$\times$ & $+24.4\%$ & 0.1114 & 0.0915 & 1.218$\times$ & $+17.9\%$ \\ % claim:T-I-B32 T-R-B32
+    \scenename{uniform} $32^3$ ($16{,}384$)   & 0.5526 & 0.4009 & 1.378$\times$ & $+27.5\%$ & 0.2043 & 0.1626 & 1.257$\times$ & $+20.4\%$ \\ % claim:T-I-U32 T-R-U32
+    \scenename{clustered} $32^3$ ($16{,}384$) & 1.0567 & 0.7180 & 1.472$\times$ & $+32.0\%$ & 0.5876 & 0.3231 & 1.819$\times$ & $+45.0\%$ \\ % claim:T-I-C32 T-R-C32
+    \scenename{jelly} $32^3$ ($4{,}096$)      & 0.2150 & 0.1740 & 1.236$\times$ & $+19.1\%$ & 0.1047 & 0.0754 & 1.389$\times$ & $+28.0\%$ \\ % claim:T-I-J32 T-R-J32
+    \scenename{uniform} $64^3$ ($65{,}536$)   & 2.5467 & 2.0279 & 1.256$\times$ & $+20.4\%$ & 1.2146 & 0.9902 & 1.227$\times$ & $+18.5\%$ \\ % claim:T-I-U64 T-R-U64 BEST-I-U64 BEST-R-U64
+    \scenename{clustered} $64^3$ ($65{,}536$) & 2.8101 & 2.2338 & 1.258$\times$ & $+20.5\%$ & 2.0781 & 1.4128 & 1.471$\times$ & $+32.0\%$ \\ % claim:T-I-C64 T-R-C64 BEST-I-C64
+    \scenename{uniform} $128^3$ ($262{,}144$) & 15.2932 & 14.5079 & 1.054$\times$ & $+5.1\%$ & 6.2690 & 6.4400 & 0.973$\times$ & $-2.7\%$ \\ % claim:T-I-U128 T-R-U128 BEST-I-U128 BEST-R-U128
+    \scenename{clustered} $128^3$ ($262{,}144$)& 13.5149 & 11.9816 & 1.128$\times$ & $+11.3\%$ & 8.7379 & 7.2055 & 1.213$\times$ & $+17.5\%$ \\ % claim:T-I-C128 T-R-C128 BEST-I-C128
+    \midrule
+    \scenename{clustered} $64^3$ (\Satom{})  & ---    & ---    & ---           & ---       & 0.8421 & 0.6488 & 1.298$\times$ & $+23.0\%$ \\ % claim:BEST-R-C64
+    \scenename{clustered} $128^3$ (\Satom{}) & ---    & ---    & ---           & ---       & 3.0526 & 2.6775 & 1.140$\times$ & $+12.3\%$ \\ % claim:BEST-R-C128
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Figure~\ref{fig:time-ratio} and Table~\ref{tab:speed} show \CK{}'s speedups under \Glink{}: $+19.1\%\text{--}+32.0\%$ on Iris Xe and $+17.9\%\text{--}+45.0\%$ ($1.819\times$) on RTX~3050 at $32^3$; % claim:T-I-B32 T-I-U32 T-I-C32 T-I-J32 T-R-B32 T-R-U32 T-R-C32 T-R-J32
+$+20.4\%$ (\scenename{uniform}) and $+20.5\%$ (\scenename{clustered}) on Iris Xe and $+18.5\%$ and $+32.0\%$ on RTX~3050 at $64^3$. % claim:T-I-U64 T-I-C64 T-R-U64 T-R-C64
+At $128^3$, gains shrink ($+5.1\%$ and $+11.3\%$ Iris Xe; $+17.5\%$ RTX \scenename{clustered}) % claim:T-I-U128 T-I-C128 T-R-C128
+and invert to $-2.7\%$ on RTX \scenename{uniform} ($6.2690$ vs.\ $6.4400\text{ ms}$). % claim:T-R-U128
+At each kernel's fastest main-sweep strategy, Iris Xe and \scenename{uniform} still pick \Glink{}, % claim:BEST-I-U64 BEST-I-C64 BEST-I-U128 BEST-I-C128 BEST-R-U64 BEST-R-U128
+while RTX \scenename{clustered} switches to \Satom{}, where \CK{} saves $+23.0\%$ ($64^3$) and $+12.3\%$ ($128^3$). % claim:BEST-R-C64 BEST-R-C128
+
+\subsection{Per-Pass Breakdown}
+\label{sec:passes}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/pass-breakdown.pdf}
+  \caption{Median GPU pass times for \Q{} and \CK{} with \Glink{} at $64^3$ on \scenename{uniform} and \scenename{clustered}. Percentages mark \passname{p2g} share of the pass sum; \CK{} grid passes aggregate both staggered grids.} % claim:PASS-I-U64-Q PASS-I-U64-CK PASS-I-C64-Q PASS-I-C64-CK PASS-R-U64-Q PASS-R-U64-CK PASS-R-C64-Q PASS-R-C64-CK KERNEL
+  \Description{Stacked bar chart of per-pass GPU times (clear_grid, material, p2g, grid_update, g2p) at 64^3 for uniform and clustered scenes on Iris Xe and RTX 3050 Laptop.}
+  \label{fig:pass-breakdown}
+\end{figure*}
+
+Figure~\ref{fig:pass-breakdown} explains the scaling trend.
+Across $32^3\text{--}64^3$ \Glink{} runs, \passname{p2g} takes $55\%\text{--}91\%$ of summed pass time on Iris Xe and $57\%\text{--}92\%$ on RTX~3050. % claim:PASS-RANGE-I PASS-RANGE-R
+\CK{} shrinks \passname{p2g} to $0.60\text{--}0.69\times$ (Iris Xe) and $0.51\text{--}0.76\times$ (RTX~3050), % claim:PASS-RANGE-I PASS-RANGE-R
+while doubling grid passes (\passname{clear_grid} $2.0\text{--}3.1\times$ on Iris Xe and $2.0\text{--}2.4\times$ on RTX~3050; \passname{grid_update} $2.0\text{--}2.6\times$ and $2.0\text{--}3.3\times$). % claim:PASS-RANGE-I PASS-RANGE-R
+At $64^3$, \passname{p2g} savings easily win ($1.8400 \to 1.1608\text{ ms}$ and $2.3046 \to 1.4454\text{ ms}$ Iris Xe; $0.7764 \to 0.5881\text{ ms}$ and $1.8813 \to 1.1696\text{ ms}$ RTX). % claim:PASS-I-U64-Q PASS-I-U64-CK PASS-I-C64-Q PASS-I-C64-CK PASS-R-U64-Q PASS-R-U64-CK PASS-R-C64-Q PASS-R-C64-CK
+At $128^3$ \scenename{uniform} on RTX~3050, \passname{p2g} falls to $51\%$ (\Q{}) and $41\%$ (\CK{}) ($3.2029 \to 2.6393\text{ ms}$), outweighed by dual-grid \passname{clear_grid} ($0.2311 \to 0.4628\text{ ms}$), \passname{grid_update} ($0.3477 \to 0.6882\text{ ms}$), and \passname{material} ($0.4206 \to 0.7307\text{ ms}$; pass sum $6.2859 \to 6.4397\text{ ms}$). % claim:PASS-R-U128-Q PASS-R-U128-CK
+On Iris Xe \scenename{uniform} $128^3$, \passname{p2g} drops from $68\%$ to $43\%$ ($10.4580 \to 6.3084\text{ ms}$) while grid passes and \passname{g2p} ($2.1977 \to 3.2852\text{ ms}$) absorb most of the gain ($15.4729 \to 14.5731\text{ ms}$). % claim:PASS-I-U128-Q PASS-I-U128-CK
+
+\subsection{P2G Strategy and Width Ablations}
+\label{sec:ablations}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/p2g-strategies.pdf}
+  \caption{Median completed GPU time (log scale) across \Glink{}, \Gcoop{} ($W=32$), and \Satom{} (RTX~3050 only) for \Q{} (blue) and \CK{} (orange).} % claim:PROTO STRAT-I-C32 STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-C32 STRAT-R-U64 STRAT-R-C64 STRAT-R-C128 WIDTH ATOM
+  \Description{Log-scale horizontal dot-and-line chart comparing G-link, G-coop (W=32), and S-atom across clustered 32^3, uniform 64^3, clustered 64^3, and clustered 128^3 on both GPUs.}
+  \label{fig:p2g-strategies}
+\end{figure*}
+
+Figure~\ref{fig:p2g-strategies} compares transfer strategies.
+On Iris Xe, \Gcoop{} ($W=32$) helps only \scenename{clustered} $32^3$ (\Q{} $1.0567 \to 0.6322\text{ ms}$, \CK{} $0.7180 \to 0.7150\text{ ms}$), % claim:STRAT-I-C32
+regressing sharply at $64^3\text{--}128^3$ (\scenename{uniform} $64^3$: \Q{} $7.0180$, \CK{} $9.4226\text{ ms}$; \scenename{clustered} $128^3$: \Q{} $20.9014$, \CK{} $30.4510\text{ ms}$). % claim:STRAT-I-U64 STRAT-I-C64 STRAT-I-C128
+In the Iris Xe width/\Gcser{} ablation, \Gcoop{} $W=16$ wins \scenename{clustered} $32^3$ (\Q{} $0.6249$, \CK{} $0.5992\text{ ms}$, \CK{} $+4.1\%$), % claim:ABL-I-C32
+while \Glink{} still wins $64^3$ ($+19.9\%$, $+24.0\%$ \CK{} savings), % claim:ABL-I-U64 ABL-I-C64
+motivating our runtime defaults (\Q{} $W=32$, \CK{} $W=16$). % claim:WIDTH
+
+On RTX~3050, \Satom{} dominates \scenename{clustered} $64^3$ ($0.8421$ \Q{}, $0.6488\text{ ms}$ \CK{}) and $128^3$ ($3.0526$ \Q{}, $2.6775\text{ ms}$ \CK{}) % claim:STRAT-R-C64 STRAT-R-C128
+where \Gcoop{} ($W=32$) trails \Glink{} for \CK{}, % claim:STRAT-R-C64 STRAT-R-C128
+but regresses on \scenename{uniform} $64^3$ ($1.9651$ \Q{}, $1.5051\text{ ms}$ \CK{} vs.\ \Glink{} $1.2146$, $0.9902\text{ ms}$). % claim:STRAT-R-U64
+In the wider RTX ablation (including \Gcser{}), \CK{} remains fastest everywhere: $+16.1\%$ (\scenename{clustered} $32^3$, \Q{} \Gcoop{} $W=32$ vs.\ \CK{} \Satom{}), $+15.8\%$ (\scenename{uniform} $64^3$, \Q{} \Gcser{} $1.1780$ vs.\ \CK{} \Glink{} $0.9921\text{ ms}$), and $+27.4\%$ (\scenename{clustered} $64^3$, \Satom{}). % claim:ABL-R-C32 ABL-R-U64 ABL-R-C64
+
+\subsection{Accuracy, Energy, and Numerical Validity}
+\label{sec:accuracy}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\columnwidth]{../../deliverables/figures/cantilever-error.pdf}
+  \caption{Signed static tip-deflection error vs.\ Timoshenko theory ($12.523\text{ mm}$) on \scenename{cantilever-small} ($L/h=4$, $1.40\text{ s}$) with \Glink{} on Iris Xe.} % claim:ACC-REF ACC-32 ACC-64 ACC-128
+  \Description{Line plot of tip-deflection percentage error versus Timoshenko theory at 32^3, 64^3, and 128^3 grid resolutions for Q and CK.}
+  \label{fig:cantilever}
+\end{figure}
+
+\paragraph{Cantilever deflection}
+Compared with Timoshenko theory ($12.523\text{ mm}$; Euler--Bernoulli $11.772\text{ mm}$) over $1.40\text{ s}$, % claim:ACC-REF
+Figure~\ref{fig:cantilever} shows \CK{} cuts error by $2.35\times\text{--}3.24\times$ ($2.4\times\text{--}3.3\times$ rounded) at matched $\Delta x$: % claim:ACC-32 ACC-64 ACC-128 ACC-ROUNDED
+at $32^3$ ($\Delta x = 31.3\text{ mm}$), $+27.3\%$ ($15.938\text{ mm}$) for \Q{} vs.\ $+8.7\%$ ($13.608\text{ mm}$, $3.15\times$) for \CK{}; % claim:ACC-32
+at $64^3$ ($\Delta x = 15.6\text{ mm}$), $+12.4\%$ ($14.075\text{ mm}$) vs.\ $+3.8\%$ ($13.002\text{ mm}$, $3.24\times$); % claim:ACC-64
+and at $128^3$ ($\Delta x = 7.8\text{ mm}$), $+5.3\%$ ($13.182\text{ mm}$) vs.\ $+2.2\%$ ($12.803\text{ mm}$, $2.35\times$). % claim:ACC-128
+Coarse \CK{} at $32^3$ ($+8.7\%$) beats refined \Q{} at $64^3$ ($+12.4\%$). % claim:ACC-COARSE
+
+\paragraph{Energy dissipation.}
+On the contact-free cantilever, \CK{} loses less energy than \Q{} at $32^3$ ($-0.077\%$ vs.\ $-0.188\%$) and $64^3$ ($-0.041\%$ vs.\ $-0.065\%$), % claim:ENERGY-BEAM-32 ENERGY-BEAM-64
+and slightly more at $128^3$ ($-0.044\%$ vs.\ $-0.033\%$). % claim:ENERGY-BEAM-128
+During first floor impact, however, \CK{} loses more kinetic energy: on \scenename{block}, $17.1\%$ ($32^3$) and $14.7\%$ ($64^3$) vs.\ \Q{}'s $13.4\%$ and $9.8\%$; % claim:ENERGY-IMPACT-BLOCK
+on \scenename{jelly}, $17.6\%$ ($32^3$) and $15.4\%$ ($64^3$) vs.\ \Q{}'s $15.3\%$ and $10.3\%$. % claim:ENERGY-IMPACT-JELLY
+Wall vs.\ mirror tests (\scenename{jelly-wall} vs.\ \scenename{jelly-collide}) confirm \CK{} loses more in both setups ($32^3$: wall \Q{} $7.19\%$ / \CK{} $8.24\%$, mirror \Q{} $7.01\%$ / \CK{} $9.17\%$; $64^3$: wall $4.72\%$ / $5.43\%$, mirror $4.78\%$ / $6.65\%$), % claim:ENERGY-MIRROR-32 ENERGY-MIRROR-64
+attributing the extra dissipation to bulk compression rather than the slip-wall rule.
+
+\paragraph{GPU--CPU parity and validity.}
+All $8/8$ beam runs per GPU (500 steps/run, 4,000 checkpoints) pass \code{CpuReference} tolerances (Iris Xe peak pos $2.06\times 10^{-6}$, vel $0.000539$, $F$ $3.59\times 10^{-5}$, min $\det F = 0.623$; % claim:CPU-BEAM-I
+RTX~3050 pos $2.24\times 10^{-6}$, vel $0.000541$, $F$ $4.43\times 10^{-5}$, min $\det F = 0.623$). % claim:CPU-BEAM-R
+Both 2,000-step \scenename{block} checks pass every 50 steps (end pos, vel, $F$: Iris Xe \Q{} $5.4\times 10^{-5}$, $0.00022$, $0.00037$, \CK{} $1.8\times 10^{-5}$, $0.00023$, $0.00014$; % claim:CPU-BLOCK-I
+RTX~3050 \Q{} $3.6\times 10^{-5}$, $0.00016$, $0.00024$, \CK{} $1.1\times 10^{-5}$, $0.0002$, $6.4\times 10^{-5}$). % claim:CPU-BLOCK-R
+Across 96 validity runs (8 scenes, 200 steps), $96/96$ stay finite with $\det F > 0$ (minima $0.626$/$0.713$/$0.940$ at $32^3$/$64^3$/$128^3$) and peak grid-mass error $1.43\times 10^{-6}$. % claim:VALID-MASS VALID-STATE
+
+\subsection{Interactive 1080p Viewer}
+\label{sec:viewer}
+
+At 1080p FIFO (8 substeps/frame, 300 frames), Iris Xe \Glink{} at $64^3$ runs at $37.8\text{--}50.5\text{ fps}$ on a $50\text{ Hz}$ panel (\scenename{clustered} \Q{} $37.8\text{ fps}$, $25.180\text{ ms}$ sim vs.\ \CK{} $47.6\text{ fps}$, $19.577\text{ ms}$ sim; \scenename{uniform} $44.3$ and $49.7\text{ fps}$; \scenename{jelly} $50.1$ and $50.5\text{ fps}$), with point rendering taking $0.1622\text{--}1.2115\text{ ms}$ and ImGui $\le 0.0174\text{ ms}$. % claim:VIEW-I-RANGE VIEW-I-GL-UNIFORM-64-Q-GLINK VIEW-I-GL-UNIFORM-64-CK-GLINK VIEW-I-GL-CLUSTERED-64-Q-GLINK VIEW-I-GL-CLUSTERED-64-CK-GLINK VIEW-I-GL-JELLY-64-Q-GLINK VIEW-I-GL-JELLY-64-CK-GLINK
+On the $144\text{ Hz}$ RTX~3050 panel, \Glink{} runs at $53.0\text{--}143.4\text{ fps}$ (with \scenename{clustered} at $53.0$ for \Q{} and $78.9\text{ fps}$ for \CK{}), % claim:VIEW-R-GL-RANGE VIEW-R-GL-CLUSTERED-64-Q-GLINK VIEW-R-GL-CLUSTERED-64-CK-GLINK
+while \Satom{} reaches $117.5\text{--}143.7\text{ fps}$ across all $64^3$ scenes (\scenename{clustered} \Q{} $138.5$, \CK{} $143.4\text{ fps}$). % claim:VIEW-R-SA-RANGE VIEW-R-GAP-CLUSTERED-64-Q-SATOM VIEW-R-GAP-CLUSTERED-64-CK-SATOM
+At $128^3$ ($262{,}144$ particles), RTX~3050 spans $8.8\text{--}43.1\text{ fps}$: only \scenename{clustered} with \Satom{} exceeds $30\text{ fps}$ (\Q{} $37.6$, \CK{} $43.1\text{ fps}$), whereas \scenename{uniform} peaks at $22.4\text{ fps}$ (\Q{} \Glink{}; $8.8\text{ fps}$ \Satom{}), with rendering $\le 0.3452\text{ ms}$ (points) and $0.0146\text{ ms}$ (ImGui). % claim:VIEW-R-LARGE VIEW-R-GAP-UNIFORM-128-Q-GLINK VIEW-R-GAP-UNIFORM-128-Q-SATOM VIEW-R-GAP-CLUSTERED-128-Q-SATOM VIEW-R-GAP-CLUSTERED-128-CK-SATOM VIEW-R-GAP-CLUSTERED-128-Q-GLINK

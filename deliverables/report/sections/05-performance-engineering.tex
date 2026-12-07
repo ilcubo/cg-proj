@@ -1,0 +1,37 @@
+\section{Performance Engineering}
+\label{sec:perfeng}
+
+\begin{table*}[t]
+  \centering
+  \caption{Before/after P2G optimization from GPU timestamp profiles (\Glink{} vs.\ alternative strategy). Speedups $>1\times$ improve performance; \scenename{uniform} $64^3$ \Satom{} rows show atomic-contention regressions.} % claim:GAIN-I-MAIN GAIN-I-ABL GAIN-R-U64-Q GAIN-R-U64-CK GAIN-R-C32-Q GAIN-R-C64-Q GAIN-R-C64-CK GAIN-R-C128-CK
+  \label{tab:perfeng}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lllrrrrrr@{}}
+    \toprule
+    GPU & Case / Kernel & Alternative & G-link \passname{p2g} (ms) & Alt.\ \passname{p2g} (ms) & \passname{p2g} speedup & \passname{p2g}+bins & Substep speedup \\
+    \midrule
+    Iris Xe & \scenename{clustered} $32^3$ \Q{} & \Gcoop{} ($W=32$) & 0.9528 & 0.4503 & 2.116$\times$ & 1.839$\times$ & 1.671$\times$ \\ % claim:GAIN-I-MAIN
+    Iris Xe & \scenename{clustered} $32^3$ \Q{} & \Gcoop{} ($W=16$) & 0.9534 & 0.4424 & 2.155$\times$ & 1.868$\times$ & 1.721$\times$ \\ % claim:GAIN-I-ABL
+    RTX 3050 & \scenename{clustered} $32^3$ \Q{} & \Gcoop{} ($W=32$) & 0.5268 & 0.1848 & 2.851$\times$ & 2.563$\times$ & 2.382$\times$ \\ % claim:GAIN-R-C32-Q
+    RTX 3050 & \scenename{clustered} $64^3$ \Q{} & \Satom{} & 1.8813 & 0.6518 & 2.886$\times$ & 2.886$\times$ & 2.468$\times$ \\ % claim:GAIN-R-C64-Q
+    RTX 3050 & \scenename{clustered} $64^3$ \CK{} & \Satom{} & 1.1696 & 0.3911 & 2.990$\times$ & 2.990$\times$ & 2.178$\times$ \\ % claim:GAIN-R-C64-CK
+    RTX 3050 & \scenename{clustered} $128^3$ \CK{} & \Satom{} & 5.8604 & 1.3286 & 4.411$\times$ & 4.411$\times$ & 2.691$\times$ \\ % claim:GAIN-R-C128-CK
+    RTX 3050 & \scenename{uniform} $64^3$ \Q{} & \Satom{} & 0.7764 & 1.5805 & 0.491$\times$ & 0.491$\times$ & 0.618$\times$ \\ % claim:GAIN-R-U64-Q
+    RTX 3050 & \scenename{uniform} $64^3$ \CK{} & \Satom{} & 0.5881 & 1.0625 & 0.554$\times$ & 0.554$\times$ & 0.658$\times$ \\ % claim:GAIN-R-U64-CK
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Timestamp profiles immediately flagged \passname{p2g} as our primary target ($55\%\text{--}91\%$ of substep time on Iris Xe, $57\%\text{--}92\%$ on RTX~3050). % claim:PASS-RANGE-I PASS-RANGE-R
+We addressed this in three steps: replacing linked-list traversal with contiguous-bin shared-memory reduction (\Gcoop{}), tuning workgroup width ($W=16$ for \CK{}, $W=32$ for \Q{}), % claim:WIDTH ABL-I-C32
+and introducing FP32 atomic scatter (\Satom{}) where \code{shaderBufferFloat32AtomicAdd} is supported. % claim:ATOM
+Table~\ref{tab:perfeng} summarizes the before/after impact: \Gcoop{} ($W=16$) yields $2.155\times$ \passname{p2g} ($1.721\times$ substep) speedup on Iris Xe \scenename{clustered} $32^3$ \Q{}; % claim:GAIN-I-ABL
+on RTX~3050 \scenename{clustered}, \Gcoop{} speeds $32^3$ \Q{} by $2.851\times$ \passname{p2g} ($2.382\times$ substep), % claim:GAIN-R-C32-Q
+and \Satom{} accelerates $64^3$ \passname{p2g} by $2.886\times$ (\Q{}) / $2.990\times$ (\CK{}) and $128^3$ \CK{} by $4.411\times$ ($2.691\times$ substep), % claim:GAIN-R-C64-Q GAIN-R-C64-CK GAIN-R-C128-CK
+while regressing on \scenename{uniform} $64^3$ ($0.491\times$ \Q{}, $0.554\times$ \CK{}). % claim:GAIN-R-U64-Q GAIN-R-U64-CK
+
+Because optimal strategy depends on scene and GPU, \texttt{-{}-strategy select} chose the fastest fixed strategy in $100/100$ Iris Xe runs ($60/60$ initial, $0.967\text{--}1.039\times$; $40/40$ text-console, $0.986\text{--}1.034\times$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
+and $55/60$ RTX~3050 runs ($0.977\text{--}1.045\times$). % claim:SELECT-R
+However, start-up probe overhead reaches $5\%$ break-even only at $2{,}021\text{--}6{,}452$ GPU ($2{,}544\text{--}8{,}177$ wall) substeps on Iris Xe tty ($1{,}866\text{--}13{,}220$ GPU / $2{,}361\text{--}17{,}121$ wall earlier) % claim:BREAK-I-TTY BREAK-I-FIRST
+and $3{,}660\text{--}10{,}770$ GPU ($4{,}333\text{--}16{,}520$ wall) substeps on RTX~3050. % claim:BREAK-R
