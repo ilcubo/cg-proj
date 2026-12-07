@@ -2,17 +2,14 @@
 \label{sec:limitations}
 
 \begin{enumerate}
-  \item \textbf{\CK{} loses \scenename{uniform} $128^3$ on RTX~3050.} Under \Glink{}, \CK{} takes $6.4400\text{ ms}$ vs.\ \Q{}'s $6.2690\text{ ms}$ ($-2.7\%$) % claim:T-R-U128 BEST-R-U128
-  because doubled \passname{clear_grid} and \passname{grid_update} plus $D_p$ in \passname{material} exceed \passname{p2g} gains once \passname{p2g} drops to $41\%$ (\CK{}) / $51\%$ (\Q{}). % claim:PASS-R-U128-Q PASS-R-U128-CK
+  \item \textbf{\CK{} loses \scenename{uniform} $128^3$ on RTX~3050.} It is 2.7\% slower under \Glink{} because the doubled grid passes and $D_p$ in \passname{material} outweigh the cheaper \passname{p2g} (Section~\ref{sec:passes}). % claim:T-R-U128 BEST-R-U128 PASS-R-U128-Q PASS-R-U128-CK
   \item \textbf{Strategy crossovers and hardware gaps.} \Gcoop{} ($W=32$) is slower than \Glink{} across $64^3\text{--}128^3$, % claim:STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-U64 STRAT-R-C128
   \Satom{} hurts \scenename{uniform} $64^3$ ($0.491\text{--}0.554\times$), % claim:GAIN-R-U64-Q GAIN-R-U64-CK
   and Iris Xe lacks \code{shaderBufferFloat32AtomicAdd}. % claim:ATOM
-  \item \textbf{Systematic selector miss on \scenename{block} $32^3$ \CK{}.} On RTX~3050, \texttt{-{}-strategy select} picked \Glink{} in $5/5$ runs because 8-step start-up probes during free fall favored \Glink{} ($0.0764\text{--}0.0775$ vs.\ $0.0809\text{--}0.0813\text{ ms}$), whereas fixed \Satom{} wins over the full run ($0.0726$ vs.\ $0.0822\text{ ms}$), leaving the selector $13.3\%$ slower ($0.0823\text{ ms}$); % claim:SELECT-MISS
-  short runs also fail to amortize probe cost. % claim:BREAK-I-TTY BREAK-R
-  \item \textbf{Mixed energy dissipation.} \CK{} loses less energy on the $32^3\text{--}64^3$ cantilever ($-0.077\%$ and $-0.041\%$ vs.\ $-0.188\%$ and $-0.065\%$), % claim:ENERGY-BEAM-32 ENERGY-BEAM-64
-  slightly more at $128^3$ ($-0.044\%$ vs.\ $-0.033\%$), % claim:ENERGY-BEAM-128
-  and more in floor impacts ($14.7\%\text{--}17.6\%$ vs.\ $9.8\%\text{--}15.3\%$) and mirror collisions ($6.65\%\text{--}9.17\%$ vs.\ $4.78\%\text{--}7.01\%$). % claim:ENERGY-IMPACT-BLOCK ENERGY-IMPACT-JELLY ENERGY-MIRROR-32 ENERGY-MIRROR-64
-  \item \textbf{Partly real-time at $262{,}144$ particles.} At $128^3$, only \scenename{clustered} \Satom{} exceeds $30\text{ fps}$ ($37.6\text{ fps}$ \Q{}, $43.1\text{ fps}$ \CK{}); \scenename{uniform} peaks at $22.4\text{ fps}$. % claim:VIEW-R-LARGE
+  \item \textbf{Systematic selector miss on \scenename{block} $32^3$ \CK{}.} On RTX~3050, \code{--strategy select} picked \Glink{} in 5/5 runs because its 8-step probes ran during free fall, when \Glink{} is faster. % claim:SELECT-MISS
+  Over the full run fixed \Satom{} wins ($0.0726$ vs.\ $0.0822$\,ms), so the selector ends 13.3\% slower. Short runs also do not repay the probe cost. % claim:SELECT-MISS BREAK-I-TTY BREAK-R
+  \item \textbf{Mixed energy dissipation.} \CK{} dissipates more energy in impacts and slightly more on the $128^3$ cantilever (Section~\ref{sec:accuracy}). % claim:ENERGY-BEAM-128 ENERGY-IMPACT-BLOCK ENERGY-IMPACT-JELLY
+  \item \textbf{Partly real-time at 262,144 particles.} At $128^3$ only \scenename{clustered} with \Satom{} exceeds 30\,fps (Section~\ref{sec:viewer}). % claim:VIEW-R-LARGE
   \item \textbf{Architectural bounds.} Our solver uses dense grids, omits G2P2G fusion, places conservative barriers between each staggered-grid pair in \passname{clear_grid}, \passname{p2g}, and \passname{grid_update}, % claim:RDC-CK
   keeps linked-list insertion in \code{material.comp}, and tests two laptops (one OS/driver each, with desktop apps on Windows).
 \end{enumerate}
