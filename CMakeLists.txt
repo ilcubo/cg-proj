@@ -40,6 +40,7 @@ add_library(ckmpm_core STATIC
     src/gpu/commands.cpp
     src/gpu/compute.cpp
     src/gpu/context.cpp
+    src/gpu/renderdoc.cpp
     src/gpu/selftest.cpp
     src/gpu/selftest_strategies.cpp
     src/gpu/timer.cpp
@@ -57,6 +58,8 @@ add_library(ckmpm_core STATIC
     src/viewer/swapchain.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
+# renderdoc_app.h (RenderDoc in-app API, MIT): header only, vendored.
+target_include_directories(ckmpm_core SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/renderdoc)
 # shaders/shared/sim_shared.h is included by both C++ and GLSL.
 target_include_directories(ckmpm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
 target_compile_definitions(ckmpm_core PUBLIC CKMPM_VERSION="${PROJECT_VERSION}")
@@ -67,7 +70,8 @@ target_link_libraries(ckmpm_core PUBLIC
     vk-bootstrap::vk-bootstrap
     SDL3::SDL3
     glm::glm
-    imgui)
+    imgui
+    ${CMAKE_DL_LIBS})
 ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/selftest.comp
     shaders/clear_grid.comp

@@ -266,13 +266,14 @@ ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-windo
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
-            [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers]
+            [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers] [--renderdoc-capture]
             [--trace <file.csv> [--trace-every <n>]]
             [--record <dir> [--record-fps <n>] [--record-size WxH]]
 ```
 
 `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
-`--trace`, `--trace-every`, `--record` and `--no-pass-timers` need `--run`
+`--trace`, `--trace-every`, `--record`, `--no-pass-timers` and
+`--renderdoc-capture` need `--run`
 (`--record-fps` and `--record-size` need `--record`); `--frames`,
 `--exercise-window` and `--fullscreen` are viewer-only; `--cells` works for
 `--run` and the viewer, not `--selftest`. Anything else is rejected (exit 2) rather than silently ignored.
@@ -298,6 +299,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--record-size WxH` | frame size (default `1280x720`; W and H even, 16 to 8192) |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
+| `--renderdoc-capture` | when started under RenderDoc (`renderdoccmd capture ...`), capture one extra batch of 16 substeps after warm-up through RenderDoc's in-app API, every pass labelled, then reset to the initial state (the measured run is unchanged). Needs no window. Exits 2 if RenderDoc is not loaded. See `docs/methods/gpu-validation.md` |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |
 | `--adapter <name>` | use the GPU whose name contains `<name>` (case-insensitive), e.g. `--adapter nvidia`, `--adapter iris`. Default: discrete over integrated over software |
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
@@ -354,7 +356,8 @@ The P2G strategy and G-coop width come from the command line
 | `scripts/bench/` | benchmark runner (`run_bench.py`) and report generator (`report.py`) |
 | `scripts/accuracy/` | cantilever, energy-split and compression-loss analysis of `--trace` output |
 | `scripts/crosscheck/` | cross-check against the authors' Python demo |
-| `scripts/renderdoc/` | capture one viewer frame with RenderDoc and list its labelled passes (`capture.sh`) |
+| `scripts/renderdoc/` | list a RenderDoc capture's labelled passes, barriers and dispatch sizes (`list_actions.py`, runs in `qrenderdoc`, no display needed) |
+| `third_party/renderdoc/` | RenderDoc's in-app API header (`renderdoc_app.h`, MIT), vendored |
 | `scripts/` | snapshot tools (`ckps.py`, `compare_snapshots.py`) and the clang-tidy hook |
 | `docs/target/` | what we aim for: proposal, design spec, plans, course template |
 | `docs/methods/` | how it is actually implemented, with deviations from the target |

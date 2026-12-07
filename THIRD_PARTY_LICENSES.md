@@ -2,7 +2,7 @@
 
 ckmpm itself has no license yet (see [README.md](README.md)). It is built from
 the third-party components below. Versions are the exact tags pinned in
-`cmake/Dependencies.cmake`. The license texts are reproduced after the table;
+`cmake/Dependencies.cmake` (vendored files: the version copied). The license texts are reproduced after the table;
 each component's own license file is in its source repository at that tag.
 
 ## Linked into the `ckmpm` executable
@@ -16,6 +16,7 @@ each component's own license file is in its source repository at that tag.
 | [SDL3](https://github.com/libsdl-org/SDL) (static) | release-3.4.22 | zlib | 1997-2026 Sam Lantinga |
 | [GLM](https://github.com/g-truc/glm) | 1.0.3 | MIT or Happy Bunny (we use MIT) | 2005 G-Truc Creation |
 | [Dear ImGui](https://github.com/ocornut/imgui) | v1.93.1 | MIT | 2014-2026 Omar Cornut |
+| [RenderDoc in-app API header](https://github.com/baldurk/renderdoc) (`third_party/renderdoc/renderdoc_app.h`, vendored, header only) | v1.46 | MIT | 2015-2026 Baldur Karlsson |
 
 Notes:
 
@@ -45,8 +46,9 @@ output, not part of glslang.
 
 ### MIT License
 
-Applies to Vulkan-Headers, volk, Vulkan Memory Allocator, vk-bootstrap, GLM and
-Dear ImGui, each with the copyright line given in the table above.
+Applies to Vulkan-Headers, volk, Vulkan Memory Allocator, vk-bootstrap, GLM,
+Dear ImGui and the RenderDoc in-app API header, each with the copyright line
+given in the table above.
 
 ```
 Permission is hereby granted, free of charge, to any person obtaining a copy

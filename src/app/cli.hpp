@@ -55,6 +55,10 @@ struct Options {
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;
+  // --renderdoc-capture: under RenderDoc, capture one extra batch of substeps
+  // (pass timers on, so every pass carries its debug label) after warm-up,
+  // then restore the initial state; the measured run is unchanged.
+  bool renderdoc_capture = false;
   // --record <dir>: write a PPM frame of the particles (default camera) every
   // 1 / --record-fps seconds of simulated time, at --record-size (WxH, both
   // even). Rendering is outside the timed batches. Encode with ffmpeg.

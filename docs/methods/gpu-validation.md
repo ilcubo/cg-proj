@@ -80,11 +80,41 @@ loader offers it (`GpuContext::debug_labels()`); with validation on,
 vk-bootstrap enables it for the messenger already. Runs with
 `--no-pass-timers` have no scopes and so no labels.
 
-`scripts/renderdoc/capture.sh OUT_DIR [viewer args]` captures one viewer frame
-on Linux: it starts the release viewer under `renderdoccmd` (through XWayland,
-since RenderDoc has no Wayland support), triggers the capture from
-`qrenderdoc --python scripts/renderdoc/trigger_capture.py`, and writes the
-labelled action tree with per-label GPU time (`list_actions.py`). Replay times
-are per command in isolation and differ from live timing; use the timestamp
-queries for performance numbers. Example:
+### Capturing with RenderDoc (any OS, no window needed)
+`ckmpm --run --renderdoc-capture` captures one extra batch of 16 substeps
+through RenderDoc's in-app API (`src/gpu/renderdoc.cpp`,
+`third_party/renderdoc/renderdoc_app.h`): after warm-up it records the batch
+with pass timers on (so every pass is labelled), wraps its submission in
+`StartFrameCapture` / `EndFrameCapture`, then uploads the initial state again,
+so the measured run, checks and outputs are unchanged. It only works when
+RenderDoc is loaded into the process; otherwise it exits with code 2. Since a
+headless `--run` has no window or swapchain, this needs no X11, Wayland or
+desktop session.
+
+```sh
+# Linux (any session, even a text console)
+renderdoccmd capture -w -c out/ckmpm build/release/ckmpm \
+  --run --cells 64 --scene clustered --kernel ck --steps 256 --renderdoc-capture
+RDC_FILE=out/ckmpm_capture.rdc RDC_OUT=out/actions.txt QT_QPA_PLATFORM=offscreen \
+  qrenderdoc --python scripts/renderdoc/list_actions.py
+```
+
+```powershell
+# Windows (renderdoccmd.exe and qrenderdoc.exe are in the RenderDoc folder)
+renderdoccmd capture -w -c out\ckmpm build\release\ckmpm.exe `
+  --run --cells 64 --scene clustered --kernel ck --steps 256 --renderdoc-capture
+$env:RDC_FILE = "out\ckmpm_capture.rdc"; $env:RDC_OUT = "out\actions.txt"
+$env:QT_QPA_PLATFORM = "offscreen"
+qrenderdoc --python scripts\renderdoc\list_actions.py
+```
+
+`list_actions.py` writes the action tree (labels, dispatches with workgroup
+counts, every pipeline barrier with its stage and access masks), a count of
+each distinct barrier, and replayed GPU time per label. The replay runs each
+command in isolation and the captured run itself is slowed by RenderDoc's
+hooks, so use neither for performance; the timestamp queries are the
+measurement. Open the `.rdc` in the RenderDoc GUI to browse resources and
+take screenshots. The viewer can still be captured from the GUI (Launch
+Application, then Capture Frame) where RenderDoc supports its window (Windows,
+Linux X11 or XWayland). Tested with RenderDoc 1.46. Example:
 [`docs/results/2026-12-07-renderdoc-iris-xe/`](../results/2026-12-07-renderdoc-iris-xe/).
