@@ -467,7 +467,27 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
 
 void GpuSimulator::advance_counters(uint32_t substeps) {
   step_ += substeps;
-  time_ = static_cast<double>(step_) * derived_.dt;
+  time_ = time_base_ + (static_cast<double>(step_ - step_base_) * derived_.dt);
+}
+
+void GpuSimulator::set_live_params(const SimParams& params) {
+  if (params.cells != params_.cells || params.ppc != params_.ppc ||
+      params.domain != params_.domain || params.kernel != params_.kernel ||
+      params.strategy != params_.strategy ||
+      params.coop_width != params_.coop_width ||
+      params.pin_x != params_.pin_x) {
+    throw std::invalid_argument(
+        "GpuSimulator::set_live_params: only material and time-step "
+        "parameters can change without a rebuild");
+  }
+  const Derived derived = derive(params);  // throws on invalid material
+  step_base_ = step_;
+  time_base_ = time_;
+  params_ = params;
+  derived_ = derived;
+  const gpu::SimUniforms uniforms =
+      make_uniforms(params_, derived_, num_particles_);
+  one_shot_.upload(uniforms_, std::as_bytes(std::span(&uniforms, size_t{1})));
 }
 
 void GpuSimulator::upload(const ParticleState& state) {
@@ -482,6 +502,8 @@ void GpuSimulator::upload(const ParticleState& state) {
   one_shot_.upload(counters_, std::as_bytes(std::span(zero_counters)));
   step_ = state.step;
   time_ = state.time;
+  step_base_ = 0;
+  time_base_ = 0.0;
 }
 
 ParticleState GpuSimulator::download() {

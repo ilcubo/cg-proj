@@ -28,6 +28,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(Dependencies)
 include(Shaders)
+include(Fonts)
 include(CheckCXXSourceCompiles)
 
 enable_testing()
@@ -52,10 +53,13 @@ add_library(ckmpm_core STATIC
     src/sim/sim_params.cpp
     src/sim/snapshot.cpp
     src/sim/strategy_select.cpp
+    src/viewer/demo_state.cpp
     src/viewer/frame_recorder.cpp
+    src/viewer/frame_stats.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/point_renderer.cpp
     src/viewer/swapchain.cpp
+    src/viewer/ui.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
 # renderdoc_app.h (RenderDoc in-app API, MIT): header only, vendored.
@@ -95,6 +99,8 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/points.frag
     shaders/box.vert
     shaders/box.frag)
+ckmpm_add_fonts(TARGET ckmpm_core SOURCES
+    ${imgui_SOURCE_DIR}/misc/fonts/Roboto-Medium.ttf)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------
@@ -126,6 +132,7 @@ add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_authors_crosscheck.cpp
     tests/test_cli.cpp
+    tests/test_demo_state.cpp
     tests/test_cpu_reference.cpp
     tests/test_metrics.cpp
     tests/test_scene.cpp

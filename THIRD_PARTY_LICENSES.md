@@ -16,6 +16,7 @@ each component's own license file is in its source repository at that tag.
 | [SDL3](https://github.com/libsdl-org/SDL) (static) | release-3.4.22 | zlib | 1997-2026 Sam Lantinga |
 | [GLM](https://github.com/g-truc/glm) | 1.0.3 | MIT or Happy Bunny (we use MIT) | 2005 G-Truc Creation |
 | [Dear ImGui](https://github.com/ocornut/imgui) | v1.93.1 | MIT | 2014-2026 Omar Cornut |
+| Roboto Medium (bundled via Dear ImGui `misc/fonts/Roboto-Medium.ttf`) | 2.001152 | Apache-2.0 | 2011 Google Inc. All Rights Reserved. |
 | [RenderDoc in-app API header](https://github.com/baldurk/renderdoc) (`third_party/renderdoc/renderdoc_app.h`, vendored, header only) | v1.46 | MIT | 2015-2026 Baldur Karlsson |
 
 Notes:
@@ -90,4 +91,22 @@ freely, subject to the following restrictions:
 2. Altered source versions must be plainly marked as such, and must not be
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
+```
+
+### Apache License, Version 2.0 (Roboto Medium)
+
+```
+Copyright 2011 Google Inc. All Rights Reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 ```

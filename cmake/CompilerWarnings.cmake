@@ -6,7 +6,7 @@ option(CKMPM_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 function(ckmpm_set_warnings target)
     if(MSVC)
-        set(warnings /W4 /permissive-)
+        set(warnings /W4 /permissive- /utf-8)
         if(CKMPM_WARNINGS_AS_ERRORS)
             list(APPEND warnings /WX)
         endif()

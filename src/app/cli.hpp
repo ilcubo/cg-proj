@@ -27,6 +27,11 @@ struct Options {
   bool exercise_window =
       false;  // --exercise-window: resize/maximize/minimize the window
   bool fullscreen = false;  // --fullscreen: viewer window fullscreen
+  // --presentation: start the viewer in presentation mode (panels hidden).
+  bool presentation = false;
+  // --exercise-ui: drive the panel's rebuild, material, playback and view
+  // actions on a fixed schedule (verification aid, like --exercise-window).
+  bool exercise_ui = false;
 
   // Simulation (--run is a headless run; the viewer also uses kernel,
   // strategy and scene).
