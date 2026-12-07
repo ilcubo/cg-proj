@@ -1,74 +1,86 @@
-# RenderDoc capture of one viewer frame (Iris Xe), Q and CK
+# RenderDoc capture of 16 simulation substeps (Iris Xe), Q and CK
 
 The course's midpoint deliverable asks for a RenderDoc capture next to the
-per-pass timing table. This records one frame of the viewer for each kernel,
-with every pass named by a debug label (added in the same change: each GPU
-timer scope is also a `VK_EXT_debug_utils` label region).
+per-pass timing table. This records one batch of 16 substeps of the headless
+simulation for each kernel, with every pass named by a debug label, and lists
+the dispatches and the pipeline barriers between them.
 
-- **Date (UTC):** 2026-12-07T05:30Z
-- **Code:** `feat/debug-labels` at `4e10835` (= `dev` `b028fc8` + the debug
-  labels and `scripts/renderdoc/`); release build
+- **Date (UTC):** 2026-12-07T06:33Z
+- **Code:** `feat/debug-labels` at `e2fb4f6` (= `dev` `b028fc8` + debug
+  labels and `--renderdoc-capture`); release build
 - **GPU / driver:** Intel(R) Iris(R) Xe Graphics (TGL GT2), Mesa 26.3.1-arch1.3
   (RenderDoc reports Vulkan 1.4.0, the version it exposes); Linux
-  7.3.6-arch1-2, desktop session, XWayland (RenderDoc has no Wayland support)
-- **Tool:** RenderDoc 1.46 (`renderdoccmd`, `qrenderdoc` Python API)
-- **Scene:** `clustered`, 32^3 cells, 16,384 particles, G-link, 8 substeps per
-  frame, window 1268x1520, FIFO
-- **Data:** [`ck/`](ck/) and [`q/`](q/), each with `actions.txt` (the
-  replayed action tree with labels, dispatch sizes and per-command GPU time,
-  then per-label totals), `viewer.log` (the captured run's own timestamp
-  averages over 900 frames) and `capture.log`
-- **Capture files** (`ckmpm_frame431.rdc`, CK, 3.2 MB; `ckmpm_frame426.rdc`,
-  Q, 3.1 MB) are not in the repository: they exceed the 1 MB file limit (2.2 MB
-  even with `xz -9`). Regenerate them with the command below.
+  7.3.6-arch1-2
+- **Tool:** RenderDoc 1.46 (`renderdoccmd`; `qrenderdoc --python` with
+  `QT_QPA_PLATFORM=offscreen`). Captured and analysed with `DISPLAY` and
+  `WAYLAND_DISPLAY` unset: no window and no display server involved.
+- **Case:** `clustered`, 64^3 cells (65^3 grid nodes), 65,536 particles, G-link
+  (the fastest strategy for both kernels at 64^3 on this GPU)
+- **Data:** [`q/`](q/) and [`ck/`](ck/), each with
+  - `ckmpm_capture.rdc.xz`: the capture (`xz -d` it, then open it in the
+    RenderDoc GUI; 34–38 KB compressed, 1.1 MB raw);
+  - `actions.txt`: the action tree from
+    [`scripts/renderdoc/list_actions.py`](../../../scripts/renderdoc/list_actions.py):
+    labels, dispatches with workgroup counts, every barrier in place, then
+    barrier counts and replayed time per label;
+  - `run.log`: the `ckmpm` run that took it.
 
 ```sh
-make release
-scripts/renderdoc/capture.sh <out-dir> --cells 32 --scene clustered --kernel ck
-scripts/renderdoc/capture.sh <out-dir> --cells 32 --scene clustered --kernel q
-qrenderdoc <out-dir>/ckmpm_frame*.rdc    # to browse it
+for k in q ck; do
+  renderdoccmd capture -w -c $k/ckmpm build/release/ckmpm \
+    --run --cells 64 --scene clustered --kernel $k --steps 256 --renderdoc-capture
+  RDC_FILE=$k/ckmpm_capture.rdc RDC_OUT=$k/actions.txt QT_QPA_PLATFORM=offscreen \
+    qrenderdoc --python scripts/renderdoc/list_actions.py
+done
 ```
 
-## What the frame contains
+(Windows: the same two commands with `renderdoccmd.exe`, `qrenderdoc.exe` and
+`build\release\ckmpm.exe`; see
+[`docs/methods/gpu-validation.md`](../../methods/gpu-validation.md).)
 
-One command buffer per frame. For each of the 8 substeps, in order:
+## What a substep contains
 
-| Label | Dispatches per substep (Q / CK) | Workgroups | Work |
-|---|---|---|---|
-| `clear_grid` | 1 / 2 | 562 | zero the grid (CK: both staggered grids) |
-| `material` | 1 / 1 | 256 | stress per particle, and G-link's linked-list insert (16,384 / 64) |
-| `p2g` | 1 / 2 | 562 | G-link gather, one thread per grid node (33^3 / 64) |
-| `grid_update` | 1 / 2 | 562 | momentum to velocity, gravity, walls |
-| `g2p` | 1 / 1 | 256 | velocity, affine matrix and F back to particles |
+One command buffer per batch, one `batch` label around it, then per substep:
 
-Then `points` (2 draws in one dynamic-rendering pass: the domain box, and the
-particles as 6-vertex quads) and `imgui` (2 indexed draws), then present. So a
-frame is 40 dispatches for Q and 64 for CK, plus 4 draws.
+| Label | Dispatches (Q / CK) | Workgroups | Work |
+|---|---|---:|---|
+| `clear_grid` | 1 / 2 | 4,292 | zero the grid nodes (65^3 / 64); CK: both staggered grids |
+| `material` | 1 / 1 | 1,024 | stress per particle (65,536 / 64), and G-link's linked-list insert |
+| `p2g` | 1 / 2 | 4,292 | G-link gather, one thread per grid node |
+| `grid_update` | 1 / 2 | 4,292 | momentum to velocity, gravity, walls |
+| `g2p` | 1 / 1 | 1,024 | velocity, affine matrix and F back to the particles |
 
-## GPU time per label (one frame)
+So 16 substeps are 80 dispatches for Q and 128 for CK; CK runs the three grid
+passes once per grid.
 
-| Label | Q, capture (ms) | Q, live mean (ms) | CK, capture (ms) | CK, live mean (ms) |
-|---|---:|---:|---:|---:|
-| `clear_grid` | 0.047 | 0.050 | 0.115 | 0.145 |
-| `material` | 0.344 | 0.348 | 0.564 | 0.724 |
-| `p2g` | 8.337 (89.5 %) | 8.680 | 9.389 (87.8 %) | 6.508 |
-| `grid_update` | 0.048 | 0.052 | 0.117 | 0.145 |
-| `g2p` | 0.421 | 0.467 | 0.389 | 0.463 |
-| `points` | 0.092 | 0.089 | 0.093 | 0.106 |
-| `imgui` | 0.030 | 0.014 | 0.032 | 0.017 |
-| **Frame** | 9.318 | 9.700 | 10.697 | 8.107 |
+## Synchronization
 
-"Capture" is RenderDoc's `EventGPUDuration` for the one captured frame,
-replayed command by command; "live mean" is the viewer's own timestamp queries
-averaged over the 900 frames of the same run (`viewer.log`).
+Every dispatch is preceded by one global memory barrier, the same in all 208:
 
-- **Both confirm that `p2g` dominates:** 88–90 % of the frame's GPU time in
-  the capture, 80 % (CK) and 89 % (Q) in the live timers. This is the pass the P2G strategies
-  ([`docs/methods/p2g-strategies.md`](../../methods/p2g-strategies.md)) work on.
-- **The capture shows CK's structure:** two grids, so `clear_grid`, `p2g` and
-  `grid_update` run twice per substep, each over a 33^3 node grid, while
-  `material` and `g2p` run once over the particles.
-- **Use the live timers, not the replay, for speed.** RenderDoc replays each
-  command in isolation, so its times differ from the running program: CK's
-  `p2g` is 9.39 ms replayed against 6.51 ms live (Q 8.34 vs 8.68 ms). The
-  benchmark numbers in the other results come from the timestamp queries.
+```
+COMPUTE_SHADER / SHADER_STORAGE_WRITE  ->  COMPUTE_SHADER / SHADER_STORAGE_READ | SHADER_STORAGE_WRITE
+```
+
+(80 in Q, 128 in CK; no buffer or image barriers.) Each pass therefore sees
+every storage write of the one before it, which covers this pass chain
+(`material` writes the stress and links that `p2g` reads, `p2g` writes the
+grid that `grid_update` reads, and so on); the debug runs with validation
+report 0 errors.
+
+The capture also shows the synchronization is conservative: in CK the two
+dispatches of `clear_grid`, of `p2g` and of `grid_update` each work on a
+different grid, yet a full barrier separates them, so 3 of CK's 8 barriers per
+substep may order work that does not need ordering. Whether dropping them
+saves measurable time is not tested here.
+
+## Timing (not a measurement)
+
+`actions.txt` ends with RenderDoc's replayed GPU time per label. It is not used
+for any result: the replay times each command in isolation, and two captures
+of the same case differed by up to 2x (Q `p2g` 62 ms in a first capture,
+32 ms in this one, for the same 16 substeps). The captured run is also slowed
+by RenderDoc's hooks: `run.log` shows 3.21 ms/substep (Q) and 2.48 ms (CK),
+against 2.81 and 2.23 ms in the controlled benchmark
+([`../2026-12-07-intel-iris-xe-linux-tty/`](../2026-12-07-intel-iris-xe-linux-tty/)).
+Per-pass times come from the timestamp queries; there, `p2g` is 80 % (Q) and
+64 % (CK) of a G-link substep at `clustered@64`.

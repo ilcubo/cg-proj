@@ -34,7 +34,7 @@ median ms/substep (`scripts/bench/run_bench.py`, tables by
 | [2026-12-05-gpu-vs-cpu](2026-12-05-gpu-vs-cpu/) | GPU vs CPU reference on `block`, 2000 steps, both kernels; slip-wall fix |
 | [2026-12-05-jelly-gpu-vs-cpu](2026-12-05-jelly-gpu-vs-cpu/) | Same check on `jelly` |
 | [2026-12-06-beam-every-step](2026-12-06-beam-every-step/) | GPU vs CPU at every one of 500 steps, both beams, 32^3 and 64^3 |
-| [2026-12-07-renderdoc-iris-xe](2026-12-07-renderdoc-iris-xe/) | RenderDoc capture of one viewer frame, Q and CK, every pass labelled; `p2g` is 88–90 % of the frame |
+| [2026-12-07-renderdoc-iris-xe](2026-12-07-renderdoc-iris-xe/) | Headless RenderDoc capture of 16 substeps, Q and CK at 64^3: labelled passes, dispatch sizes, one global compute barrier per dispatch (captures included) |
 | [2026-12-05-authors-crosscheck](2026-12-05-authors-crosscheck/) | One step against the CK-MPM authors' Python demo |
 | [2026-12-05-mass-error](2026-12-05-mass-error/) | Grid mass error, det F, finiteness over 96 runs |
 | [2026-12-05-cantilever](2026-12-05-cantilever/) | Q vs CK against beam theory at 32^3, 64^3, 128^3 |
