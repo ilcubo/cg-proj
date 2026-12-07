@@ -3,9 +3,11 @@
 #include <volk.h>
 
 #include <cstdint>
+#include <memory>
 
 struct SDL_Window;
 union SDL_Event;
+struct ImGuiStyle;
 
 namespace ckmpm {
 
@@ -23,6 +25,16 @@ class ImGuiLayer {
   ImGuiLayer(const ImGuiLayer&) = delete;
   ImGuiLayer& operator=(const ImGuiLayer&) = delete;
 
+  // Base font size in points at scale 1 (the embedded vector font).
+  static constexpr float kBaseFontSize = 16.0F;
+
+  // The window's UI content scale: the display scale (e.g. 1.5 for 150 %)
+  // divided by the pixel density, because ImGui works in window points.
+  static float content_scale(SDL_Window* window);
+  // Scales fonts and spacing by content_scale * user_scale (call between
+  // frames; does nothing if both are unchanged).
+  void set_scale(float content_scale, float user_scale);
+
   void process_event(const SDL_Event& event);
   void new_frame();  // then build windows with ImGui::...
   void end_frame();  // ImGui::Render()
@@ -36,6 +48,9 @@ class ImGuiLayer {
   bool context_created_ = false;
   bool sdl_initialized_ = false;
   bool vulkan_initialized_ = false;
+  std::unique_ptr<ImGuiStyle> base_style_;  // the theme at scale 1
+  float content_scale_ = 0.0F;
+  float user_scale_ = 0.0F;
 };
 
 }  // namespace ckmpm

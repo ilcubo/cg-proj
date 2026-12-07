@@ -26,6 +26,7 @@ written here.
 | File | Topic |
 |---|---|
 | [rendering.md](rendering.md) | UNORM swapchain and colour encoding; headless recording (`--run --record`) |
+| [viewer-ui.md](viewer-ui.md) | The viewer's demo panel: rebuild vs live settings, playback, stats, Q vs CK table, presentation mode, keys, `--exercise-ui` |
 | [ci.md](ci.md) | CI jobs, what they check and cannot check, cache design |
 | [release.md](release.md) | Release workflow, tag rule, package checks |
 

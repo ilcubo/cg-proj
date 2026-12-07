@@ -99,7 +99,9 @@ Callers:
 - `--run` (`src/app/run_sim.cpp`): one command buffer of 16 substeps,
   recorded once and resubmitted, plus one remainder buffer; an extra `batch`
   scope around each buffer gives the completed GPU ms per substep.
-- Viewer: 8 substeps per frame, then compute→vertex, then the points.
+- Viewer: 1–32 substeps per frame (panel slider, default 8), then
+  compute→vertex, then the points. Material and time-step changes from the
+  panel go through `set_live_params` (uniforms only; `viewer-ui.md`).
 - Selftest: per-kernel free-fall and 400-step contact checks against
   `CpuReference` (15³ block), plus rest, mass, 2000-step drop, pin, and NaN
   safety-clamp checks.

@@ -17,8 +17,6 @@ namespace ckmpm {
 
 namespace {
 
-// Square size on screen, in pixels.
-constexpr float kPointPixels = 3.0F;
 constexpr uint32_t kBoxVertices = 24;
 
 struct PointPush {
@@ -195,7 +193,8 @@ PointRenderer::~PointRenderer() {
 
 void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
                            const glm::mat4& view_proj, VkExtent2D extent,
-                           glm::vec3 box_lo, glm::vec3 box_hi) const {
+                           glm::vec3 box_lo, glm::vec3 box_hi,
+                           float point_pixels) const {
   const VkViewport viewport{.x = 0.0F,
                             .y = 0.0F,
                             .width = static_cast<float>(extent.width),
@@ -222,8 +221,8 @@ void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
   // Half the square in NDC: NDC spans 2 units over the extent.
   const PointPush push{
       .view_proj = view_proj,
-      .half_size_ndc = {kPointPixels / static_cast<float>(extent.width),
-                        kPointPixels / static_cast<float>(extent.height)}};
+      .half_size_ndc = {point_pixels / static_cast<float>(extent.width),
+                        point_pixels / static_cast<float>(extent.height)}};
   vkCmdPushConstants(cmd, layout_, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(push),
                      &push);
   vkCmdDraw(cmd, 6 * count, 1, 0, 0);

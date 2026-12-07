@@ -117,6 +117,12 @@ std::expected<Options, std::string> parse_cli(
     } else if (arg == "--fullscreen") {
       options.fullscreen = true;
       viewer_only = viewer_only.value_or(arg);
+    } else if (arg == "--presentation") {
+      options.presentation = true;
+      viewer_only = viewer_only.value_or(arg);
+    } else if (arg == "--exercise-ui") {
+      options.exercise_ui = true;
+      viewer_only = viewer_only.value_or(arg);
     } else if (arg == "--exercise-window") {
       options.exercise_window = true;
       viewer_only = viewer_only.value_or(arg);

@@ -17,6 +17,9 @@ class Buffer;
 // shaders encode to sRGB themselves; docs/methods/rendering.md).
 inline constexpr VkClearColorValue kClearColor = {{0.08F, 0.09F, 0.11F, 1.0F}};
 
+// Default particle square size on screen, in pixels.
+inline constexpr float kDefaultPointPixels = 3.0F;
+
 class GpuContext;
 
 // Draws particles as small flat-coloured squares (6 vertices each) from a
@@ -32,9 +35,11 @@ class PointRenderer {
   PointRenderer& operator=(const PointRenderer&) = delete;
 
   // Sets viewport and scissor to `extent` and draws the 12-edge wireframe box
-  // `[box_lo, box_hi]` followed by `count` particles.
+  // `[box_lo, box_hi]` followed by `count` particles, each a square
+  // `point_pixels` wide.
   void record(VkCommandBuffer cmd, uint32_t count, const glm::mat4& view_proj,
-              VkExtent2D extent, glm::vec3 box_lo, glm::vec3 box_hi) const;
+              VkExtent2D extent, glm::vec3 box_lo, glm::vec3 box_hi,
+              float point_pixels = kDefaultPointPixels) const;
 
  private:
   // Builds pipeline_ and box_pipeline_; throws (leaking nothing) on failure.

@@ -7,9 +7,12 @@
 #include "sim/particles.hpp"
 #include "sim/scene.hpp"
 #include "viewer/camera.hpp"
+#include "viewer/demo_state.hpp"
+#include "viewer/frame_stats.hpp"
 #include "viewer/imgui_layer.hpp"
 #include "viewer/point_renderer.hpp"
 #include "viewer/swapchain.hpp"
+#include "viewer/ui.hpp"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -39,15 +42,15 @@ namespace ckmpm {
 namespace {
 
 constexpr uint32_t kFramesInFlight = 2;
-// Simulation substeps per rendered frame (spec section 9: fixed 8).
-constexpr uint32_t kSubstepsPerFrame = 8;
-// Simulation scopes plus "points" and "imgui".
+// Simulation scopes of the most substeps a frame can run (the panel's speed
+// slider; spec section 9's default is 8) plus "points" and "imgui".
 constexpr uint32_t kMaxTimerScopes =
-    (kSubstepsPerFrame * GpuSimulator::kMaxScopesPerSubstep) + 2;
+    (kMaxSubstepsPerFrame * GpuSimulator::kMaxScopesPerSubstep) + 2;
 constexpr int kInitialWidth = 1280;
 constexpr int kInitialHeight = 720;
-constexpr double kSmoothing =
-    0.05;  // exponential moving average weight of the newest sample
+// Frames after a rebuild, restart or material change that are not logged in
+// the session's Q vs CK table (pipeline and cache warm-up).
+constexpr uint64_t kLogWarmupFrames = 10;
 
 void check(VkResult r, const char* what) {
   if (r != VK_SUCCESS) {
@@ -81,6 +84,7 @@ struct Frame {
   VkSemaphore image_available = VK_NULL_HANDLE;  // acquire -> submit
   std::unique_ptr<GpuTimer> timer;  // resolved after `fence` signals: no stall
   bool timer_pending = false;       // submitted scopes not yet resolved
+  uint32_t substeps = 0;            // simulation substeps the scopes cover
 };
 
 class FrameRing {
@@ -139,72 +143,6 @@ struct DeviceIdleGuard {
   ~DeviceIdleGuard() { vkDeviceWaitIdle(device); }
   DeviceIdleGuard(const DeviceIdleGuard&) = delete;
   DeviceIdleGuard& operator=(const DeviceIdleGuard&) = delete;
-};
-
-// --- statistics
-// ----------------------------------------------------------------
-
-struct GpuStat {
-  std::string name;
-  double last_ms = 0.0;
-  double avg_ms = 0.0;
-  double sum_ms = 0.0;
-  uint64_t samples = 0;
-};
-
-class Stats {
- public:
-  void add_cpu_frame(double ms) {
-    cpu_avg_ms_ = cpu_samples_ == 0
-                      ? ms
-                      : cpu_avg_ms_ + (kSmoothing * (ms - cpu_avg_ms_));
-    cpu_sum_ms_ += ms;
-    ++cpu_samples_;
-  }
-  // One frame's scopes; scopes with the same name (one per substep or grid)
-  // are summed first, so each stat is a per-frame total.
-  void add_gpu(const std::vector<TimedScope>& frame_scopes) {
-    std::vector<TimedScope> scopes;
-    for (const auto& s : frame_scopes) {
-      auto it = std::ranges::find(scopes, s.name, &TimedScope::name);
-      if (it == scopes.end()) {
-        scopes.push_back(s);
-      } else {
-        it->ms += s.ms;
-      }
-    }
-    for (const auto& s : scopes) {
-      GpuStat* stat = nullptr;
-      for (auto& g : gpu_) {
-        if (g.name == s.name) {
-          stat = &g;
-        }
-      }
-      if (stat == nullptr) {
-        stat = &gpu_.emplace_back(GpuStat{.name = s.name,
-                                          .last_ms = s.ms,
-                                          .avg_ms = s.ms,
-                                          .sum_ms = 0.0,
-                                          .samples = 0});
-      }
-      stat->last_ms = s.ms;
-      stat->avg_ms += kSmoothing * (s.ms - stat->avg_ms);
-      stat->sum_ms += s.ms;
-      ++stat->samples;
-    }
-  }
-  [[nodiscard]] double cpu_avg_ms() const { return cpu_avg_ms_; }
-  [[nodiscard]] double cpu_mean_ms() const {
-    return cpu_samples_ == 0 ? 0.0
-                             : cpu_sum_ms_ / static_cast<double>(cpu_samples_);
-  }
-  [[nodiscard]] const std::vector<GpuStat>& gpu() const { return gpu_; }
-
- private:
-  double cpu_avg_ms_ = 0.0;
-  double cpu_sum_ms_ = 0.0;
-  uint64_t cpu_samples_ = 0;
-  std::vector<GpuStat> gpu_;
 };
 
 // --- unattended window exercise (--exercise-window)
@@ -308,6 +246,173 @@ void apply(SDL_Window* window, WindowAction a) {
   }
 }
 
+// --- unattended UI exercise (--exercise-ui)
+// -------------------------------------------------------------------------
+// Drives panel actions through the same UiState / UiRequests path as the
+// mouse and keyboard, so a --frames run with validation covers rebuilds, live
+// parameter changes and the presentation and help windows.
+
+enum class UiAction : std::uint8_t {
+  KernelCk,
+  StrategyGCoop,
+  CoopWidth8,
+  StrategyGCser,
+  StrategySAtom,  // fails cleanly where float atomics are missing
+  StrategyGLinkCells48,
+  SceneJelly,
+  LiveMaterial,
+  LiveFixedDt,
+  Substeps1,
+  Substeps32,
+  Pause,
+  Step,
+  Play,
+  Restart,
+  SceneDefaults,
+  PresentationOn,
+  HelpOn,
+  HelpOffPresentationOff,
+  ScaleAndPoints,
+  BadSetup,  // cantilever needs >= 24 cells: must fail and keep running
+  BackToStart,
+  OtherKernel  // the start setup on the other kernel: a Q vs CK pair
+};
+
+constexpr std::array kUiActions = {UiAction::KernelCk,
+                                   UiAction::StrategyGCoop,
+                                   UiAction::CoopWidth8,
+                                   UiAction::StrategyGCser,
+                                   UiAction::StrategySAtom,
+                                   UiAction::StrategyGLinkCells48,
+                                   UiAction::SceneJelly,
+                                   UiAction::LiveMaterial,
+                                   UiAction::LiveFixedDt,
+                                   UiAction::Substeps1,
+                                   UiAction::Substeps32,
+                                   UiAction::Pause,
+                                   UiAction::Step,
+                                   UiAction::Play,
+                                   UiAction::Restart,
+                                   UiAction::SceneDefaults,
+                                   UiAction::PresentationOn,
+                                   UiAction::HelpOn,
+                                   UiAction::HelpOffPresentationOff,
+                                   UiAction::ScaleAndPoints,
+                                   UiAction::BadSetup,
+                                   UiAction::BackToStart,
+                                   UiAction::OtherKernel};
+// The start setup runs long enough to log a Q vs CK comparison (more than
+// kMinCompareFrames after warm-up), and so does the last action.
+constexpr uint64_t kUiExerciseStart = 90;
+// Loop iterations between actions: slow enough to watch (and record).
+constexpr uint64_t kUiExerciseEvery = 45;
+constexpr uint64_t kUiExerciseEnd =
+    kUiExerciseStart + (kUiActions.size() * kUiExerciseEvery) + 90;
+
+// Applies `action` to the panel state; returns its description.
+std::string apply_ui_action(UiAction action, UiState& state,
+                            UiRequests& requests, const SimSetup& start) {
+  SimSetup next = state.setup;
+  const auto setup = [&](const std::string& what) {
+    if (next.scene != state.setup.scene) {
+      state.live = scene_default_live(next.scene);
+    }
+    state.setup = next;
+    requests.setup = next;
+    return what + " -> " + setup_label(next) + ", " + next.scene;
+  };
+  switch (action) {
+    case UiAction::KernelCk:
+      next = with_kernel(next, Kernel::Compact);
+      return setup("kernel CK");
+    case UiAction::StrategyGCoop:
+      next.strategy = Strategy::GCoop;
+      return setup("strategy G-coop");
+    case UiAction::CoopWidth8:
+      next.coop_width = 8;
+      return setup("G-coop width 8");
+    case UiAction::StrategyGCser:
+      next.strategy = Strategy::GCser;
+      return setup("strategy G-cser");
+    case UiAction::StrategySAtom:
+      next.strategy = Strategy::SAtom;
+      return setup("strategy S-atom");
+    case UiAction::StrategyGLinkCells48:
+      next.strategy = Strategy::GLink;
+      next.cells = 48;
+      return setup("strategy G-link, 48 cells");
+    case UiAction::SceneJelly:
+      next.scene = "jelly";
+      return setup("scene jelly");
+    case UiAction::LiveMaterial:
+      state.live.E = 3e5;
+      state.live.nu = 0.35;
+      state.live.rho = 1200.0;
+      state.live.gravity = {0.0, -4.0, 0.0};
+      state.live.cfl = 0.25;
+      requests.live = state.live;
+      return "live: E 3e5 Pa, nu 0.35, rho 1200, g -4, CFL 0.25";
+    case UiAction::LiveFixedDt:
+      state.live.dt_override = 1e-4;
+      requests.live = state.live;
+      return "live: fixed dt 1e-4 s";
+    case UiAction::Substeps1:
+      state.substeps = 1;
+      return "1 substep per frame";
+    case UiAction::Substeps32:
+      state.substeps = kMaxSubstepsPerFrame;
+      return "32 substeps per frame";
+    case UiAction::Pause:
+      state.paused = true;
+      return "pause";
+    case UiAction::Step:
+      state.paused = true;
+      requests.step = true;
+      return "step";
+    case UiAction::Play:
+      state.paused = false;
+      return "play";
+    case UiAction::Restart:
+      requests.restart = true;
+      return "restart";
+    case UiAction::SceneDefaults:
+      state.live = scene_default_live(state.setup.scene);
+      requests.live = state.live;
+      return "material: scene defaults";
+    case UiAction::PresentationOn:
+      state.presentation = true;
+      return "presentation mode on";
+    case UiAction::HelpOn:
+      state.show_help = true;
+      return "help on";
+    case UiAction::HelpOffPresentationOff:
+      state.show_help = false;
+      state.presentation = false;
+      return "help off, presentation mode off";
+    case UiAction::ScaleAndPoints:
+      state.ui_scale = 1.5F;
+      state.point_pixels = 5.0F;
+      state.auto_rotate = true;
+      return "UI scale 1.5, 5 px points, auto-rotate";
+    case UiAction::BadSetup:
+      next.scene = "cantilever";
+      next.cells = 8;
+      return setup("cantilever at 8 cells (expected to fail)");
+    case UiAction::BackToStart:
+      state.ui_scale = 1.0F;
+      state.substeps = kDefaultSubstepsPerFrame;
+      state.auto_rotate = false;
+      next = start;
+      return setup("back to the start setup");
+    case UiAction::OtherKernel:
+      next =
+          with_kernel(start, start.kernel == Kernel::Compact ? Kernel::Quadratic
+                                                             : Kernel::Compact);
+      return setup("start setup on the other kernel");
+  }
+  return "?";
+}
+
 // --- recording
 // -------------------------------------------------------------------
 
@@ -360,10 +465,11 @@ void begin_rendering(VkCommandBuffer cmd, VkImageView view, VkExtent2D extent,
 struct SimView {
   const GpuSimulator* sim;
   const PointRenderer* points;
-  bool step;  // record kSubstepsPerFrame substeps this frame
+  uint32_t substeps;  // simulation substeps to record this frame (0: none)
   glm::mat4 view_proj;
   glm::vec3 box_lo;
   glm::vec3 box_hi;
+  float point_pixels;
 };
 
 // Records one frame: the simulation substeps (unless paused), the particles
@@ -384,12 +490,12 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   check(vkBeginCommandBuffer(cmd, &begin_info), "vkBeginCommandBuffer");
   timer.reset(cmd);
 
-  if (view.step) {
+  if (view.substeps > 0) {
     // The previous frame's vertex shader may still read the positions this
     // frame's g2p overwrites (frames in flight): execution dependency only.
     memory_barrier(cmd, VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT, VK_ACCESS_2_NONE,
                    VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_NONE);
-    view.sim->record(cmd, &timer, kSubstepsPerFrame);
+    view.sim->record(cmd, &timer, view.substeps);
     compute_to_vertex(cmd);
   }
 
@@ -405,7 +511,7 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   const uint32_t points_scope = timer.begin(cmd, "points");
   begin_rendering(cmd, image_view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
   view.points->record(cmd, view.sim->num_particles(), view.view_proj, extent,
-                      view.box_lo, view.box_hi);
+                      view.box_lo, view.box_hi, view.point_pixels);
   vkCmdEndRendering(cmd);
   timer.end(cmd, points_scope);
 
@@ -432,119 +538,6 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
 }
 
-// Simulation controls shown in the panel.
-struct SimControls {
-  bool paused = false;
-  bool reset = false;         // set by the Reset button, consumed by the loop
-  bool reset_camera = false;  // set by the Reset camera button
-  std::string scene;          // requested scene name
-  Kernel kernel = Kernel::Quadratic;
-};
-
-const char* kernel_label(Kernel k) {
-  return k == Kernel::Compact ? "ck (compact, 2 grids)" : "q (quadratic)";
-}
-
-void build_sim_panel(const GpuSimulator& sim, const Stats& stats,
-                     SimControls& controls) {
-  const SimParams& p = sim.params();
-  if (ImGui::BeginCombo("Scene", controls.scene.c_str())) {
-    for (const std::string_view name : scene_names()) {
-      const std::string label(name);
-      const bool selected = controls.scene == name;
-      if (ImGui::Selectable(label.c_str(), selected)) {
-        controls.scene = label;
-      }
-      if (selected) {
-        ImGui::SetItemDefaultFocus();
-      }
-    }
-    ImGui::EndCombo();
-  }
-  if (ImGui::BeginCombo("Kernel", kernel_label(controls.kernel))) {
-    for (const Kernel k : {Kernel::Quadratic, Kernel::Compact}) {
-      const bool selected = controls.kernel == k;
-      if (ImGui::Selectable(kernel_label(k), selected)) {
-        controls.kernel = k;
-      }
-      if (selected) {
-        ImGui::SetItemDefaultFocus();
-      }
-    }
-    ImGui::EndCombo();
-  }
-  if (placeholder_physics(p.kernel)) {
-    ImGui::TextDisabled("Physics: placeholder passes");
-  }
-  ImGui::Text("Particles: %u, grid %u^3, dt %.3g s", sim.num_particles(),
-              p.cells, sim.derived().dt);
-  // Simulated time per frame over the frame interval.
-  const double frame_ms = stats.cpu_avg_ms();
-  const double sim_ms = kSubstepsPerFrame * sim.derived().dt * 1000.0;
-  ImGui::Text("Substeps/frame: %u, sim time / real time: %.3f",
-              kSubstepsPerFrame,
-              controls.paused || frame_ms <= 0.0 ? 0.0 : sim_ms / frame_ms);
-  ImGui::Checkbox("Pause", &controls.paused);
-  ImGui::SameLine();
-  if (ImGui::Button("Reset")) {
-    controls.reset = true;
-  }
-  ImGui::SameLine();
-  if (ImGui::Button("Reset camera")) {
-    controls.reset_camera = true;
-  }
-}
-
-void build_panel(const GpuContext& ctx, const Swapchain& swapchain,
-                 const Stats& stats, VkPresentModeKHR& requested_mode,
-                 const GpuSimulator& sim, SimControls& controls) {
-  ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
-  ImGui::Begin("ckmpm");
-  ImGui::Text("Device: %s", ctx.device_name().c_str());
-  ImGui::Text("Driver: %s", ctx.driver_info().c_str());
-  ImGui::Text("Validation: %s (%u errors)",
-              ctx.validation_enabled() ? "on" : "off",
-              ctx.validation_error_count());
-  ImGui::Separator();
-  build_sim_panel(sim, stats, controls);
-  ImGui::Separator();
-  const double cpu_ms = stats.cpu_avg_ms();
-  // Includes vsync / present waits, so with FIFO this is the display refresh
-  // interval.
-  ImGui::Text("Frame interval (ms): %.3f  (%.0f fps)", cpu_ms,
-              cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0);
-  if (ImGui::BeginTable("gpu", 3, ImGuiTableFlags_SizingFixedFit)) {
-    ImGui::TableSetupColumn("GPU scope");
-    ImGui::TableSetupColumn("avg ms");
-    ImGui::TableSetupColumn("last ms");
-    ImGui::TableHeadersRow();
-    for (const auto& g : stats.gpu()) {
-      ImGui::TableNextRow();
-      ImGui::TableNextColumn();
-      ImGui::TextUnformatted(g.name.c_str());
-      ImGui::TableNextColumn();
-      ImGui::Text("%.4f", g.avg_ms);
-      ImGui::TableNextColumn();
-      ImGui::Text("%.4f", g.last_ms);
-    }
-    ImGui::EndTable();
-  }
-  ImGui::Separator();
-  const VkExtent2D e = swapchain.extent();
-  ImGui::Text("Swapchain: %ux%u, %u images", e.width, e.height,
-              swapchain.image_count());
-  if (ImGui::BeginCombo("Present mode", present_mode_name(requested_mode))) {
-    for (const VkPresentModeKHR mode : swapchain.supported_present_modes()) {
-      if (ImGui::Selectable(present_mode_name(mode), mode == requested_mode)) {
-        requested_mode = mode;
-      }
-    }
-    ImGui::EndCombo();
-  }
-  ImGui::TextDisabled("FIFO = vsync; MAILBOX / IMMEDIATE = unthrottled timing");
-  ImGui::End();
-}
-
 struct WindowPixels {
   uint32_t width = 0;
   uint32_t height = 0;
@@ -561,8 +554,42 @@ WindowPixels window_pixels(SDL_Window* window) {
           .height = static_cast<uint32_t>(h)};
 }
 
+// The simulation on screen and what it was built from. `points` reads the
+// simulator's position buffer, so it is declared (and destroyed) after `sim`.
+struct ShownSim {
+  SimSetup setup;
+  SimParams params;
+  ParticleState initial;
+  std::unique_ptr<GpuSimulator> sim;
+  std::unique_ptr<PointRenderer> points;
+};
+
+// Builds the simulation for `setup` with `live` on top of the scene's
+// parameters. Throws (std::invalid_argument for scenes that do not fit the
+// grid, std::runtime_error for Vulkan errors) and then leaves nothing behind.
+ShownSim build_sim(GpuContext& ctx, VkFormat format, const SimSetup& setup,
+                   const LiveParams& live) {
+  ShownSim s;
+  s.setup = setup;
+  s.params = make_sim_params(setup, live);
+  s.initial = make_scene(s.params, setup.scene);
+  s.sim = GpuSimulator::create(ctx, s.params, s.initial);
+  s.points = std::make_unique<PointRenderer>(ctx, format, s.sim->positions());
+  return s;
+}
+
+SimSetup start_setup(const Options& options) {
+  return SimSetup{.scene = options.scene,
+                  .kernel = options.kernel,
+                  .strategy = options.strategy,
+                  .coop_width = options.coop_width.value_or(
+                      default_coop_width(options.kernel)),
+                  .cells = options.cells};
+}
+
 int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
-  const bool verbose = options.frames.has_value() || options.exercise_window;
+  const bool verbose = options.frames.has_value() || options.exercise_window ||
+                       options.exercise_ui;
   const VkDevice device = ctx.device();
 
   WindowPixels size = window_pixels(window);
@@ -575,25 +602,14 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       size;  // size the swapchain was last requested for
   ImGuiLayer imgui(ctx, window, swapchain.format(), kFramesInFlight);
   FrameRing frames(ctx);
-  auto make_params = [&](std::string_view scene_name, Kernel k) {
-    SimParams p{};
-    p.cells = options.cells;
-    p.kernel = k;
-    p.strategy = options.strategy;
-    p.coop_width = options.coop_width.value_or(default_coop_width(k));
-    apply_scene_params(p, scene_name);
-    return p;
-  };
-  std::string active_scene = options.scene;
-  Kernel active_kernel = options.kernel;
-  SimParams params = make_params(active_scene, active_kernel);
-  ParticleState initial = make_scene(params, active_scene);
-  auto sim = GpuSimulator::create(ctx, params, initial);
-  auto points = std::make_unique<PointRenderer>(ctx, swapchain.format(),
-                                                sim->positions());
-  SimControls controls;
-  controls.scene = active_scene;
-  controls.kernel = active_kernel;
+  const SimSetup first_setup = start_setup(options);
+  ShownSim shown = build_sim(ctx, swapchain.format(), first_setup,
+                             scene_default_live(first_setup.scene));
+  UiState ui;
+  ui.setup = shown.setup;
+  ui.live = live_params_of(shown.params);
+  ui.presentation = options.presentation;
+  SessionLog session_log;
   OrbitCamera cam;
   const DeviceIdleGuard idle_guard{
       device};  // destroyed first: GPU idle before the rest
@@ -612,7 +628,98 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   }
   log_swapchain("created");
 
-  Stats stats;
+  FrameStats stats;
+  // Waits for the GPU and drops the timings still in flight (they belong to
+  // the simulation that is being replaced).
+  auto drain = [&]() {
+    vkDeviceWaitIdle(device);
+    for (uint32_t i = 0; i < kFramesInFlight; ++i) {
+      if (frames[i].timer_pending) {
+        static_cast<void>(frames[i].timer->resolve());
+        frames[i].timer_pending = false;
+      }
+    }
+  };
+  // Applies what the panel, the keyboard or the --exercise-ui script asked
+  // for. A rebuild that fails keeps the old simulation running.
+  auto apply_requests = [&](const UiRequests& req) {
+    if (req.clear_log) {
+      session_log.clear();
+    }
+    if (req.setup) {
+      std::optional<std::string> error =
+          check_setup(*req.setup, ctx.float32_atomic_add());
+      if (!error) {
+        error = check_live(ui.live);
+      }
+      if (!error) {
+        try {
+          // Built before the old one is released, so a failure (a scene that
+          // does not fit the grid, out of memory) changes nothing.
+          vkDeviceWaitIdle(device);
+          ShownSim next =
+              build_sim(ctx, swapchain.format(), *req.setup, ui.live);
+          drain();
+          shown.points.reset();
+          shown.sim.reset();
+          shown = std::move(next);
+          stats.reset();
+        } catch (const std::exception& e) {
+          error = e.what();
+        }
+      }
+      if (error) {
+        ui.error = *error;
+        ui.setup = shown.setup;
+        ui.live = live_params_of(shown.params);
+        show_toast(ui, "Not applied: " + *error, true);
+        if (verbose) {
+          std::println("rebuild failed (kept {}, {}): {}",
+                       setup_label(shown.setup), shown.setup.scene, *error);
+        }
+      } else {
+        ui.error.clear();
+        show_toast(ui,
+                   std::format("Restarted: {} on {}", setup_label(shown.setup),
+                               shown.setup.scene));
+        if (verbose) {
+          std::println("rebuilt: {}, {} ({} particles)",
+                       setup_label(shown.setup), shown.setup.scene,
+                       shown.sim->num_particles());
+        }
+      }
+    } else if (req.live) {
+      try {
+        const SimParams next = make_sim_params(shown.setup, *req.live);
+        vkDeviceWaitIdle(device);  // no frame in flight reads the uniforms
+        shown.sim->set_live_params(next);
+        shown.params = next;
+        ui.error.clear();
+        if (verbose) {
+          std::println("live parameters applied: dt {:.4g} s",
+                       shown.sim->derived().dt);
+        }
+      } catch (const std::exception& e) {
+        ui.error = e.what();
+        ui.live = live_params_of(shown.params);
+        show_toast(ui, std::string("Not applied: ") + e.what(), true);
+      }
+    }
+    if (req.restart) {
+      vkDeviceWaitIdle(device);  // no frame in flight reads the buffers
+      shown.sim->upload(shown.initial);
+      show_toast(ui, "Restarted from the initial state");
+    }
+    if (req.reset_camera) {
+      cam.reset();
+    }
+    if (req.toggle_fullscreen) {
+      const bool full =
+          (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+      SDL_SetWindowFullscreen(window, !full);
+    }
+  };
+
   bool running = true;
   const char* dirty_reason = nullptr;  // set when the swapchain must be rebuilt
   bool skipping = false;
@@ -620,6 +727,7 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   uint64_t rendered = 0;
   uint32_t frame_index = 0;
   std::size_t next_step = 0;
+  std::size_t next_ui_action = 0;
   std::optional<std::chrono::steady_clock::time_point> last_frame_start;
 
   while (running) {
@@ -672,7 +780,8 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     }
     ++iteration;
     const bool exercise_done =
-        !options.exercise_window || iteration >= kExerciseEnd;
+        (!options.exercise_window || iteration >= kExerciseEnd) &&
+        (!options.exercise_ui || iteration >= kUiExerciseEnd);
     if (options.frames && rendered >= *options.frames && exercise_done) {
       break;
     }
@@ -729,8 +838,12 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     // This frame slot's previous submission is complete: its timestamps are
     // ready.
     if (frame.timer_pending) {
-      stats.add_gpu(frame.timer->resolve());
+      stats.add_gpu(frame.timer->resolve(), frame.substeps);
       frame.timer_pending = false;
+      if (frame.substeps > 0 && stats.sim_frames() > kLogWarmupFrames) {
+        session_log.add(shown.setup, shown.sim->num_particles(),
+                        stats.last_sim_ms_per_substep());
+      }
     }
 
     uint32_t image_index = 0;
@@ -754,40 +867,44 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     }
     last_frame_start = now;
 
+    imgui.set_scale(ImGuiLayer::content_scale(window), ui.effective_ui_scale());
     imgui.new_frame();
-    build_panel(ctx, swapchain, stats, requested_mode, *sim, controls);
-    imgui.end_frame();
-    if (controls.reset_camera) {
-      cam.reset();
-      controls.reset_camera = false;
+    UiRequests requests;
+    handle_shortcuts(ui, requests);
+    if (options.exercise_ui && next_ui_action < kUiActions.size() &&
+        iteration >= kUiExerciseStart + (next_ui_action * kUiExerciseEvery)) {
+      const std::string what = apply_ui_action(kUiActions[next_ui_action++], ui,
+                                               requests, first_setup);
+      std::println("exercise-ui: iteration {}, frame {}: {}", iteration,
+                   rendered, what);
     }
-    if (controls.scene != active_scene || controls.kernel != active_kernel) {
-      vkDeviceWaitIdle(device);  // no frame in flight reads the old buffers
-      points.reset();
-      sim.reset();
-      params = make_params(controls.scene, controls.kernel);
-      initial = make_scene(params, controls.scene);
-      sim = GpuSimulator::create(ctx, params, initial);
-      points = std::make_unique<PointRenderer>(ctx, swapchain.format(),
-                                               sim->positions());
-      active_scene = controls.scene;
-      active_kernel = controls.kernel;
-      controls.reset = false;
-    } else if (controls.reset) {
-      vkDeviceWaitIdle(device);  // no frame in flight reads the buffers
-      sim->upload(initial);
-      controls.reset = false;
+    build_ui(UiView{.ctx = &ctx,
+                    .swapchain = &swapchain,
+                    .stats = &stats,
+                    .log = &session_log,
+                    .sim = shown.sim.get(),
+                    .active = &shown.setup},
+             ui, requests, requested_mode);
+    imgui.end_frame();
+    apply_requests(requests);
+    const float auto_turn =
+        ui.auto_rotate ? ui.rotate_speed * ImGui::GetIO().DeltaTime : 0.0F;
+    cam.rotate(requests.orbit_yaw + auto_turn, requests.orbit_pitch);
+    if (requests.zoom != 0.0F) {
+      cam.zoom(requests.zoom);
     }
 
     check(vkResetFences(device, 1, &frame.fence), "vkResetFences");
-    const Derived& d = sim->derived();
+    const Derived& d = shown.sim->derived();
+    const uint32_t substeps = !ui.paused || requests.step ? ui.substeps : 0;
     const SimView view{
-        .sim = sim.get(),
-        .points = points.get(),
-        .step = !controls.paused,
-        .view_proj = cam.view_proj(params.domain, swapchain.extent()),
+        .sim = shown.sim.get(),
+        .points = shown.points.get(),
+        .substeps = substeps,
+        .view_proj = cam.view_proj(shown.params.domain, swapchain.extent()),
         .box_lo = glm::vec3(static_cast<float>(d.wall_lo)),
-        .box_hi = glm::vec3(static_cast<float>(d.wall_hi))};
+        .box_hi = glm::vec3(static_cast<float>(d.wall_hi)),
+        .point_pixels = ui.point_pixels * SDL_GetWindowPixelDensity(window)};
     record_frame(device, frame, swapchain, image_index, imgui, view);
 
     VkSemaphoreSubmitInfo wait{};
@@ -812,8 +929,9 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
     check(vkQueueSubmit2(ctx.queue(), 1, &submit, frame.fence),
           "vkQueueSubmit2");
     frame.timer_pending = true;
-    if (view.step) {
-      sim->advance_counters(kSubstepsPerFrame);
+    frame.substeps = substeps;
+    if (substeps > 0) {
+      shown.sim->advance_counters(substeps);
     }
 
     const VkSwapchainKHR handle = swapchain.handle();
@@ -839,7 +957,7 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   vkDeviceWaitIdle(device);
   for (uint32_t i = 0; i < kFramesInFlight; ++i) {
     if (frames[i].timer_pending) {  // the last frames' timings
-      stats.add_gpu(frames[i].timer->resolve());
+      stats.add_gpu(frames[i].timer->resolve(), frames[i].substeps);
       frames[i].timer_pending = false;
     }
   }
@@ -850,7 +968,8 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
                  iteration);
     std::println("swapchain extent: {}x{}; scene {} ({} particles, {} cells)",
                  swapchain.extent().width, swapchain.extent().height,
-                 active_scene, sim->num_particles(), params.cells);
+                 shown.setup.scene, shown.sim->num_particles(),
+                 shown.params.cells);
     std::println("frame interval ms (mean, includes vsync waits): {:.3f}",
                  stats.cpu_mean_ms());
     for (const auto& g : stats.gpu()) {
@@ -879,10 +998,10 @@ int run_viewer(const Options& options) {
                  SDL_GetError());
     return 3;
   }
-  const WindowPtr window(
-      SDL_CreateWindow("ckmpm", kInitialWidth, kInitialHeight,
-                       SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE |
-                           (options.fullscreen ? SDL_WINDOW_FULLSCREEN : 0)));
+  const WindowPtr window(SDL_CreateWindow(
+      "ckmpm", kInitialWidth, kInitialHeight,
+      SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+          (options.fullscreen ? SDL_WINDOW_FULLSCREEN : 0)));
   if (!window) {
     std::println(stderr, "ckmpm: SDL_CreateWindow failed: {}", SDL_GetError());
     return 3;

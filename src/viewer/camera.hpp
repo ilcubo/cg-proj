@@ -14,7 +14,8 @@
 namespace ckmpm {
 
 // Orbit camera around the domain centre (0.5, 0.5, 0.5) * L: left-drag to
-// rotate, mouse wheel to zoom, Vulkan clip space (y down, z in [0, 1]).
+// rotate, mouse wheel to zoom (the viewer adds keys and auto-rotate), Vulkan
+// clip space (y down, z in [0, 1]).
 struct OrbitCamera {
   static constexpr float kDefaultYaw = 0.45F;      // rad (~26 deg)
   static constexpr float kDefaultPitch = 0.30F;    // rad (~17 deg)
@@ -40,6 +41,12 @@ struct OrbitCamera {
   void orbit(float dx, float dy) {
     yaw -= dx * kRotateSpeed;
     pitch = std::clamp(pitch + (dy * kRotateSpeed), kMinPitch, kMaxPitch);
+  }
+
+  // Turns by angles in radians (keyboard orbit, auto-rotate).
+  void rotate(float d_yaw, float d_pitch) {
+    yaw += d_yaw;
+    pitch = std::clamp(pitch + d_pitch, kMinPitch, kMaxPitch);
   }
 
   void zoom(float wheel_y) {

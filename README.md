@@ -262,7 +262,8 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 
 ```
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
-      [--fullscreen] [--scene <name>] [--kernel q|ck] [--cells <n>]
+      [--exercise-ui] [--fullscreen] [--presentation] [--scene <name>] [--kernel q|ck]
+      [--strategy glink|gcoop|gcser|satom] [--coop-width <n>] [--cells <n>]
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
@@ -275,7 +276,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 `--trace`, `--trace-every`, `--record`, `--no-pass-timers` and
 `--renderdoc-capture` need `--run`
 (`--record-fps` and `--record-size` need `--record`); `--frames`,
-`--exercise-window` and `--fullscreen` are viewer-only; `--cells` works for
+`--exercise-window`, `--exercise-ui`, `--fullscreen` and `--presentation` are viewer-only; `--cells` works for
 `--run` and the viewer, not `--selftest`. Anything else is rejected (exit 2) rather than silently ignored.
 
 | Option | Effect |
@@ -305,6 +306,8 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
 | `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks); prints the swapchain size, scene, frame interval and mean GPU ms per scope |
 | `--fullscreen` | viewer: open the window fullscreen on the focused monitor |
+| `--presentation` | viewer: start in presentation mode (panel hidden, larger UI, summary overlay; `Tab` shows the panel) |
+| `--exercise-ui` | viewer: drive the panel on its own (rebuilds with every kernel and strategy, live material changes, playback, presentation and help, one setup that must fail), for testing with `--frames` and validation; `docs/methods/viewer-ui.md` |
 | `--exercise-window` | viewer: resize, maximize and minimize the window on its own (for testing swapchain recreation) |
 | `--headless` | only valid together with `--selftest` or `--run` |
 
@@ -329,18 +332,31 @@ is 122 frames, about 320 MB.
 
 
 ### Viewer
-The viewer runs the simulation live (8 substeps per frame) and draws the
-particles inside the wall box. Mouse: left-drag to orbit, wheel to zoom. Panel:
-- scene and kernel pickers (switching rebuilds the simulation), Pause, Reset,
-  Reset camera; particle count, grid size, dt, and simulated vs real time;
-- device, driver, validation state and error count;
-- frame interval and fps, and a table of GPU timings per pass (average and
-  last, from timestamp queries), including the point rendering and ImGui;
-- swapchain size and a present-mode picker (FIFO = vsync; MAILBOX / IMMEDIATE
-  for unthrottled timing).
+The viewer runs the simulation live (8 substeps per frame by default) and
+draws the particles inside the wall box. Everything can be driven from its
+panel, so a demo needs no command line
+([details and screenshots](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/viewer-ui.md)):
+- **Scene and method** (rebuilds and restarts): scene, kernel Q / CK, P2G
+  strategy and G-coop width, grid cells (8–256). A setup that cannot be built
+  is reported and the running simulation is kept.
+- **Material and time step** (live, no restart): E, nu, rho, gravity, CFL
+  number or a fixed dt, with "Reset to scene defaults".
+- **Playback:** play / pause, single step, restart, substeps per frame (1–32).
+- **Stats:** fps, simulation GPU ms per substep with a plot and one bar per
+  pass (from the timestamp queries), and a session table that gives the
+  CK / Q ratio once both kernels ran the same scene, grid and strategy for 60
+  frames. These live numbers include per-pass timestamps; benchmark numbers are
+  in `docs/results/`.
+- **View and device:** point size, auto-rotate, UI scale, fullscreen,
+  present mode (FIFO = vsync), GPU, driver and validation error count.
+- **Presentation mode** (`Tab` / `P`, or `--presentation`): hides the panel,
+  enlarges the UI 1.5x and shows a summary overlay for a projector.
 
-The P2G strategy and G-coop width come from the command line
-(`--strategy`, `--coop-width`); `select` is `--run` only.
+Keys (`F1` shows them all): `Space` play / pause, `.` step, `R` restart, `K`
+switch kernel, `1`–`8` scene, `[` / `]` substeps, `C` reset camera, `A`
+auto-rotate, arrows orbit, `+` / `-` zoom, `F11` fullscreen. Mouse: left-drag
+to orbit, wheel to zoom. The UI follows the display's scale (HiDPI). The
+command-line options still set the starting setup; `select` is `--run` only.
 
 ## Project layout
 

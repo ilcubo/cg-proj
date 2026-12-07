@@ -52,10 +52,13 @@ add_library(ckmpm_core STATIC
     src/sim/sim_params.cpp
     src/sim/snapshot.cpp
     src/sim/strategy_select.cpp
+    src/viewer/demo_state.cpp
     src/viewer/frame_recorder.cpp
+    src/viewer/frame_stats.cpp
     src/viewer/imgui_layer.cpp
     src/viewer/point_renderer.cpp
     src/viewer/swapchain.cpp
+    src/viewer/ui.cpp
     src/viewer/viewer.cpp)
 target_include_directories(ckmpm_core PUBLIC src)
 # renderdoc_app.h (RenderDoc in-app API, MIT): header only, vendored.
@@ -126,6 +129,7 @@ add_executable(ckmpm_tests
     tests/test_main.cpp
     tests/test_authors_crosscheck.cpp
     tests/test_cli.cpp
+    tests/test_demo_state.cpp
     tests/test_cpu_reference.cpp
     tests/test_metrics.cpp
     tests/test_scene.cpp

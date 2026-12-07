@@ -211,6 +211,8 @@ TEST_CASE(
        {std::vector<std::string_view>{"--run", "--frames", "3"},
         std::vector<std::string_view>{"--run", "--exercise-window"},
         std::vector<std::string_view>{"--run", "--fullscreen"},
+        std::vector<std::string_view>{"--run", "--presentation"},
+        std::vector<std::string_view>{"--selftest", "--exercise-ui"},
         std::vector<std::string_view>{"--selftest", "--frames", "3"}}) {
     CAPTURE(args[1]);
     const auto r = ckmpm::parse_cli(args);
@@ -296,6 +298,17 @@ TEST_CASE("parse_cli: the viewer takes --cells and --fullscreen") {
   CHECK(r->fullscreen);
   CHECK_FALSE(parse({})->fullscreen);
   CHECK_FALSE(parse({"--selftest", "--cells", "64"}).has_value());
+}
+
+TEST_CASE("parse_cli: the viewer takes --presentation and --exercise-ui") {
+  const auto r = parse({"--presentation", "--frames", "10", "--exercise-ui"});
+  REQUIRE(r.has_value());
+  CHECK(r->presentation);
+  CHECK(r->exercise_ui);
+  const auto none = parse({});
+  REQUIRE(none.has_value());
+  CHECK_FALSE(none->presentation);
+  CHECK_FALSE(none->exercise_ui);
 }
 
 TEST_CASE("parse_cli: --strategy gcser and --coop-width for gcoop") {

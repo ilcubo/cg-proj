@@ -43,8 +43,8 @@ breaks ImGui (see above) and changes the clear colour.
   `shaders/box.frag` across `[wall_lo, wall_hi]^3` so the slip-wall planes are
   visible. Drawn first inside the clearing render pass, with linear-to-sRGB
   encoding in `box.frag` (option 2 above: opaque, no blending).
-- **Particles:** each particle is a 3-pixel flat-coloured square: 6 vertices per
-  particle, position pulled from the simulator's position buffer in
+- **Particles:** each particle is a flat-coloured square (3 pixels by
+  default): 6 vertices per particle, position pulled from the simulator's position buffer in
   `shaders/points.vert` (no vertex buffers, no `largePoints` feature, no depth
   buffer).
 - **Colour:** linear blue→orange ramp by height (`x.y`), encoded with
@@ -52,17 +52,22 @@ breaks ImGui (see above) and changes the clear colour.
   A colour-by-speed (`|v|`) toggle was skipped because `GpuSimulator` exposes
   `positions()` only and `src/sim/gpu_simulator.*` is owned by lane B; it can be
   added once a velocity-buffer accessor is exposed.
-- **Orbit camera:** `OrbitCamera` in `src/viewer/viewer.cpp` orbits around the
+- **Orbit camera:** `OrbitCamera` in `src/viewer/camera.hpp` orbits around the
   domain centre `(0.5, 0.5, 0.5) * L` (left-drag to rotate, mouse wheel to zoom,
-  "Reset camera" button in the panel; ignored while ImGui captures the mouse).
-- **Interactive scene and kernel switching:** the ImGui panel exposes Scene
-  (`scene_names()`) and Kernel (`q` / `ck`) combo boxes, particle count,
-  substeps/frame, simulated-time/real-time ratio, FPS, GPU pass timings, and
-  validation-error count. Changing scene or kernel calls `vkDeviceWaitIdle`,
-  destroys `PointRenderer` before `GpuSimulator`, calls `apply_scene_params` and
-  `make_scene`, and rebuilds both without closing the window.
+  "Reset camera" button or `C`; the mouse is ignored while ImGui captures it;
+  arrow keys and auto-rotate: [viewer-ui.md](viewer-ui.md)).
+- **Interactive controls:** the ImGui demo panel (scene, kernel, P2G strategy,
+  cells, material, playback, per-pass timings, Q vs CK table, presentation
+  mode) is described in [viewer-ui.md](viewer-ui.md). A rebuild builds the new
+  `GpuSimulator` and `PointRenderer` first, then calls `vkDeviceWaitIdle` and
+  destroys the old `PointRenderer` before the old `GpuSimulator`, without
+  closing the window.
+- **Point size:** `PointRenderer::record` takes the square size in pixels
+  (default `kDefaultPointPixels` = 3, which `--record` keeps); the viewer
+  passes the panel's point size times the window's pixel density.
 - Drawn inside the clearing render pass, before ImGui. The frame records
-  8 simulation substeps first, then a compute→vertex barrier; a
+  its simulation substeps (8 by default, 1–32 from the panel, none while
+  paused) first, then a compute→vertex barrier; a
   vertex→compute execution barrier at the start of the frame protects the
   positions the previous frame in flight may still be drawing.
 
