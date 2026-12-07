@@ -534,15 +534,17 @@ void draw_pinned_top(const UiView& v, UiState& s, UiRequests& r) {
   const float avail_w = ImGui::GetContentRegionAvail().x;
   const float gap = ImGui::GetStyle().ItemSpacing.x;
   const float btn_w = std::floor((avail_w - (2.0F * gap)) / 3.0F);
-  if (s.paused) {
+  const bool was_paused = s.paused;
+  if (was_paused) {
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55F, 0.38F, 0.12F, 1.0F));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
                           ImVec4(0.66F, 0.46F, 0.16F, 1.0F));
   }
-  if (ImGui::Button(s.paused ? "Play" : "Pause", ImVec2(btn_w, 0.0F))) {
+  if (ImGui::Button(was_paused ? "Play##play_pause" : "Pause##play_pause",
+                    ImVec2(btn_w, 0.0F))) {
     toggle_pause(s);
   }
-  if (s.paused) {
+  if (was_paused) {
     ImGui::PopStyleColor(2);
   }
   tooltip("Run or freeze the simulation (Space)");
