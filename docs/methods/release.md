@@ -2,10 +2,11 @@
 
 Workflow: `.github/workflows/release.yml`. Branch flow is feature -> `dev` ->
 `main`; release tags are created on `main`. Pushing a tag `v*` builds both
-archives and publishes a GitHub release:
+binary archives and the technical report PDF, then publishes a GitHub release:
 
 - `ckmpm-<version>-linux-x86_64.tar.gz`
 - `ckmpm-<version>-windows-x64.zip`
+- `ckmpm-<version>-report.pdf`
 
 ## Tag and version rule
 The tag must be `vX.Y.Z` or `vX.Y.Z-<suffix>` (for example `v0.1.0`,
@@ -27,8 +28,13 @@ bump `VERSION` in `CMakeLists.txt`, merge to `main`, then tag that commit.
 3. `windows` on `windows-2022`: the same steps with MSVC. The `ci` preset is Ninja
    single-config, so `cpack` needs no `-C Release`. The job extracts the zip and
    checks `bin/ckmpm.exe` does not import the dynamic VC runtime (static `/MT`).
-4. `release`: the only job with `contents: write`. Downloads both artifacts and
-   creates the release with `softprops/action-gh-release@v2`.
+4. `report` on `ubuntu-24.04`: installs TeX Live (`acmart`, Libertine/Inconsolata/NewTX
+   fonts, BibTeX) and `poppler-utils`, builds `deliverables/report/main.pdf` via
+   `make -C deliverables/report`, checks for undefined references/citations, 4--6
+   pages (`pdfinfo`), and embedded Libertine/Inconsolata fonts (`pdffonts`), then
+   stages `dist/ckmpm-<version>-report.pdf` as `package-report`.
+5. `release`: the only job with `contents: write`. Downloads all `package-*`
+   artifacts and creates the release with `softprops/action-gh-release@v2`.
 
 ## Linux package checks
 Run against the archive extracted into a fresh directory, not the build tree:
@@ -54,10 +60,12 @@ it fails, configures with `-DCKMPM_FETCH_GLSLANG=ON` to build glslang from sourc
 ## What was verified without GitHub
 Not run on a real runner (tags are never pushed from the dev machine). Checked
 locally: YAML parse, `actionlint`, the version-check script for `v0.1.0` (pass),
-`v0.1.0-rc1` (pass, pre-release), `v0.2.0` (fail), and the NEEDED/GLIBC script
-and selftest against a locally built package. The local build host has glibc
+`v0.1.0-rc1` (pass, pre-release), `v0.2.0` (fail), the NEEDED/GLIBC script and
+selftest against a locally built package, and `make -C deliverables/report`
+plus the `pdfinfo`/`pdffonts`/log checks (5 pages, Libertine + Inconsolata
+embedded, zero undefined refs/citations). The local build host has glibc
 2.43, so the GLIBC check correctly reports the locally built binary as too new;
-only a jammy build can pass it. Unverified until the first tag: availability of
+only a jammy build can pass it. Unverified until a tag run: availability of
 `g++-14` and the optional packages on jammy, the jammy validation-layer
-fallback, and the Windows `dumpbin` check. Use a `v0.1.0-rc1` tag to try it,
-then delete that release and tag.
+fallback, the Windows `dumpbin` check, and the `ubuntu-24.04` TeX Live apt
+package list. Use a `vX.Y.Z-rc1` tag to try it, then delete that release and tag.

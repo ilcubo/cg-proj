@@ -292,9 +292,67 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  report:
+    name: Technical report PDF (ubuntu-24.04, TeX Live)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install TeX Live and PDF tools
+        run: |
+          sudo apt-get update
+          # Covers acmart, ACM-Reference-Format.bst, Libertine/Inconsolata/NewTX fonts,
+          # and hyperxmp/microtype/booktabs/natbib used by deliverables/report/main.tex.
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-publishers texlive-fonts-recommended texlive-fonts-extra \
+            texlive-bibtex-extra texlive-science texlive-plain-generic \
+            poppler-utils
+          pdflatex --version | head -n 1
+
+      - name: Build report
+        run: make -C deliverables/report
+
+      - name: Verify and stage report PDF
+        run: |
+          set -euo pipefail
+          pdf="deliverables/report/main.pdf"
+          log="deliverables/report/main.log"
+          test -s "$pdf" || { echo "::error::$pdf missing or empty"; exit 1; }
+          if grep -qE 'LaTeX Warning: (Reference|Citation) .* undefined|There were undefined references' "$log"; then
+            echo "::error::undefined LaTeX references or citations in $log"
+            grep -E 'LaTeX Warning: (Reference|Citation) .* undefined|There were undefined references' "$log"
+            exit 1
+          fi
+          pdfinfo "$pdf"
+          pages=$(pdfinfo "$pdf" | awk '/^Pages:/ { print $2 }')
+          if [ -z "$pages" ] || [ "$pages" -lt 4 ] || [ "$pages" -gt 6 ]; then
+            echo "::error::expected 4-6 report pages, got '${pages:-unknown}'"
+            exit 1
+          fi
+          fonts=$(pdffonts "$pdf")
+          echo "$fonts"
+          if ! grep -q 'LinLibertine' <<< "$fonts" || ! grep -q 'Inconsolata' <<< "$fonts"; then
+            echo "::error::expected Libertine and Inconsolata fonts embedded in $pdf"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$pdf" "dist/ckmpm-${VERSION}-report.pdf"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-report
+          path: dist/ckmpm-${{ env.VERSION }}-report.pdf
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: Publish GitHub release
-    needs: [check, linux, windows]
+    needs: [check, linux, windows, report]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The only job that can write to the repository.
@@ -314,6 +372,7 @@ jobs:
           ls -l dist
           test -f "dist/ckmpm-${VERSION}-linux-x86_64.tar.gz"
           test -f "dist/ckmpm-${VERSION}-windows-x64.zip"
+          test -f "dist/ckmpm-${VERSION}-report.pdf"
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -325,3 +384,4 @@ jobs:
           files: |
             dist/ckmpm-${{ needs.check.outputs.version }}-linux-x86_64.tar.gz
             dist/ckmpm-${{ needs.check.outputs.version }}-windows-x64.zip
+            dist/ckmpm-${{ needs.check.outputs.version }}-report.pdf
