@@ -9,3 +9,7 @@ out/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Output of scripts/rtx3050/run-gaps.ps1 (zipped and sent back, not committed)
+/rtx3050-gaps-windows/
+/rtx3050-gaps-windows.zip
