@@ -2,7 +2,10 @@
 
 > On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does
 > CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost
-> or gain in accuracy?
+> or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy
+> changes with scene, GPU and kernel, we also ask how close a selector that
+> briefly times each strategy at start-up comes to the best fixed strategy, and
+> how long a run must be to repay its cost.
 
 Q is quadratic MLS-MPM. CK is compact-kernel MPM. Benchmark rows compare
 within a device and session. Positive savings mean CK uses less GPU time.
@@ -198,6 +201,8 @@ Break-even below is the source-defined run length where start-up overhead equals
 | BREAK-I-FIRST | The start-up cost amortizes only in longer runs. | GPU 1,866–13,220 substeps; wall 2,361–17,121 substeps at 5% overhead | Intel Iris Xe · Linux, 32³/64³, Q and CK, `select` over G-link, G-coop (W=16), G-coop (W=32); block, uniform, clustered and jelly | [`docs/results/2026-12-06-strategy-select-iris-xe/README.md`](../docs/results/2026-12-06-strategy-select-iris-xe/README.md)<br>`docs/results/2026-12-06-strategy-select-iris-xe/raw/b*__*__*__timing.json` | Source table ranges. Checked from median `selection.gpu_ms` or `wall_ms` divided by 0.05 × best fixed ms/substep. |
 | SELECT-I-TOTAL | The Iris Xe selector chooses the fastest tested fixed strategy in both sessions. | 100/100 picks, 60/60 earlier and 40/40 in the text-console run | Intel Iris Xe · Linux, Q and CK, 32³/64³ selected scenes, G-link and G-coop W=16/32 | [`docs/results/2026-12-06-strategy-select-iris-xe/README.md`](../docs/results/2026-12-06-strategy-select-iris-xe/README.md)<br>[`docs/results/2026-12-07-intel-iris-xe-linux-tty/README.md`](../docs/results/2026-12-07-intel-iris-xe-linux-tty/README.md) | Sum the correct picks and run counts in SELECT-I-FIRST and SELECT-I-TTY. |
 | SELECT-MISS | The RTX selector picks G-link from the start-up probes even though S-atom wins over the full run. | G-link chosen 5/5; 8-step probes G-link 0.0764–0.0775 and S-atom 0.0809–0.0813 ms/substep; fixed S-atom 0.0726, G-link 0.0822; selector 0.0823 ms/substep (13.3% slower than fixed S-atom) | RTX 3050 Laptop · Windows, `block`, 32³, CK, select vs fixed G-link and S-atom | [`docs/results/2026-12-07-rtx3050-laptop-windows-gaps/README.md`](../docs/results/2026-12-07-rtx3050-laptop-windows-gaps/README.md)<br>`docs/results/2026-12-07-rtx3050-laptop-windows-gaps/select/raw/b*__block_c32__ck_{glink,satom,select}__timing.json` | Recomputed probe extrema, fixed and selector medians, and selector/fixed-best percentage. |
+| SELECT-I-WINS | On Iris Xe the fastest fixed strategy rarely changes: G-link wins most selector cases. | G-link fastest in 10 of 12 cases; G-coop (W=16) in 2 (`clustered@32`, Q and CK) | Intel Iris Xe · Linux, 32³/64³, Q and CK, `select` over G-link, G-coop (W=16), G-coop (W=32); block, uniform, clustered and jelly | [`docs/results/2026-12-06-strategy-select-iris-xe/README.md`](../docs/results/2026-12-06-strategy-select-iris-xe/README.md) | Counted from the per-case table (best fixed strategy column) and Finding 1. |
+| BREAK-I-SHORT | In runs as short as the benchmark's own, the selector's start-up cost dominates. | ~0.5 s calibrated runs: selector costs 12–52% more in total | Intel Iris Xe · Linux, 32³/64³, Q and CK, `select` over G-link, G-coop (W=16), G-coop (W=32) | [`docs/results/2026-12-06-strategy-select-iris-xe/README.md`](../docs/results/2026-12-06-strategy-select-iris-xe/README.md) | Finding 3 as stated in the source. |
 
 ## Validation and RenderDoc
 

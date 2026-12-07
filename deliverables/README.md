@@ -2,7 +2,10 @@
 
 > On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does
 > CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost
-> or gain in accuracy?
+> or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy
+> changes with scene, GPU and kernel, we also ask how close a selector that
+> briefly times each strategy at start-up comes to the best fixed strategy, and
+> how long a run must be to repay its cost.
 
 - [Claims ledger](claims.md) records the number, conditions, source and
   calculation for each claim. Use the `T-` rows for the matched G-link
