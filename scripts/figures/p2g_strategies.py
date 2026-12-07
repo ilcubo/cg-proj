@@ -15,7 +15,7 @@ from matplotlib.ticker import NullFormatter
 
 def main():
     setup_plot()
-    fig, axes = plt.subplots(1, 2, figsize=(4.8, 3.0), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.25), sharey=True, layout="constrained")
     markers = {"glink": "o", "gcoop": "s", "satom": "^"}
     marker_offsets = {"glink": 0.08, "gcoop": -0.08, "satom": 0}
     cases = list(reversed(STRATEGY_CASES))

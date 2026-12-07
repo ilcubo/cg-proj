@@ -13,7 +13,7 @@ from matplotlib import pyplot as plt
 from matplotlib.patches import Patch
 
 PASS_LABELS = ("Clear grid", "Material", "P2G", "Grid update", "G2P")
-HATCHES = ("/", "-", "", "x", "\\")
+HATCHES = ("///", "---", "", "xxx", "\\\\\\")
 SHADES = {
     "q": ("#d9e9f9", "#a8c9ed", "#2564aa", "#719fce", "#c5dcf3"),
     "ck": ("#fde6d7", "#f6bc99", "#bc4d16", "#df8c5f", "#f7d1bb"),
@@ -22,7 +22,7 @@ SHADES = {
 
 def main():
     setup_plot()
-    fig, axes = plt.subplots(1, 2, figsize=(4.8, 2.9), sharey=True, layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.25), sharey=True, layout="constrained")
     for gpu, ax in zip(GPUS, axes):
         ax.set_title(gpu, fontsize=8)
         ax.grid(axis="y")
@@ -48,7 +48,7 @@ def main():
                         )
                     bottom += height
 
-    axes[0].set_ylabel("Median GPU pass time (ms/substep)")
+    axes[0].set_ylabel("GPU pass time (ms/substep)")
     handles = [
         Patch(facecolor="#e3eaf0" if hatch else "#748699", edgecolor="#33495b",
               hatch=hatch, linewidth=0.4, label=label)

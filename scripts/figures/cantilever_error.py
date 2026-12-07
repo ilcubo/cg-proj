@@ -36,7 +36,8 @@ def main():
                 label=LABELS[kernel])
         for cells, error in zip(CELLS, values):
             ax.annotate(
-                f"{error:+.1f}%", (cells, error), xytext=(6, 5 if kernel == "q" else -11),
+                f"{error:+.1f}%", (cells, error),
+                xytext=(6, 5 if (kernel == "q" or cells == 32) else -11),
                 textcoords="offset points", ha="left", color=COLORS[kernel], fontsize=7,
             )
     ax.set_xscale("log", base=2)
