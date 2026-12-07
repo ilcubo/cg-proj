@@ -216,6 +216,12 @@ code {
   color: var(--text);
 }
 
+.hero-byline {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
 .rq-quote {
   margin: 0 0 1rem;
   padding: 0.65rem 0.9rem;
@@ -552,7 +558,7 @@ tbody tr:last-child td {
 /* Team grid */
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
   margin-top: 0.85rem;
 }
@@ -577,6 +583,14 @@ tbody tr:last-child td {
 .team-card h3 {
   margin: 0 0 0.35rem;
   font-size: 0.98rem;
+}
+
+.team-id {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .team-card p {
@@ -608,9 +622,12 @@ tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 
-  .kpi-grid,
-  .team-grid {
+  .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-grid {
+    grid-template-columns: 1fr;
   }
 }
 
