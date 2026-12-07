@@ -367,11 +367,15 @@ std::unique_ptr<GpuSimulator> GpuSimulator::create(
                    context.max_compute_groups_x(), "bin clear");
     const auto max_groups = context.max_compute_groups();
     for (size_t axis = 0; axis < 3; ++axis) {
-      if (derived.nodes_per_axis > max_groups[axis]) {
+      // Fused G-coop p2g stacks the grids along z.
+      const uint32_t groups = axis == 2 && params.fuse_grids
+                                  ? derived.nodes_per_axis * derived.num_grids
+                                  : derived.nodes_per_axis;
+      if (groups > max_groups[axis]) {
         throw std::invalid_argument(
             std::format("p2g_gcoop grid axis {}: {} nodes exceed device "
                         "maxComputeWorkGroupCount[{}] = {}",
-                        axis, derived.nodes_per_axis, axis, max_groups[axis]));
+                        axis, groups, axis, max_groups[axis]));
       }
     }
   }
@@ -399,16 +403,28 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
     }
   };
 
-  for (uint32_t s = 0; s < substeps; ++s) {
-    for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-      pass("clear_grid", clear_grid_, {.grid = g, .substep = s}, node_groups);
+  // One dispatch per grid, or one over every grid (gl_WorkGroupID.y adds the
+  // grid index in the shader) with fused grid dispatch.
+  const uint32_t num_grids = derived_.num_grids;
+  const bool fuse = params_.fuse_grids && num_grids > 1U;
+  const auto per_grid = [&](std::string_view name,
+                            const ComputePipeline& pipeline, uint32_t s,
+                            uint32_t groups_x) {
+    if (fuse) {
+      pass(name, pipeline, {.grid = 0, .substep = s}, groups_x, num_grids);
+      return;
     }
+    for (uint32_t g = 0; g < num_grids; ++g) {
+      pass(name, pipeline, {.grid = g, .substep = s}, groups_x);
+    }
+  };
+
+  for (uint32_t s = 0; s < substeps; ++s) {
+    per_grid("clear_grid", clear_grid_, s, node_groups);
     pass("material", material_, {.grid = 0, .substep = s}, particle_groups);
 
     if (params_.strategy == Strategy::GLink) {
-      for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-        pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
-      }
+      per_grid("p2g", p2g_, s, node_groups);
     } else if (uses_bins(params_.strategy) && gcoop_.has_value()) {
       const GCoopPipelines& gc = *gcoop_;
       pass("bins_clear", gc.bins_clear, {.grid = 0, .substep = s},
@@ -447,20 +463,20 @@ void GpuSimulator::record(VkCommandBuffer cmd, GpuTimer* timer,
       pass("bins_fill", gc.bins_fill, {.grid = 0, .substep = s},
            particle_groups);
       const uint32_t na = derived_.nodes_per_axis;
-      for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-        if (params_.strategy == Strategy::GCoop) {
+      if (params_.strategy != Strategy::GCoop) {
+        per_grid("p2g", p2g_, s, node_groups);
+      } else if (fuse) {
+        pass("p2g", p2g_, {.grid = 0, .substep = s}, na, na, na * num_grids);
+      } else {
+        for (uint32_t g = 0; g < num_grids; ++g) {
           pass("p2g", p2g_, {.grid = g, .substep = s}, na, na, na);
-        } else {
-          pass("p2g", p2g_, {.grid = g, .substep = s}, node_groups);
         }
       }
     } else {
       pass("p2g", p2g_, {.grid = 0, .substep = s}, particle_groups);
     }
 
-    for (uint32_t g = 0; g < derived_.num_grids; ++g) {
-      pass("grid_update", grid_update_, {.grid = g, .substep = s}, node_groups);
-    }
+    per_grid("grid_update", grid_update_, s, node_groups);
     pass("g2p", g2p_, {.grid = 0, .substep = s}, particle_groups);
   }
 }
@@ -475,6 +491,7 @@ void GpuSimulator::set_live_params(const SimParams& params) {
       params.domain != params_.domain || params.kernel != params_.kernel ||
       params.strategy != params_.strategy ||
       params.coop_width != params_.coop_width ||
+      params.fuse_grids != params_.fuse_grids ||
       params.pin_x != params_.pin_x) {
     throw std::invalid_argument(
         "GpuSimulator::set_live_params: only material and time-step "

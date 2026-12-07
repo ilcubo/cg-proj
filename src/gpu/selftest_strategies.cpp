@@ -153,6 +153,45 @@ bool check_3level_scan(GpuContext& ctx, Kernel kernel) {
          derived.nodes_per_grid > 65'536U;
 }
 
+// Fused grid dispatch does the same arithmetic per node as one dispatch per
+// grid (CK: two grids). Runs are not bitwise reproducible even without it:
+// the bins are filled with atomics, so the summation order changes between
+// runs. So the fused run is checked with the strategy tolerances, and the
+// run-to-run noise of the per-grid recording is printed next to it.
+bool check_fused_grids(GpuContext& ctx, Strategy strategy) {
+  SimParams params{};
+  params.kernel = Kernel::Compact;
+  params.strategy = strategy;
+  params.coop_width = default_coop_width(Kernel::Compact);
+  SimParams fused_params = params;
+  fused_params.fuse_grids = true;
+  const ParticleState initial = make_scene(params, "block");
+  const Derived derived = derive(params);
+  const double v_scale = velocity_scale(params, derived);
+
+  constexpr Errors kTol1Step{
+      .pos_rmse_norm = 1e-6, .vel_rel_l2 = 1e-5, .F_rel_fro = 1e-5};
+  constexpr Errors kTol200Steps{
+      .pos_rmse_norm = 1e-5, .vel_rel_l2 = 1e-4, .F_rel_fro = 1e-4};
+  bool ok = true;
+  for (const auto& [steps, tol] :
+       {std::pair{1U, kTol1Step}, std::pair{200U, kTol200Steps}}) {
+    const RunOutput per_grid = run_strategy(ctx, params, initial, steps);
+    const RunOutput again = run_strategy(ctx, params, initial, steps);
+    const RunOutput fused = run_strategy(ctx, fused_params, initial, steps);
+    const Errors noise =
+        compare(again.state, per_grid.state, params.domain, v_scale);
+    std::println(
+        "fused_grids_noise[ck,{}]: {} steps per-grid vs per-grid "
+        "pos={:.3e} vel={:.3e} F={:.3e}",
+        strategy_label(strategy), steps, noise.pos_rmse_norm, noise.vel_rel_l2,
+        noise.F_rel_fro);
+    ok &= check_match(std::format("fused_grids_{}step", steps), fused_params,
+                      fused.state, per_grid.state, fused.max_mass_rel_err, tol);
+  }
+  return ok;
+}
+
 }  // namespace
 
 bool run_strategy_checks(GpuContext& ctx) {
@@ -212,6 +251,14 @@ bool run_strategy_checks(GpuContext& ctx) {
     }
 
     all_ok &= check_3level_scan(ctx, kernel);
+  }
+
+  for (const Strategy strategy :
+       {Strategy::GLink, Strategy::GCoop, Strategy::GCser}) {
+    all_ok &= check_fused_grids(ctx, strategy);
+  }
+  if (has_satom) {
+    all_ok &= check_fused_grids(ctx, Strategy::SAtom);
   }
   return all_ok;
 }

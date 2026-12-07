@@ -2,6 +2,8 @@
 #extension GL_GOOGLE_include_directive : require
 // Normalize momentum, apply gravity, slip walls, and pinned plane on grid
 // `push.grid` (docs/methods/mpm-equations.md section 6.4).
+// With fused grid dispatch, one dispatch covers every grid and gl_WorkGroupID.y
+// adds the grid index (docs/methods/sim-base.md, fused grid dispatch).
 #include "shared/sim_shared.h"
 layout(local_size_x = kWorkgroupSize) in;
 
@@ -10,7 +12,7 @@ void main() {
   if (node >= sim.grid_dims.w) {
     return;
   }
-  const uint g = push.grid;
+  const uint g = push.grid + gl_WorkGroupID.y;
   const uint idx = g * sim.grid_dims.w + node;
   const vec4 gm = grid[idx];
   const float m_i = gm.w;

@@ -24,12 +24,22 @@ ALL_STRATEGIES = ("glink", "gcoop", "satom")
 # so `gcoop` means the same thing in every results directory.
 # `select` runs `--strategy select` (init-time selector; its record carries the
 # selection's probes and overhead).
+# A `+fused` suffix (`glink+fused`, `gcoop16+fused`) adds `--fuse-grids`: one
+# dispatch over both CK grids per pass. Paired with the plain label in the same
+# blocks it is the before/after of dropping the barrier between the grids.
+FUSED_SUFFIX = "+fused"
 COOP_WIDTHS = (8, 16, 32, 64, 128)
 
 
 def strategy_args(label: str) -> list[str]:
   """ckmpm arguments for a strategy label: `gcoop16` -> --strategy gcoop
-  --coop-width 16; `gcoop` -> --strategy gcoop --coop-width 32."""
+  --coop-width 16; `gcoop` -> --strategy gcoop --coop-width 32; a `+fused`
+  suffix adds --fuse-grids."""
+  if label.endswith(FUSED_SUFFIX):
+    base = label.removesuffix(FUSED_SUFFIX)
+    if FUSED_SUFFIX in base:
+      raise ValueError(f"'{label}': at most one '{FUSED_SUFFIX}' suffix")
+    return strategy_args(base) + ["--fuse-grids"]
   if label == "gcoop":
     return ["--strategy", "gcoop", "--coop-width", "32"]
   if label.startswith("gcoop") and label != "gcoop":
@@ -37,7 +47,7 @@ def strategy_args(label: str) -> list[str]:
     if not width.isdigit() or int(width) not in COOP_WIDTHS:
       raise ValueError(f"bad G-coop width in '{label}' (allowed: {COOP_WIDTHS})")
     return ["--strategy", "gcoop", "--coop-width", width]
-  if label not in ALL_STRATEGIES + ("gcser", "select"):
+  if label not in ALL_STRATEGIES + ("gcser", "select") or FUSED_SUFFIX in label:
     raise ValueError(f"unknown strategy '{label}'")
   return ["--strategy", label]
 DEFAULT_CASES = ("block:32", "uniform:32", "clustered:32", "jelly:32")

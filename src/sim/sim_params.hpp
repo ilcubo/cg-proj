@@ -32,6 +32,13 @@ struct SimParams {
   // G-coop workgroup width (threads per grid node); valid_coop_width().
   // The CLI and the viewer default it per kernel: default_coop_width().
   uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  // Fused grid dispatch (CK only has more than one grid): record clear_grid,
+  // the gather p2g passes and grid_update as one dispatch over every grid
+  // instead of one dispatch per grid, dropping the barrier between the grids
+  // of a pass. Same arithmetic per node (runs differ only by the usual
+  // atomic bin-fill ordering, as runs without it do).
+  // The G-coop scan stays per grid: its scratch levels are shared.
+  bool fuse_grids = false;
   // Pinned plane (spec section 5): grid nodes at x < pin_x (m) keep zero
   // velocity, on every grid. Unset: nothing is pinned. Set by the cantilever
   // scene; applied by the GPU grid update and the CPU reference.
