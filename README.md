@@ -1,4 +1,4 @@
-# CK-MPM vs quadratic MPM on laptop GPUs
+# CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy
 
 A 3D Material Point Method (MPM) simulator and viewer written in C++23 with raw
 Vulkan compute. It reproduces, in reduced form, **CK-MPM** (Liu, Wang, Li,
@@ -14,7 +14,10 @@ Research question
 
 > **On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does
 > CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost
-> or gain in accuracy?**
+> or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy
+> changes with scene, GPU and kernel, we also ask how close a selector that
+> briefly times each strategy at start-up comes to the best fixed strategy, and
+> how long a run must be to repay its cost.**
 
 ## Status
 Measured on both target GPUs. Against the spec's success criteria
