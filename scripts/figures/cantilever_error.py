@@ -29,23 +29,22 @@ def errors(kernel):
 
 def main():
     setup_plot()
-    fig, ax = plt.subplots(figsize=(6.7, 4.0), layout="constrained")
+    fig, ax = plt.subplots(figsize=(3.3, 2.3), layout="constrained")
     for kernel, marker in zip(LABELS, ("o", "D")):
         values = errors(kernel)
-        ax.plot(CELLS, values, marker=marker, color=COLORS[kernel], linewidth=2,
+        ax.plot(CELLS, values, marker=marker, color=COLORS[kernel], linewidth=1.5,
                 label=LABELS[kernel])
         for cells, error in zip(CELLS, values):
             ax.annotate(
-                f"{error:+.1f}%", (cells, error), xytext=(6, 6),
-                textcoords="offset points", ha="left", color=COLORS[kernel],
+                f"{error:+.1f}%", (cells, error), xytext=(6, 5 if kernel == "q" else -11),
+                textcoords="offset points", ha="left", color=COLORS[kernel], fontsize=7,
             )
-    ax.set_title("Cantilever tip deflection under refinement", loc="left", pad=12)
     ax.set_xscale("log", base=2)
     ax.set_xticks(CELLS, [f"{cells}³" for cells in CELLS])
-    ax.set_xlim(27, 151)
-    ax.set_ylim(0, 32)
+    ax.set_xlim(27, 185)
+    ax.set_ylim(-2.5, 32)
     ax.set_xlabel("Grid resolution (cells)")
-    ax.set_ylabel("Tip-deflection error vs Timoshenko (%)")
+    ax.set_ylabel("Tip error vs. Timoshenko (%)")
     ax.grid(axis="y")
     ax.legend(loc="upper right", frameon=False)
     save(fig, "cantilever-error")

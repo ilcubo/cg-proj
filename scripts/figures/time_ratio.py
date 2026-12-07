@@ -11,7 +11,7 @@ from matplotlib import pyplot as plt
 
 def main():
     setup_plot()
-    fig, ax = plt.subplots(figsize=(9.2, 4.0), layout="constrained")
+    fig, ax = plt.subplots(figsize=(6.4, 2.8), layout="constrained")
     ax.axhline(1, color=COLORS["q"], linewidth=1.5, label="Q parity")
     positions = range(len(CASES))
     for gpu, marker, offset, shade in zip(
@@ -25,16 +25,15 @@ def main():
             ratios.append(ck_ms / q_ms)
         ax.scatter(
             [x + offset for x in positions], ratios, label=gpu, marker=marker,
-            color=shade, edgecolors="#763218", linewidths=0.6, s=56, zorder=3,
+            color=shade, edgecolors="#763218", linewidths=0.6, s=30, zorder=3,
         )
 
-    ax.set_title("Matched simulation time with G-link", loc="left", pad=12)
     ax.set_ylabel("CK / Q completed GPU time (ratio)")
     ax.set_xlabel("Scene and grid size")
     ax.set_xticks(positions, [f"{scene}\n{cells}³" for scene, cells in CASES])
     ax.set_ylim(0.45, 1.12)
     ax.grid(axis="y")
-    ax.legend(loc="lower left", frameon=False, ncol=3, fontsize=9)
+    ax.legend(loc="lower left", frameon=False, ncol=3)
     save(fig, "time-ratio")
 
 

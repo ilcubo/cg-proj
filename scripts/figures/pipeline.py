@@ -16,8 +16,8 @@ STAGES = (
 )
 GRID_PASSES = {"clear_grid", "p2g", "grid_update"}
 
-HEADER = """<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="402"
-     viewBox="0 0 1120 402" role="img" aria-labelledby="title description">
+HEADER = """<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="290"
+     viewBox="0 45 1120 290" role="img" aria-labelledby="title description">
   <title id="title">G-link simulation pipeline and point rendering</title>
   <desc id="description">Ordered compute stages with their storage buffers.
     Q uses one grid. CK dispatches clear, P2G, and grid update once per staggered
@@ -31,7 +31,6 @@ HEADER = """<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="402"
   </defs>
   <rect width="1120" height="402" fill="white"/>
   <g font-family="DejaVu Sans, sans-serif" fill="#182b3e">
-    <text x="20" y="33" font-size="24" font-weight="bold">Simulation pipeline · G-link</text>
     <text x="20" y="67" font-size="13" font-weight="bold">VULKAN COMPUTE · REPEAT EACH SUBSTEP</text>
     <text x="925" y="67" font-size="13" font-weight="bold">VIEWER · AFTER BATCH</text>
     <text x="20" y="231" font-size="17" fill="#2564aa" font-weight="bold">Q</text>
@@ -46,8 +45,6 @@ FOOTER = """    <path d="M 890,79 V 311" stroke="#a7b6c5" stroke-dasharray="4 4"
     <text x="1009" y="213" font-size="13" text-anchor="middle">px[] → vertex shader</text>
     <text x="1009" y="237" font-size="13" text-anchor="middle">Color and depth</text>
     <text x="1009" y="322" font-size="12" text-anchor="middle">Compute → vertex barrier</text>
-    <text x="20" y="352" font-size="13">Compute synchronization: a global storage-memory barrier precedes each dispatch.</text>
-    <text x="20" y="377" font-size="13">Q uses one grid. CK uses staggered grids + and −. Material and G2P each dispatch once.</text>
   </g>
 </svg>
 """

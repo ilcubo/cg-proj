@@ -22,14 +22,13 @@ SHADES = {
 
 def main():
     setup_plot()
-    fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.5), sharey=True, layout="constrained")
-    fig.suptitle("Where simulation time goes with G-link · 64³", x=0.07, ha="left")
+    fig, axes = plt.subplots(1, 2, figsize=(4.8, 2.9), sharey=True, layout="constrained")
     for gpu, ax in zip(GPUS, axes):
-        ax.set_title(gpu, fontsize=10)
+        ax.set_title(gpu, fontsize=8)
         ax.grid(axis="y")
         ax.set_xticks(
             (0, 1, 2.4, 3.4),
-            ("Q\nuniform", "CK\nuniform", "Q\nclustered", "CK\nclustered"),
+            ("Q\nunif.", "CK\nunif.", "Q\nclust.", "CK\nclust."),
         )
         for case, origin in zip(GRID_64_CASES, (0, 2.4)):
             for kernel, offset in zip(LABELS, (0, 1)):
@@ -45,7 +44,7 @@ def main():
                     if name == "p2g":
                         ax.text(
                             origin + offset, bottom + height / 2, f"{height / total:.0%}",
-                            ha="center", va="center", color="white", fontweight="bold",
+                            ha="center", va="center", color="white", fontweight="bold", fontsize=7,
                         )
                     bottom += height
 
@@ -55,7 +54,8 @@ def main():
               hatch=hatch, linewidth=0.4, label=label)
         for label, hatch in zip(PASS_LABELS, HATCHES)
     ]
-    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False)
+    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False,
+               handlelength=1.4, columnspacing=1.0)
     save(fig, "pass-breakdown")
 
 

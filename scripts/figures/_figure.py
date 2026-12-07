@@ -67,7 +67,7 @@ def pass_times(directory, case, kernel, strategy):
 def setup_plot():
     matplotlib.rcParams.update({
         "font.family": "DejaVu Sans",
-        "font.size": 10,
+        "font.size": 8,
         "axes.labelcolor": "#263749",
         "axes.spines.top": False,
         "axes.spines.right": False,
