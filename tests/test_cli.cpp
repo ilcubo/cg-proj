@@ -187,14 +187,16 @@ TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
 }
 
 TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
-  for (const auto& args : {std::vector<std::string_view>{"--steps", "5"},
-                           std::vector<std::string_view>{"--warmup", "16"},
-                           std::vector<std::string_view>{"--dump", "a.ckps"},
-                           std::vector<std::string_view>{"--bench", "b.json"},
-                           std::vector<std::string_view>{"--check"},
-                           std::vector<std::string_view>{"--check-every", "50"},
-                           std::vector<std::string_view>{"--trace", "t.csv"},
-                           std::vector<std::string_view>{"--no-pass-timers"}}) {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--steps", "5"},
+        std::vector<std::string_view>{"--warmup", "16"},
+        std::vector<std::string_view>{"--dump", "a.ckps"},
+        std::vector<std::string_view>{"--bench", "b.json"},
+        std::vector<std::string_view>{"--check"},
+        std::vector<std::string_view>{"--check-every", "50"},
+        std::vector<std::string_view>{"--trace", "t.csv"},
+        std::vector<std::string_view>{"--no-pass-timers"},
+        std::vector<std::string_view>{"--renderdoc-capture"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
     REQUIRE_FALSE(r.has_value());
@@ -226,6 +228,13 @@ TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
   const auto r = parse({"--run", "--no-pass-timers"});
   REQUIRE(r.has_value());
   CHECK_FALSE(r->pass_timers);
+}
+
+TEST_CASE("parse_cli: --renderdoc-capture is off by default, on with --run") {
+  CHECK_FALSE(parse({"--run"})->renderdoc_capture);
+  const auto r = parse({"--run", "--renderdoc-capture"});
+  REQUIRE(r.has_value());
+  CHECK(r->renderdoc_capture);
 }
 
 TEST_CASE(

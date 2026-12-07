@@ -25,3 +25,4 @@
 *.hdr  binary
 *.ttf  binary
 *.otf  binary
+*.xz   binary

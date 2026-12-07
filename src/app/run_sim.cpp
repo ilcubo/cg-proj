@@ -1,6 +1,7 @@
 #include "app/run_sim.hpp"
 
 #include "gpu/context.hpp"
+#include "gpu/renderdoc.hpp"
 #include "gpu/timer.hpp"
 #include "gpu/vk_check.hpp"
 #include "sim/cpu_reference.hpp"
@@ -414,6 +415,29 @@ int run(GpuContext& gpu, const Options& options) {
       RecordedBatch warm_rem(gpu, pf.pool, *sim, warm_rest, false);
       warm_rem.run(gpu, pf.fence, discard);
     }
+    sim->upload(initial);
+  }
+
+  // --renderdoc-capture: one extra batch, wrapped in a RenderDoc capture, then
+  // back to the initial state (like the warm-up), so nothing below changes.
+  if (options.renderdoc_capture) {
+    auto renderdoc = RenderDocCapture::attach();
+    if (!renderdoc) {
+      std::println(stderr, "ckmpm: --renderdoc-capture: {}", renderdoc.error());
+      return 2;
+    }
+    RecordedBatch captured(gpu, pf.pool, *sim, std::min(kBatch, options.steps),
+                           true);
+    PassTotals discard;
+    renderdoc->start(gpu.instance());
+    captured.run(gpu, pf.fence, discard);
+    const auto path = renderdoc->end(gpu.instance());
+    if (!path) {
+      std::println(stderr, "ckmpm: --renderdoc-capture: {}", path.error());
+      return 2;
+    }
+    std::println("renderdoc capture: {} ({} substeps)", *path,
+                 captured.substeps());
     sim->upload(initial);
   }
 

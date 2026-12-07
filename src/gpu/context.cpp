@@ -197,6 +197,13 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
                    "validation errors not counted");
     }
   }
+  // Debug labels name each timed pass in RenderDoc captures and validation
+  // messages. With validation on, vk-bootstrap already enables the extension
+  // for the messenger; otherwise enable it here when the loader offers it.
+  const bool debug_labels = system->debug_utils_available;
+  if (debug_labels && !use_validation) {
+    instance_builder.enable_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+  }
   const bool with_window = !desc.headless && desc.window != nullptr;
   if (with_window) {
     Uint32 count = 0;
@@ -216,6 +223,7 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   ctx->instance_ = instance->instance;
   ctx->messenger_ = instance->debug_messenger;
   ctx->validation_enabled_ = use_validation;
+  ctx->debug_labels_ = debug_labels;
   volkLoadInstance(ctx->instance_);
 
   if (with_window && !SDL_Vulkan_CreateSurface(desc.window, ctx->instance_,

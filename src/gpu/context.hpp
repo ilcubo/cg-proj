@@ -76,6 +76,9 @@ class GpuContext {
   [[nodiscard]] const std::string& device_name() const { return device_name_; }
   [[nodiscard]] const std::string& driver_info() const { return driver_info_; }
   [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
+  // VK_EXT_debug_utils is on, so passes can be named with debug labels
+  // (shown by RenderDoc and in validation messages).
+  [[nodiscard]] bool debug_labels() const { return debug_labels_; }
   [[nodiscard]] uint32_t validation_error_count() const {
     return validation_errors_.load();
   }
@@ -103,6 +106,7 @@ class GpuContext {
   std::string device_name_;
   std::string driver_info_;
   bool validation_enabled_ = false;
+  bool debug_labels_ = false;
   std::atomic<uint32_t> validation_errors_{0};
 };
 

@@ -21,7 +21,8 @@ GpuTimer::GpuTimer(GpuContext& context, uint32_t max_scopes)
     : device_(context.device()),
       max_scopes_(max_scopes),
       period_ns_(context.timestamp_period_ns()),
-      valid_bits_(context.timestamp_valid_bits()) {
+      valid_bits_(context.timestamp_valid_bits()),
+      labels_(context.debug_labels()) {
   if (max_scopes_ == 0) {
     throw std::invalid_argument("GpuTimer: max_scopes must be > 0");
   }
@@ -58,6 +59,12 @@ uint32_t GpuTimer::begin(VkCommandBuffer cmd, std::string_view name) {
   }
   const auto scope = static_cast<uint32_t>(scopes_.size());
   scopes_.push_back({.name = std::string(name), .ended = false});
+  if (labels_) {
+    VkDebugUtilsLabelEXT label{};
+    label.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
+    label.pLabelName = scopes_.back().name.c_str();
+    vkCmdBeginDebugUtilsLabelEXT(cmd, &label);
+  }
   vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool_,
                        2 * scope);
   return scope;
@@ -70,6 +77,9 @@ void GpuTimer::end(VkCommandBuffer cmd, uint32_t scope) {
   }
   vkCmdWriteTimestamp2(cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool_,
                        (2 * scope) + 1);
+  if (labels_) {
+    vkCmdEndDebugUtilsLabelEXT(cmd);
+  }
   scopes_[scope].ended = true;
 }
 

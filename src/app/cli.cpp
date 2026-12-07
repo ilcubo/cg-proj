@@ -281,6 +281,9 @@ std::expected<Options, std::string> parse_cli(
       options.record_width = size->first;
       options.record_height = size->second;
       record_option = record_option.value_or(arg);
+    } else if (arg == "--renderdoc-capture") {
+      options.renderdoc_capture = true;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);

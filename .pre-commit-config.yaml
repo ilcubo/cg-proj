@@ -6,6 +6,8 @@
 # CI runs `pre-commit run --all-files` with this file (.github/workflows/ci.yml, job `lint`).
 # Bumping clang-format: keep the mirrors-clang-format rev and the clang-tidy wheel on the same
 # LLVM version, then run `make lint` and commit the reformat separately.
+# Vendored third-party code is kept byte-for-byte as upstream.
+exclude: ^third_party/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

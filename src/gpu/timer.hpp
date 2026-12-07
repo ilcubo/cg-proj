@@ -35,7 +35,8 @@ struct TimedScope {
 //
 // resolve() waits for the results, so call it only after the submission's fence
 // has signalled (then it does not stall). Per-frame use: one GpuTimer per frame
-// in flight.
+// in flight. When VK_EXT_debug_utils is on, each scope is also a debug label
+// region with the scope's name (RenderDoc groups the commands under it).
 class GpuTimer {
  public:
   // Throws std::invalid_argument if max_scopes == 0.
@@ -61,6 +62,7 @@ class GpuTimer {
   uint32_t max_scopes_ = 0;
   double period_ns_ = 0.0;
   uint32_t valid_bits_ = 0;
+  bool labels_ = false;  // also open a debug label per scope
   std::vector<Scope> scopes_;
 };
 
