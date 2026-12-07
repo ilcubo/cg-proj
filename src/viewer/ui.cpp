@@ -24,24 +24,35 @@ namespace {
 
 constexpr ImVec4 kQColor{0.40F, 0.72F, 1.00F, 1.0F};
 constexpr ImVec4 kCkColor{1.00F, 0.62F, 0.25F, 1.0F};
+constexpr ImVec4 kQFill{0.20F, 0.42F, 0.72F, 1.0F};
+constexpr ImVec4 kCkFill{0.72F, 0.38F, 0.12F, 1.0F};
 constexpr ImVec4 kLiveColor{0.45F, 0.85F, 0.50F, 1.0F};
 constexpr ImVec4 kRestartColor{1.00F, 0.78F, 0.35F, 1.0F};
 constexpr ImVec4 kErrorColor{1.00F, 0.42F, 0.42F, 1.0F};
-constexpr ImVec4 kMutedColor{0.62F, 0.65F, 0.70F, 1.0F};
-constexpr double kToastSeconds = 2.5;
+constexpr ImVec4 kNeutralText{0.90F, 0.92F, 0.95F, 1.0F};
+constexpr ImVec4 kMutedColor{0.62F, 0.66F, 0.72F, 1.0F};
+constexpr ImVec4 kInactiveFill{0.15F, 0.17F, 0.21F, 1.0F};
+constexpr double kToastSeconds = 2.8;
+constexpr double kSceneConfirmSeconds = 3.0;
 constexpr std::array<uint32_t, 6> kCellPresets{16, 32, 48, 64, 96, 128};
 constexpr std::array<uint32_t, 5> kCoopWidths{8, 16, 32, 64, 128};
 constexpr std::array<Strategy, 4> kStrategies{Strategy::GLink, Strategy::GCoop,
                                               Strategy::GCser, Strategy::SAtom};
-// Keyboard camera speed (rad/s) and the size of the panel (in font heights).
 constexpr float kKeyOrbitSpeed = 1.2F;
-// Panel width in font heights (what its widgets need); the background is
-// slightly translucent so particles behind it stay visible.
-constexpr float kPanelWidthEm = 22.0F;
-constexpr float kPanelAlpha = 0.86F;
+constexpr float kPanelWidthEm = 23.0F;
+constexpr float kPanelAlpha = 0.90F;
 
 ImVec4 kernel_color(Kernel kernel) {
   return kernel == Kernel::Compact ? kCkColor : kQColor;
+}
+
+const char* kernel_title(Kernel kernel) {
+  return kernel == Kernel::Compact ? "CK-MPM" : "Quadratic MLS-MPM";
+}
+
+const char* kernel_subtitle(Kernel kernel) {
+  return kernel == Kernel::Compact ? "compact kernel, 2 grids"
+                                   : "B-spline, 1 grid";
 }
 
 // 65536 -> "65,536".
@@ -58,43 +69,72 @@ std::string grouped(uint64_t n) {
   return out;
 }
 
-// Text wraps at the window edge (in the panel) or at the wrap position the
-// overlay pushed (auto-resizing windows need an explicit one).
-void text(const std::string& s) { ImGui::TextWrapped("%s", s.c_str()); }
-
-void colored(const ImVec4& color, const std::string& s) {
-  ImGui::PushStyleColor(ImGuiCol_Text, color);
-  ImGui::TextWrapped("%s", s.c_str());
-  ImGui::PopStyleColor();
-}
-
-// Table cells do not wrap (fixed-fit columns size to their text).
-void cell(const ImVec4& color, const std::string& s) {
+void colored_line(const ImVec4& color, const std::string& s) {
   ImGui::PushStyleColor(ImGuiCol_Text, color);
   ImGui::TextUnformatted(s.c_str());
   ImGui::PopStyleColor();
 }
 
-// Wrap position for auto-resizing overlays, `em` font heights wide.
-void push_overlay_wrap(float em) {
-  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + (em * ImGui::GetFontSize()));
-}
-
-void muted_wrapped(const std::string& s) {
-  ImGui::PushStyleColor(ImGuiCol_Text, kMutedColor);
+void colored_wrapped(const ImVec4& color, const std::string& s) {
+  ImGui::PushStyleColor(ImGuiCol_Text, color);
   ImGui::TextWrapped("%s", s.c_str());
   ImGui::PopStyleColor();
 }
 
+void muted_wrapped(const std::string& s) { colored_wrapped(kMutedColor, s); }
+
 void tooltip(const char* s) { ImGui::SetItemTooltip("%s", s); }
 
-// Requests a rebuild with `next`. A new scene starts from its own material.
-void request_setup(UiState& state, UiRequests& requests, const SimSetup& next) {
+void push_overlay_wrap(float em) {
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + (em * ImGui::GetFontSize()));
+}
+
+void right_aligned_text(const ImVec4& color, const std::string& s) {
+  const float avail = ImGui::GetContentRegionAvail().x;
+  const float text_w = ImGui::CalcTextSize(s.c_str()).x;
+  if (avail > text_w) {
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail - text_w));
+  }
+  colored_line(color, s);
+}
+
+// Starts a 2-column form row: muted label on the left, widget fills the right.
+bool begin_kv_table(const char* id, float label_em) {
+  if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingFixedFit)) {
+    return false;
+  }
+  ImGui::TableSetupColumn("label", ImGuiTableColumnFlags_WidthFixed,
+                          ImGui::GetFontSize() * label_em);
+  ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+  return true;
+}
+
+void kv_label(const char* label) {
+  ImGui::TableNextRow();
+  ImGui::TableNextColumn();
+  ImGui::AlignTextToFramePadding();
+  colored_line(kMutedColor, label);
+  ImGui::TableNextColumn();
+}
+
+void kv_text_row(const char* label, const std::string& value,
+                 const ImVec4& value_color = kNeutralText) {
+  ImGui::TableNextRow();
+  ImGui::TableNextColumn();
+  colored_line(kMutedColor, label);
+  ImGui::TableNextColumn();
+  right_aligned_text(value_color, value);
+}
+
+// Requests a rebuild with `next`. A new scene starts from its own material
+// and bumps grid cells up to the scene's minimum if needed.
+void request_setup(UiState& state, UiRequests& requests, SimSetup next) {
+  if (next.scene != state.setup.scene) {
+    next.cells = smallest_valid_cells_preset(next.scene, next.cells);
+    state.live = scene_default_live(next.scene);
+  }
   if (next == state.setup) {
     return;
-  }
-  if (next.scene != state.setup.scene) {
-    state.live = scene_default_live(next.scene);
   }
   state.setup = next;
   requests.setup = next;
@@ -102,13 +142,13 @@ void request_setup(UiState& state, UiRequests& requests, const SimSetup& next) {
 
 void request_live(UiState& state, UiRequests& requests) {
   if (auto error = check_live(state.live)) {
-    state.error = std::move(*error);
+    state.error = *error;
+    state.error_detail = std::move(*error);
     return;
   }
   requests.live = state.live;
 }
 
-// The PAUSED badge shows the state, so no toast.
 void toggle_pause(UiState& state) { state.paused = !state.paused; }
 
 void step_once(UiState& state, UiRequests& requests) {
@@ -123,180 +163,416 @@ void toggle_presentation(UiState& state) {
                         : "Panels shown");
 }
 
-// --- panel sections ----------------------------------------------------------
+// --- shared Q vs CK comparison widget (panel footer + presentation overlay) --
 
-void section_status(const UiView& v, UiState& s, UiRequests& r) {
-  const Derived& d = v.sim->derived();
-  colored(kernel_color(v.active->kernel), kernel_long(v.active->kernel));
-  text(std::format("{}  |  {}^3 grid  |  {} particles", v.active->scene,
-                   v.active->cells, grouped(v.sim->num_particles())));
-  ImGui::SetItemTooltip(
-      "%s", std::string(scene_description(v.active->scene)).c_str());
-  text(std::format("t = {:.3f} s   step {}   dt = {:.3g} s", v.sim->time(),
-                   v.sim->step(), d.dt));
-  if (v.ctx->validation_error_count() != 0) {
-    colored(kErrorColor, std::format("{} Vulkan validation errors (see log)",
-                                     v.ctx->validation_error_count()));
+void draw_compare_bar(const char* label, const ImVec4& color,
+                      const std::optional<double>& ms, double max_ms,
+                      float total_width) {
+  const float em = ImGui::GetFontSize();
+  const float row_h = std::max(ImGui::GetFrameHeight() * 0.78F, em * 1.18F);
+  const float label_w = em * 1.85F;
+  const float value_w = em * 4.5F;
+  const float gap = em * 0.45F;
+  const float bar_w =
+      std::max(em * 2.0F, total_width - label_w - value_w - (2.0F * gap));
+
+  const ImVec2 origin = ImGui::GetCursorScreenPos();
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  const float text_y = origin.y + ((row_h - em) * 0.5F);
+  draw->AddText(ImVec2(origin.x, text_y), ImGui::GetColorU32(color), label);
+
+  const float bar_x0 = origin.x + label_w + gap;
+  const float bar_x1 = bar_x0 + bar_w;
+  const float bar_pad = std::max(2.0F, row_h * 0.16F);
+  const float bar_y0 = origin.y + bar_pad;
+  const float bar_y1 = origin.y + row_h - bar_pad;
+  draw->AddRectFilled(ImVec2(bar_x0, bar_y0), ImVec2(bar_x1, bar_y1),
+                      IM_COL32(34, 39, 48, 220), 3.0F);
+  if (ms && *ms > 0.0 && max_ms > 0.0) {
+    const float frac =
+        std::clamp(static_cast<float>(*ms / max_ms), 0.02F, 1.0F);
+    draw->AddRectFilled(ImVec2(bar_x0, bar_y0),
+                        ImVec2(bar_x0 + std::max(4.0F, bar_w * frac), bar_y1),
+                        ImGui::GetColorU32(color), 3.0F);
   }
 
-  const float button = ImGui::GetFontSize() * 5.0F;
-  if (ImGui::Button(s.paused ? "Play" : "Pause", ImVec2(button, 0.0F))) {
-    toggle_pause(s);
-  }
-  tooltip("Run or freeze the simulation (Space)");
-  ImGui::SameLine();
-  if (ImGui::Button("Step", ImVec2(button, 0.0F))) {
-    step_once(s, r);
-  }
-  tooltip("Pause and advance by one frame of substeps (. or N)");
-  ImGui::SameLine();
-  if (ImGui::Button("Restart", ImVec2(button, 0.0F))) {
-    r.restart = true;
-  }
-  tooltip("Back to the scene's initial particles, keeping all settings (R)");
+  const std::string val_text =
+      ms ? format_ms_compact(*ms) : std::string("pending");
+  const ImVec4 val_col = ms ? kNeutralText : kMutedColor;
+  const float val_tw = ImGui::CalcTextSize(val_text.c_str()).x;
+  draw->AddText(ImVec2(origin.x + total_width - val_tw, text_y),
+                ImGui::GetColorU32(val_col), val_text.c_str());
 
-  int substeps = static_cast<int>(s.substeps);
-  ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 7.5F);
-  if (ImGui::SliderInt("Substeps/frame", &substeps, 1,
-                       static_cast<int>(kMaxSubstepsPerFrame), "%d",
-                       ImGuiSliderFlags_AlwaysClamp)) {
-    s.substeps = static_cast<uint32_t>(substeps);
-  }
-  tooltip(
-      "Simulation speed: substeps run per rendered frame (spec default 8; "
-      "[ and ] keys)");
-  const double frame_ms = v.stats->cpu_avg_ms();
-  const double ratio =
-      s.paused || frame_ms <= 0.0 ? 0.0 : s.substeps * d.dt * 1000.0 / frame_ms;
-  muted_wrapped(std::format(
-      "{:.2f} ms of simulated time per frame; simulated / real time {:.3f}",
-      s.substeps * d.dt * 1000.0, ratio));
+  ImGui::Dummy(ImVec2(total_width, row_h));
 }
 
-void section_setup(const UiView& v, UiState& s, UiRequests& r) {
-  colored(kRestartColor, "Changes rebuild and restart the simulation");
-  SimSetup next = s.setup;
+ImVec4 verdict_color(CompareOutcome outcome) {
+  switch (outcome) {
+    case CompareOutcome::CkFaster:
+      return kLiveColor;
+    case CompareOutcome::CkSlower:
+      return kRestartColor;
+    case CompareOutcome::Tie:
+      return kNeutralText;
+  }
+  return kNeutralText;
+}
 
-  ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.0F);
-  if (ImGui::BeginCombo("Scene", next.scene.c_str())) {
-    int index = 1;
-    for (const std::string_view name : scene_names()) {
-      const std::string label = std::format("{}  ({})", name, index++);
-      const bool selected = next.scene == name;
-      if (ImGui::Selectable(label.c_str(), selected)) {
-        next.scene = std::string(name);
-      }
-      ImGui::SetItemTooltip("%s", std::string(scene_description(name)).c_str());
-      if (selected) {
-        ImGui::SetItemDefaultFocus();
-      }
+void draw_compare_widget(const UiView& v, float total_width) {
+  const float base_font = ImGui::GetStyle().FontSizeBase;
+  const TimingEntry* self = v.log->find(*v.active);
+  const TimingEntry* other = v.log->counterpart(*v.active);
+
+  const std::string header =
+      std::format("Q vs CK \u00b7 {}, {}\u00b3, {}", v.active->scene,
+                  v.active->cells, strategy_label(v.active->strategy));
+  ImGui::PushFont(nullptr, base_font * 0.86F);
+  colored_line(kMutedColor, header);
+  ImGui::PopFont();
+
+  std::optional<double> q_ms;
+  std::optional<double> ck_ms;
+  uint64_t q_frames = 0;
+  uint64_t ck_frames = 0;
+
+  if (self != nullptr) {
+    if (v.active->kernel == Kernel::Quadratic) {
+      q_ms = self->mean_ms();
+      q_frames = self->frames;
+    } else {
+      ck_ms = self->mean_ms();
+      ck_frames = self->frames;
     }
-    ImGui::EndCombo();
+  } else if (v.stats->display().valid && v.stats->display().sim_frames > 0) {
+    if (v.active->kernel == Kernel::Quadratic) {
+      q_ms = v.stats->display().sim_ms_per_substep;
+    } else {
+      ck_ms = v.stats->display().sim_ms_per_substep;
+    }
   }
-  tooltip("Initial particles and boundary conditions (keys 1-8)");
-  muted_wrapped(std::string(scene_description(s.setup.scene)));
+  if (other != nullptr) {
+    if (v.active->kernel == Kernel::Quadratic) {
+      ck_ms = other->mean_ms();
+      ck_frames = other->frames;
+    } else {
+      q_ms = other->mean_ms();
+      q_frames = other->frames;
+    }
+  }
 
-  ImGui::AlignTextToFramePadding();
-  ImGui::TextUnformatted("Kernel");
-  ImGui::SameLine(ImGui::GetFontSize() * 5.0F);
-  ImGui::PushStyleColor(ImGuiCol_Text, kQColor);
-  if (ImGui::RadioButton("Q quadratic", next.kernel == Kernel::Quadratic)) {
-    next = with_kernel(next, Kernel::Quadratic);
+  const double max_ms = std::max(q_ms.value_or(0.0), ck_ms.value_or(0.0));
+  ImGui::BeginGroup();
+  draw_compare_bar("Q", kQColor, q_ms, max_ms, total_width);
+  draw_compare_bar("CK", kCkColor, ck_ms, max_ms, total_width);
+  ImGui::EndGroup();
+  if (self != nullptr && other != nullptr) {
+    ImGui::SetItemTooltip(
+        "%s", std::format("Mean GPU ms/substep over {} Q and {} CK frames",
+                          q_frames, ck_frames)
+                  .c_str());
+  } else {
+    tooltip("Live GPU ms/substep on the same scene, grid and P2G strategy");
   }
-  ImGui::PopStyleColor();
-  tooltip("Quadratic B-spline MLS-MPM: one grid, 3x3x3 nodes per particle (K)");
-  ImGui::SameLine();
-  ImGui::PushStyleColor(ImGuiCol_Text, kCkColor);
-  if (ImGui::RadioButton("CK compact", next.kernel == Kernel::Compact)) {
-    next = with_kernel(next, Kernel::Compact);
+
+  const bool both_ready = self != nullptr && other != nullptr &&
+                          q_frames >= kMinCompareFrames &&
+                          ck_frames >= kMinCompareFrames;
+  if (both_ready) {
+    const CompareVerdict v_res =
+        compare_verdict(q_ms.value_or(0.0), ck_ms.value_or(0.0));
+    ImGui::PushFont(nullptr, base_font * 1.12F);
+    colored_line(verdict_color(v_res.outcome), v_res.sentence);
+    ImGui::PopFont();
+  } else if (self != nullptr && other != nullptr) {
+    colored_line(
+        kMutedColor,
+        std::format("Measuring\u2026 Q {}/{}, CK {}/{} frames", q_frames,
+                    kMinCompareFrames, ck_frames, kMinCompareFrames));
+  } else {
+    const Kernel target = v.active->kernel == Kernel::Compact
+                              ? Kernel::Quadratic
+                              : Kernel::Compact;
+    colored_line(kMutedColor, std::format("Press K to compare with {}",
+                                          kernel_short(target)));
   }
-  ImGui::PopStyleColor();
+
+  ImGui::PushFont(nullptr, base_font * 0.84F);
+  colored_line(kMutedColor,
+               "Live, timers on \u00b7 bench & accuracy: docs/results/");
+  ImGui::PopFont();
   tooltip(
-      "CK-MPM: compact kernel on two staggered grids, 2x2x2 nodes per "
-      "particle per grid (K)");
+      "Per-pass timestamps add overhead and viewer frames include rendering.\n"
+      "Controlled benchmarks and accuracy (beam & impact): docs/results/");
+}
 
-  ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.0F);
-  if (ImGui::BeginCombo("P2G", strategy_label(next.strategy))) {
-    for (const Strategy st : kStrategies) {
-      const bool supported =
-          st != Strategy::SAtom || v.ctx->float32_atomic_add();
-      const ImGuiSelectableFlags flags =
-          supported ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled;
-      if (ImGui::Selectable(strategy_label(st), next.strategy == st, flags)) {
-        next.strategy = st;
-      }
-      ImGui::SetItemTooltip(
-          "%s", supported
-                    ? strategy_help(st)
-                    : "Needs float atomic add, not supported on this GPU");
+float compare_widget_height() {
+  const ImGuiStyle& st = ImGui::GetStyle();
+  const float em = ImGui::GetFontSize();
+  const float line_h = ImGui::GetTextLineHeight();
+  const float row_h = std::max(ImGui::GetFrameHeight() * 0.78F, em * 1.18F);
+  return (line_h * 0.86F) + st.ItemSpacing.y + (2.0F * row_h) +
+         (2.0F * st.ItemSpacing.y) + (line_h * 1.12F) + st.ItemSpacing.y +
+         (line_h * 0.84F);
+}
+
+// --- panel top: header, kernel toggle, setup form, playback ------------------
+
+void draw_kernel_toggle(UiState& s, UiRequests& r,
+                        const SimSetup& active_next) {
+  SimSetup next = active_next;
+  const float total_w = ImGui::GetContentRegionAvail().x;
+  const float half_w = std::floor((total_w - 2.0F) * 0.5F);
+  const float btn_h = ImGui::GetFrameHeight() * 1.15F;
+
+  const auto segment = [&](const char* label, Kernel k, const ImVec4& fill,
+                           const ImVec4& text_col, const char* tip) {
+    const bool selected = next.kernel == k;
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0F);
+    ImGui::PushStyleColor(ImGuiCol_Button, selected ? fill : kInactiveFill);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
+                          selected ? fill : ImVec4(0.22F, 0.25F, 0.31F, 1.0F));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, fill);
+    ImGui::PushStyleColor(ImGuiCol_Text, selected ? kNeutralText : text_col);
+    if (ImGui::Button(label, ImVec2(half_w, btn_h)) && !selected) {
+      next = with_kernel(next, k);
     }
-    ImGui::EndCombo();
-  }
-  tooltip(strategy_help(next.strategy));
+    ImGui::PopStyleColor(4);
+    ImGui::PopStyleVar();
+    tooltip(tip);
+  };
 
-  if (next.strategy == Strategy::GCoop) {
-    ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.0F);
-    const std::string current = std::format("{} threads/node", next.coop_width);
-    if (ImGui::BeginCombo("Width", current.c_str())) {
-      for (const uint32_t w : kCoopWidths) {
-        const std::string label = w == default_coop_width(next.kernel)
-                                      ? std::format("{}  (default for {})", w,
-                                                    kernel_short(next.kernel))
-                                      : std::format("{}", w);
-        if (ImGui::Selectable(label.c_str(), next.coop_width == w)) {
-          next.coop_width = w;
+  segment("Q  quadratic", Kernel::Quadratic, kQFill, kQColor,
+          "Quadratic B-spline MLS-MPM: 1 grid, 27 nodes/particle (K)");
+  ImGui::SameLine(0.0F, 2.0F);
+  segment("CK  compact", Kernel::Compact, kCkFill, kCkColor,
+          "CK-MPM: compact kernel, 2 staggered grids, 16 nodes/particle (K)");
+  if (next != active_next) {
+    request_setup(s, r, next);
+  }
+}
+
+void draw_pinned_top(const UiView& v, UiState& s, UiRequests& r) {
+  const float base_font = ImGui::GetStyle().FontSizeBase;
+  const float em = ImGui::GetFontSize();
+
+  ImGui::PushFont(nullptr, base_font * 1.24F);
+  colored_line(kernel_color(v.active->kernel), kernel_title(v.active->kernel));
+  ImGui::PopFont();
+  ImGui::SameLine();
+  ImGui::PushFont(nullptr, base_font * 0.86F);
+  ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (em * 0.22F));
+  colored_line(kMutedColor, kernel_subtitle(v.active->kernel));
+  ImGui::PopFont();
+
+  draw_kernel_toggle(s, r, s.setup);
+
+  SimSetup next = s.setup;
+  const uint32_t min_cells = scene_min_cells(next.scene);
+
+  if (begin_kv_table("setup_kv", 5.5F)) {
+    kv_label("Scene");
+    ImGui::SetNextItemWidth(-1.0F);
+    if (ImGui::BeginCombo("##scene", next.scene.c_str())) {
+      int index = 1;
+      for (const std::string_view name : scene_names()) {
+        const std::string label = std::format("{}  ({})", name, index++);
+        const bool selected = next.scene == name;
+        if (ImGui::Selectable(label.c_str(), selected)) {
+          next.scene = std::string(name);
+        }
+        ImGui::SetItemTooltip("%s",
+                              std::string(scene_description(name)).c_str());
+        if (selected) {
+          ImGui::SetItemDefaultFocus();
         }
       }
       ImGui::EndCombo();
     }
-    tooltip("G-coop workgroup width: threads that share one grid node");
-  }
+    ImGui::SetItemTooltip(
+        "%s\nShortcuts: keys 1\u20138 (rebuilds & resets material)",
+        std::string(scene_description(next.scene)).c_str());
 
-  ImGui::AlignTextToFramePadding();
-  ImGui::TextUnformatted("Cells");
-  tooltip(
-      "Grid cells per axis (dx = 1 m / cells); particle count grows with it");
-  for (const uint32_t c : kCellPresets) {
+    kv_label("Grid");
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0F, 3.0F));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3.0F, 3.0F));
+    for (std::size_t i = 0; i < kCellPresets.size(); ++i) {
+      const uint32_t c = kCellPresets[i];
+      if (i > 0) {
+        ImGui::SameLine();
+      }
+      const bool supported = c >= min_cells;
+      const bool active = next.cells == c;
+      if (!supported) {
+        ImGui::BeginDisabled();
+      }
+      if (active) {
+        ImGui::PushStyleColor(
+            ImGuiCol_Button, next.kernel == Kernel::Compact ? kCkFill : kQFill);
+      }
+      if (ImGui::SmallButton(std::format("{}", c).c_str())) {
+        next.cells = c;
+      }
+      if (active) {
+        ImGui::PopStyleColor();
+      }
+      if (!supported) {
+        ImGui::EndDisabled();
+      }
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+        if (supported) {
+          ImGui::SetTooltip("%u\u00b3 grid cells (\u0394x = %.4g m)", c,
+                            1.0 / static_cast<double>(c));
+        } else {
+          ImGui::SetTooltip("%s needs at least %u\u00b3 cells",
+                            next.scene.c_str(), min_cells);
+        }
+      }
+    }
     ImGui::SameLine();
-    const bool active = next.cells == c;
-    if (active) {
-      ImGui::PushStyleColor(ImGuiCol_Button,
-                            ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+    if (ImGui::SmallButton("\u2026")) {
+      ImGui::OpenPopup("custom_cells_popup");
     }
-    if (ImGui::SmallButton(std::format("{}", c).c_str())) {
-      next.cells = c;
+    tooltip("Custom grid size (8\u2013256)");
+    if (ImGui::BeginPopup("custom_cells_popup")) {
+      static int popup_cells = 32;
+      if (ImGui::IsWindowAppearing()) {
+        popup_cells = static_cast<int>(next.cells);
+      }
+      ImGui::TextUnformatted("Grid cells per axis");
+      ImGui::SetNextItemWidth(em * 8.0F);
+      const bool enter = ImGui::InputInt("##custom_cells", &popup_cells, 8, 16,
+                                         ImGuiInputTextFlags_EnterReturnsTrue);
+      popup_cells = std::clamp(popup_cells, static_cast<int>(min_cells),
+                               static_cast<int>(kMaxViewerCells));
+      if (enter || ImGui::Button("Apply")) {
+        next.cells = static_cast<uint32_t>(popup_cells);
+        ImGui::CloseCurrentPopup();
+      }
+      ImGui::EndPopup();
     }
-    if (active) {
-      ImGui::PopStyleColor();
-    }
-    ImGui::SetItemTooltip("%s", std::format("{}^3 grid", c).c_str());
-  }
-  int cells = static_cast<int>(next.cells);
-  ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 5.0F);
-  ImGui::InputInt("Custom", &cells, 8, 16);
-  // Applied when the field loses focus, not on every typed digit.
-  if (ImGui::IsItemDeactivatedAfterEdit() ||
-      (ImGui::IsItemEdited() && !ImGui::IsItemActive())) {
-    next.cells = static_cast<uint32_t>(
-        std::clamp(cells, static_cast<int>(kMinViewerCells),
-                   static_cast<int>(kMaxViewerCells)));
-  }
-  tooltip("Any grid size from 8 to 256; applied on Enter");
-  if (next.cells > 128) {
-    colored(kRestartColor, "Above 128^3: large buffers, slow on laptop GPUs");
-  }
+    ImGui::PopStyleVar(2);
 
-  const Derived& d = v.sim->derived();
-  muted_wrapped(std::format("{} grid{} of {}^3 nodes, dx = {:.4g} m",
-                            d.num_grids, d.num_grids == 1 ? "" : "s",
-                            d.nodes_per_axis, d.dx));
-  if (!s.error.empty()) {
-    ImGui::PushStyleColor(ImGuiCol_Text, kErrorColor);
-    ImGui::TextWrapped("%s", s.error.c_str());
-    ImGui::PopStyleColor();
+    kv_label("P2G transfer");
+    ImGui::SetNextItemWidth(-1.0F);
+    if (ImGui::BeginCombo("##p2g", strategy_display(next.strategy))) {
+      for (const Strategy st : kStrategies) {
+        const bool supported =
+            st != Strategy::SAtom || v.ctx->float32_atomic_add();
+        const ImGuiSelectableFlags flags = supported
+                                               ? ImGuiSelectableFlags_None
+                                               : ImGuiSelectableFlags_Disabled;
+        if (ImGui::Selectable(strategy_display(st), next.strategy == st,
+                              flags)) {
+          next.strategy = st;
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+          ImGui::SetTooltip(
+              "%s",
+              supported
+                  ? strategy_help(st)
+                  : "Requires float atomic add (unsupported on this GPU)");
+        }
+      }
+      ImGui::EndCombo();
+    }
+    tooltip(strategy_help(next.strategy));
+
+    if (next.strategy == Strategy::GCoop) {
+      kv_label("Group width");
+      ImGui::SetNextItemWidth(-1.0F);
+      const std::string current =
+          std::format("{} threads/node", next.coop_width);
+      if (ImGui::BeginCombo("##width", current.c_str())) {
+        for (const uint32_t w : kCoopWidths) {
+          const std::string label = w == default_coop_width(next.kernel)
+                                        ? std::format("{}  ({} default)", w,
+                                                      kernel_short(next.kernel))
+                                        : std::format("{}", w);
+          if (ImGui::Selectable(label.c_str(), next.coop_width == w)) {
+            next.coop_width = w;
+          }
+        }
+        ImGui::EndCombo();
+      }
+      tooltip("G-coop threads per grid node");
+    }
+    ImGui::EndTable();
   }
   request_setup(s, r, next);
+
+  const Derived& d = v.sim->derived();
+  const DisplaySnapshot& disp = v.stats->display();
+  const double frame_ms = disp.valid ? disp.cpu_avg_ms : v.stats->cpu_avg_ms();
+  const double speed_x =
+      s.paused || frame_ms <= 0.0 ? 0.0 : s.substeps * d.dt * 1000.0 / frame_ms;
+
+  if (begin_kv_table("status_kv", 5.5F)) {
+    kv_text_row("Simulation",
+                std::format("{} pts \u00b7 {}\u00b3",
+                            grouped(v.sim->num_particles()), v.active->cells));
+    kv_text_row("Progress",
+                s.paused
+                    ? std::format("Paused \u00b7 t = {:.2f} s", v.sim->time())
+                    : std::format("t = {:.2f} s \u00b7 {:.2f}\u00d7 real time",
+                                  v.sim->time(), speed_x),
+                s.paused ? kRestartColor : kNeutralText);
+    ImGui::EndTable();
+  }
+
+  if (v.ctx->validation_error_count() != 0) {
+    colored_wrapped(kErrorColor,
+                    std::format("{} Vulkan validation errors (see log)",
+                                v.ctx->validation_error_count()));
+  }
+  if (!s.error.empty()) {
+    colored_wrapped(kErrorColor, s.error);
+    if (!s.error_detail.empty() && s.error_detail != s.error) {
+      tooltip(s.error_detail.c_str());
+    }
+  }
+
+  const float avail_w = ImGui::GetContentRegionAvail().x;
+  const float gap = ImGui::GetStyle().ItemSpacing.x;
+  const float btn_w = std::floor((avail_w - (2.0F * gap)) / 3.0F);
+  if (s.paused) {
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55F, 0.38F, 0.12F, 1.0F));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
+                          ImVec4(0.66F, 0.46F, 0.16F, 1.0F));
+  }
+  if (ImGui::Button(s.paused ? "Play" : "Pause", ImVec2(btn_w, 0.0F))) {
+    toggle_pause(s);
+  }
+  if (s.paused) {
+    ImGui::PopStyleColor(2);
+  }
+  tooltip("Run or freeze the simulation (Space)");
+  ImGui::SameLine();
+  if (ImGui::Button("Step", ImVec2(btn_w, 0.0F))) {
+    step_once(s, r);
+  }
+  tooltip("Advance one frame of substeps while paused (. or N)");
+  ImGui::SameLine();
+  if (ImGui::Button("Restart", ImVec2(btn_w, 0.0F))) {
+    r.restart = true;
+  }
+  tooltip("Reset particles to the initial state (R)");
+
+  if (begin_kv_table("substeps_kv", 5.5F)) {
+    kv_label("Substeps");
+    int substeps = static_cast<int>(s.substeps);
+    ImGui::SetNextItemWidth(-1.0F);
+    if (ImGui::SliderInt("##substeps", &substeps, 1,
+                         static_cast<int>(kMaxSubstepsPerFrame), "%d / frame",
+                         ImGuiSliderFlags_AlwaysClamp)) {
+      s.substeps = static_cast<uint32_t>(substeps);
+    }
+    tooltip("Substeps per rendered frame (spec default 8; [ and ] keys)");
+    ImGui::EndTable();
+  }
+  ImGui::Separator();
 }
+
+// --- scrollable middle sections ----------------------------------------------
 
 bool slider_double(const char* label, double* value, double lo, double hi,
                    const char* format, bool log) {
@@ -309,76 +585,89 @@ bool slider_double(const char* label, double* value, double lo, double hi,
 }
 
 void section_material(const UiView& v, UiState& s, UiRequests& r) {
-  colored(kLiveColor, "Changes apply live, no restart");
   bool changed = false;
-  const float width = -ImGui::GetFontSize() * 6.0F;
+  if (begin_kv_table("mat_kv", 6.2F)) {
+    kv_label("Stiffness E");
+    ImGui::SetNextItemWidth(-1.0F);
+    changed |= slider_double("##E", &s.live.E, 1e3, 1e8, "%.3g Pa", true);
+    tooltip("Young's modulus (higher = stiffer)");
 
-  ImGui::SetNextItemWidth(width);
-  changed |= slider_double("E (Pa)", &s.live.E, 1e3, 1e8, "%.3g", true);
-  tooltip("Young's modulus: stiffness of the material (higher = stiffer)");
-  ImGui::SetNextItemWidth(width);
-  changed |= slider_double("nu", &s.live.nu, 0.0, 0.49, "%.3f", false);
-  tooltip("Poisson's ratio: 0.5 is incompressible (must stay below)");
-  ImGui::SetNextItemWidth(width);
-  changed |=
-      slider_double("rho (kg/m^3)", &s.live.rho, 100.0, 20000.0, "%.0f", true);
-  tooltip("Density: mass per volume (with E it sets the wave speed and dt)");
-  ImGui::SetNextItemWidth(width);
-  changed |=
-      ImGui::DragScalarN("g (m/s^2)", ImGuiDataType_Double, &s.live.gravity.x,
-                         3, 0.05F, nullptr, nullptr, "%.2f");
-  tooltip("Gravity vector x, y, z (drag, or double-click to type)");
-  if (ImGui::SmallButton("Earth")) {
-    s.live.gravity = {0.0, -9.81, 0.0};
-    changed = true;
-  }
-  tooltip("g = (0, -9.81, 0) m/s^2");
-  ImGui::SameLine();
-  if (ImGui::SmallButton("Zero-g")) {
-    s.live.gravity = {0.0, 0.0, 0.0};
-    changed = true;
-  }
-  tooltip("g = 0: only the initial velocities move the material");
+    kv_label("Poisson \u03bd");
+    ImGui::SetNextItemWidth(-1.0F);
+    changed |= slider_double("##nu", &s.live.nu, 0.0, 0.49, "%.3f", false);
+    tooltip("Poisson's ratio (0.5 is incompressible)");
 
-  bool fixed_dt = s.live.dt_override.has_value();
-  if (ImGui::Checkbox("Fixed dt", &fixed_dt)) {
-    s.live.dt_override =
-        fixed_dt ? std::optional<double>(v.sim->derived().dt) : std::nullopt;
-    changed = true;
-  }
-  tooltip("Use a fixed time step instead of the CFL rule");
-  ImGui::SameLine();
-  ImGui::SetNextItemWidth(width - (ImGui::GetFontSize() * 6.0F));
-  if (s.live.dt_override) {
-    double dt = *s.live.dt_override;
-    if (slider_double("dt (s)", &dt, 1e-6, 1e-2, "%.3g", true)) {
-      s.live.dt_override = dt;
+    kv_label("Density \u03c1");
+    ImGui::SetNextItemWidth(-1.0F);
+    changed |= slider_double("##rho", &s.live.rho, 100.0, 20000.0,
+                             "%.0f kg/m\u00b3", true);
+    tooltip("Mass per volume (affects elastic wave speed and \u0394t)");
+
+    kv_label("Gravity g");
+    ImGui::SetNextItemWidth(-1.0F);
+    changed |=
+        ImGui::DragScalarN("##g", ImGuiDataType_Double, &s.live.gravity.x, 3,
+                           0.05F, nullptr, nullptr, "%.2f");
+    tooltip("Gravity x, y, z in m/s\u00b2 (double-click to type)");
+
+    kv_label("");
+    if (ImGui::SmallButton("Earth")) {
+      s.live.gravity = {0.0, -9.81, 0.0};
       changed = true;
     }
-    tooltip("Time step per substep; too large and the simulation explodes");
-  } else {
-    changed |= slider_double("CFL", &s.live.cfl, 0.05, 1.0, "%.2f", false);
-    tooltip("dt = CFL * dx / wave speed; above about 0.5 it may explode");
-  }
-  const Derived& d = v.sim->derived();
-  const double wave =
-      std::sqrt((d.lambda + (2.0 * d.mu)) / v.sim->params().rho);
-  muted_wrapped(
-      std::format("dt = {:.3g} s, wave speed {:.3g} m/s", d.dt, wave));
+    tooltip("g = (0, -9.81, 0) m/s\u00b2");
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Zero-g")) {
+      s.live.gravity = {0.0, 0.0, 0.0};
+      changed = true;
+    }
+    tooltip("Zero gravity");
 
-  if (ImGui::Button("Reset to scene defaults")) {
+    bool fixed_dt = s.live.dt_override.has_value();
+    kv_label(fixed_dt ? "Fixed \u0394t" : "CFL safety");
+    if (ImGui::Checkbox("##fixed_dt", &fixed_dt)) {
+      s.live.dt_override =
+          fixed_dt ? std::optional<double>(v.sim->derived().dt) : std::nullopt;
+      changed = true;
+    }
+    tooltip("Toggle fixed \u0394t vs CFL-derived \u0394t");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1.0F);
+    if (s.live.dt_override) {
+      double dt = *s.live.dt_override;
+      if (slider_double("##dt", &dt, 1e-6, 1e-2, "%.3g s", true)) {
+        s.live.dt_override = dt;
+        changed = true;
+      }
+      tooltip("Substep time step \u0394t (too large destabilizes)");
+    } else {
+      changed |= slider_double("##cfl", &s.live.cfl, 0.05, 1.0, "%.2f", false);
+      tooltip(
+          "CFL safety factor: \u0394t = CFL \u00b7 \u0394x / c_p (<= 0.5 "
+          "recommended)");
+    }
+
+    const Derived& d = v.sim->derived();
+    const double wave =
+        std::sqrt((d.lambda + (2.0 * d.mu)) / v.sim->params().rho);
+    kv_text_row("Derived \u0394t", std::format("{:.3g} s", d.dt), kMutedColor);
+    kv_text_row("Wave speed", std::format("{:.3g} m/s", wave), kMutedColor);
+    ImGui::EndTable();
+  }
+
+  if (ImGui::SmallButton("Reset to scene defaults")) {
     s.live = scene_default_live(v.active->scene);
     changed = true;
   }
-  tooltip("Material, gravity and time step of the current scene");
+  tooltip("Restore default material, gravity and \u0394t for this scene");
   if (changed) {
     request_live(s, r);
   }
 }
 
-void pass_bars(const FrameStats& stats, Kernel kernel) {
+void pass_bars(const DisplaySnapshot& disp, Kernel kernel) {
   double max_ms = 0.0;
-  for (const GpuStat& g : stats.gpu()) {
+  for (const DisplayGpuStat& g : disp.gpu) {
     if (g.sim) {
       max_ms = std::max(max_ms, g.avg_ms_per_substep);
     }
@@ -386,206 +675,209 @@ void pass_bars(const FrameStats& stats, Kernel kernel) {
   if (max_ms <= 0.0) {
     return;
   }
-  if (!ImGui::BeginTable("passes", 2, ImGuiTableFlags_SizingFixedFit)) {
+  if (!ImGui::BeginTable("passes", 3, ImGuiTableFlags_SizingFixedFit)) {
     return;
   }
-  ImGui::TableSetupColumn("pass", ImGuiTableColumnFlags_WidthFixed,
-                          ImGui::GetFontSize() * 6.5F);
+  const float em = ImGui::GetFontSize();
+  ImGui::TableSetupColumn("pass", ImGuiTableColumnFlags_WidthFixed, em * 5.6F);
   ImGui::TableSetupColumn("bar", ImGuiTableColumnFlags_WidthStretch);
-  ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kernel_color(kernel));
-  for (const GpuStat& g : stats.gpu()) {
+  ImGui::TableSetupColumn("time", ImGuiTableColumnFlags_WidthFixed, em * 4.4F);
+
+  const ImVec4 bar_col = kernel_color(kernel);
+  ImDrawList* draw = ImGui::GetWindowDrawList();
+  for (const DisplayGpuStat& g : disp.gpu) {
     if (!g.sim) {
       continue;
     }
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
-    ImGui::TextUnformatted(g.name.c_str());
+    colored_line(kMutedColor, g.name);
     ImGui::TableNextColumn();
-    const std::string label = std::format("{:.4f} ms", g.avg_ms_per_substep);
-    ImGui::ProgressBar(static_cast<float>(g.avg_ms_per_substep / max_ms),
-                       ImVec2(-1.0F, 0.0F), label.c_str());
+    const float w = std::max(em * 2.0F, ImGui::GetContentRegionAvail().x);
+    const float h = ImGui::GetTextLineHeight();
+    const ImVec2 p0 = ImGui::GetCursorScreenPos();
+    const float pad = 2.0F;
+    draw->AddRectFilled(ImVec2(p0.x, p0.y + pad),
+                        ImVec2(p0.x + w, p0.y + h - pad),
+                        IM_COL32(34, 39, 48, 220), 2.5F);
+    const float frac = std::clamp(
+        static_cast<float>(g.avg_ms_per_substep / max_ms), 0.02F, 1.0F);
+    draw->AddRectFilled(ImVec2(p0.x, p0.y + pad),
+                        ImVec2(p0.x + std::max(3.0F, w * frac), p0.y + h - pad),
+                        ImGui::GetColorU32(bar_col), 2.5F);
+    ImGui::Dummy(ImVec2(w, h));
+    ImGui::TableNextColumn();
+    right_aligned_text(kNeutralText, format_pass_time(g.avg_ms_per_substep));
   }
-  ImGui::PopStyleColor();
   ImGui::EndTable();
 }
 
 void section_performance(const UiView& v, const UiState& s) {
-  const double cpu_ms = v.stats->cpu_avg_ms();
-  text(std::format("Frame {:.2f} ms ({:.0f} fps)", cpu_ms,
-                   cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0));
-  tooltip(
-      "Frame interval on the CPU, including vsync waits (FIFO caps it at the "
-      "display rate)");
-  if (v.stats->sim_frames() == 0) {
-    muted_wrapped(s.paused ? "Paused: no simulation passes are running."
-                           : "Waiting for the first GPU timings...");
+  const DisplaySnapshot& disp = v.stats->display();
+  const double cpu_ms = disp.valid ? disp.cpu_avg_ms : v.stats->cpu_avg_ms();
+  const double sim_ms =
+      disp.valid ? disp.sim_ms_per_substep : v.stats->sim_ms_per_substep();
+  const uint64_t sim_frames =
+      disp.valid ? disp.sim_frames : v.stats->sim_frames();
+
+  if (begin_kv_table("perf_kv", 7.2F)) {
+    if (sim_frames > 0) {
+      kv_text_row("Sim GPU / step", format_ms_compact(sim_ms),
+                  kernel_color(v.active->kernel));
+      kv_text_row("Sim GPU / frame", format_ms_compact(sim_ms * s.substeps));
+    }
+    kv_text_row("Frame interval", format_ms_compact(cpu_ms));
+    for (const DisplayGpuStat& g : disp.gpu) {
+      if (!g.sim) {
+        kv_text_row(g.name == "points" ? "Render points" : "Render UI",
+                    format_pass_time(g.avg_ms), kMutedColor);
+      }
+    }
+    ImGui::EndTable();
+  }
+
+  if (sim_frames == 0) {
+    muted_wrapped(s.paused ? "Paused: no simulation passes running."
+                           : "Waiting for GPU pass timings\u2026");
   } else {
-    const double per_substep = v.stats->sim_ms_per_substep();
-    colored(kernel_color(v.active->kernel),
-            std::format("Simulation GPU {:.3f} ms/substep", per_substep));
-    tooltip(
-        "Sum of the simulation pass timers in a frame divided by its "
-        "substeps (moving average)");
-    ImGui::SameLine();
-    text(std::format("({:.2f} ms/frame)", per_substep * s.substeps));
     const auto& h = v.stats->history();
     const auto count = static_cast<int>(v.stats->history_count());
     const float max_value = *std::max_element(h.begin(), h.begin() + count);
     ImGui::PlotLines("##history", h.data(), count,
                      static_cast<int>(v.stats->history_offset()),
-                     "ms/substep, recent frames", 0.0F, max_value * 1.15F,
-                     ImVec2(-1.0F, ImGui::GetFontSize() * 3.5F));
-    tooltip("GPU time per substep over the last frames (0 at the bottom)");
-    pass_bars(*v.stats, v.active->kernel);
+                     "ms/substep (live)", 0.0F, max_value * 1.15F,
+                     ImVec2(-1.0F, ImGui::GetFontSize() * 3.0F));
+    tooltip("GPU time per substep over recent frames (0 at the bottom)");
+    pass_bars(disp, v.active->kernel);
   }
-  for (const GpuStat& g : v.stats->gpu()) {
-    if (!g.sim) {
-      text(std::format("{}: {:.3f} ms/frame", g.name, g.avg_ms));
-      ImGui::SetItemTooltip("%s", g.name == "points"
-                                      ? "Drawing the particles and the wall box"
-                                      : "Drawing this user interface");
-    }
-  }
-  muted_wrapped(
-      "Live timestamps around every pass (a small overhead). Benchmark "
-      "numbers: docs/results/.");
+  muted_wrapped("Numbers refresh every 0.5 s; pass timers add overhead.");
 }
 
-void section_compare(const UiView& v, UiRequests& r) {
-  const TimingEntry* self = v.log->find(*v.active);
-  const TimingEntry* other = v.log->counterpart(*v.active);
-  if (self != nullptr && other != nullptr &&
-      (self->frames < kMinCompareFrames || other->frames < kMinCompareFrames)) {
-    muted_wrapped(std::format(
-        "Measuring: {} and {} of {} frames needed for a CK / Q ratio.",
-        self->frames, other->frames, kMinCompareFrames));
-  } else if (self != nullptr && other != nullptr) {
-    const TimingEntry& q =
-        v.active->kernel == Kernel::Quadratic ? *self : *other;
-    const TimingEntry& ck =
-        v.active->kernel == Kernel::Compact ? *self : *other;
-    const double ratio = ck.mean_ms() / q.mean_ms();
-    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.25F);
-    colored(ratio < 1.0 ? kLiveColor : kRestartColor,
-            std::format("CK / Q = {:.2f}x GPU time per substep", ratio));
-    ImGui::PopFont();
-    muted_wrapped(std::format(
-        "CK {:.3f} ms vs Q {:.3f} ms ({}, {}^3, {}); mean over {} and {} "
-        "frames.",
-        ck.mean_ms(), q.mean_ms(), v.active->scene, v.active->cells,
-        strategy_label(v.active->strategy), ck.frames, q.frames));
-  } else {
-    muted_wrapped(std::format(
-        "Press K to switch to {} with the same scene, grid and P2G strategy; "
-        "the ratio appears here once both are measured.",
-        kernel_short(v.active->kernel == Kernel::Compact ? Kernel::Quadratic
-                                                         : Kernel::Compact)));
+void section_session_log(const UiView& v, UiRequests& r) {
+  if (v.log->entries().empty()) {
+    muted_wrapped("No completed runs logged yet (10 warm-up frames first).");
+    return;
   }
-  if (!v.log->entries().empty() &&
-      ImGui::BeginTable("log", 3,
-                        ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit |
-                            ImGuiTableFlags_BordersInnerH)) {
-    ImGui::TableSetupColumn("Setup");
-    ImGui::TableSetupColumn("Scene");
-    ImGui::TableSetupColumn("ms/substep");
+  const float em = ImGui::GetFontSize();
+  const std::size_t shown_rows =
+      std::min<std::size_t>(v.log->entries().size(), 5U);
+  const float row_h = ImGui::GetTextLineHeightWithSpacing();
+  const float table_h =
+      (static_cast<float>(shown_rows + 1U) * row_h) + (em * 0.4F);
+
+  if (ImGui::BeginTable("log", 3,
+                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH |
+                            ImGuiTableFlags_ScrollY |
+                            ImGuiTableFlags_SizingFixedFit,
+                        ImVec2(-1.0F, table_h))) {
+    ImGui::TableSetupScrollFreeze(0, 1);
+    ImGui::TableSetupColumn("Setup", ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn("Scene", ImGuiTableColumnFlags_WidthFixed,
+                            em * 5.6F);
+    ImGui::TableSetupColumn("ms/step", ImGuiTableColumnFlags_WidthFixed,
+                            em * 4.2F);
     ImGui::TableHeadersRow();
     for (const TimingEntry& e : v.log->entries()) {
       ImGui::TableNextRow();
       if (e.setup == *v.active) {
         ImGui::TableSetBgColor(
             ImGuiTableBgTarget_RowBg1,
-            ImGui::GetColorU32(ImGuiCol_HeaderHovered, 0.6F));
+            ImGui::GetColorU32(ImGuiCol_HeaderHovered, 0.55F));
       }
       ImGui::TableNextColumn();
-      cell(kernel_color(e.setup.kernel), setup_label(e.setup));
+      colored_line(kernel_color(e.setup.kernel), setup_label(e.setup));
       ImGui::TableNextColumn();
-      cell(ImGui::GetStyleColorVec4(ImGuiCol_Text), e.setup.scene);
+      colored_line(kNeutralText, e.setup.scene);
       ImGui::SetItemTooltip(
           "%s", std::format("{} particles", grouped(e.particles)).c_str());
       ImGui::TableNextColumn();
-      cell(ImGui::GetStyleColorVec4(ImGuiCol_Text),
-           std::format("{:.4f}", e.mean_ms()));
+      right_aligned_text(kNeutralText, format_ms_compact(e.mean_ms()));
       ImGui::SetItemTooltip("%s",
-                            std::format("mean of {} frames", e.frames).c_str());
+                            std::format("Mean of {} frames", e.frames).c_str());
     }
     ImGui::EndTable();
-    if (ImGui::SmallButton("Clear")) {
-      r.clear_log = true;
-    }
-    tooltip("Forget the timings measured so far");
   }
+  if (ImGui::SmallButton("Clear log")) {
+    r.clear_log = true;
+  }
+  tooltip("Clear measured session timings");
 }
 
 void section_view(UiState& s, UiRequests& r) {
-  const float width = -ImGui::GetFontSize() * 7.5F;
-  ImGui::SetNextItemWidth(width);
-  ImGui::SliderFloat("Point size (px)", &s.point_pixels, 1.0F, 8.0F, "%.1f",
-                     ImGuiSliderFlags_AlwaysClamp);
-  tooltip("On-screen size of each particle square");
-  ImGui::Checkbox("Auto-rotate", &s.auto_rotate);
-  tooltip("Slowly orbit the camera around the domain (A)");
-  ImGui::SameLine();
-  ImGui::SetNextItemWidth(width - (ImGui::GetFontSize() * 6.0F));
-  ImGui::SliderFloat("Speed (rad/s)", &s.rotate_speed, -1.0F, 1.0F, "%.2f");
-  tooltip("Auto-rotate speed; negative turns the other way");
-  ImGui::SetNextItemWidth(width);
-  ImGui::SliderFloat("UI scale", &s.ui_scale, 0.75F, 2.5F, "%.2f",
-                     ImGuiSliderFlags_AlwaysClamp);
-  tooltip("Size of text and widgets, on top of the display's scale");
-  if (ImGui::Button("Reset camera")) {
+  if (begin_kv_table("view_kv", 6.2F)) {
+    kv_label("Point size");
+    ImGui::SetNextItemWidth(-1.0F);
+    ImGui::SliderFloat("##pt_sz", &s.point_pixels, 1.0F, 10.0F, "%.1f px",
+                       ImGuiSliderFlags_AlwaysClamp);
+    tooltip("On-screen diameter of each particle sphere");
+
+    kv_label("Auto-rotate");
+    ImGui::Checkbox("##auto_rot", &s.auto_rotate);
+    tooltip("Orbit camera automatically (A)");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1.0F);
+    ImGui::SliderFloat("##rot_spd", &s.rotate_speed, -1.0F, 1.0F, "%.2f rad/s");
+    tooltip("Auto-rotate angular speed");
+
+    kv_label("UI scale");
+    ImGui::SetNextItemWidth(-1.0F);
+    ImGui::SliderFloat("##ui_scale", &s.ui_scale, 0.75F, 2.5F, "%.2f\u00d7",
+                       ImGuiSliderFlags_AlwaysClamp);
+    tooltip("Scale text and widgets on top of display DPI");
+    ImGui::EndTable();
+  }
+  if (ImGui::SmallButton("Reset camera")) {
     r.reset_camera = true;
   }
-  tooltip("Default view of the domain (C)");
+  tooltip("Default camera angle (C)");
   ImGui::SameLine();
-  if (ImGui::Button("Presentation")) {
-    toggle_presentation(s);
-  }
-  tooltip("Hide the panels, show a large summary overlay (Tab or P)");
-  ImGui::SameLine();
-  if (ImGui::Button("Fullscreen")) {
+  if (ImGui::SmallButton("Fullscreen")) {
     r.toggle_fullscreen = true;
   }
   tooltip("Toggle fullscreen (F11)");
 }
 
 void section_device(const UiView& v, VkPresentModeKHR& requested_mode) {
-  text(v.ctx->device_name());
-  muted_wrapped(v.ctx->driver_info());
   const uint32_t errors = v.ctx->validation_error_count();
-  colored(errors == 0 ? kMutedColor : kErrorColor,
-          std::format("Validation {}, {} errors",
-                      v.ctx->validation_enabled() ? "on" : "off", errors));
-  tooltip("Vulkan validation layers (on in debug builds)");
-  text(std::format("Float atomics (S-atom): {}",
-                   v.ctx->float32_atomic_add() ? "yes" : "no"));
-  text(std::format(
-      "Simulation buffers: {:.1f} MiB",
-      static_cast<double>(v.sim->gpu_memory_bytes()) / (1024.0 * 1024.0)));
-  tooltip("GPU memory allocated for particles, grids and bins");
   const VkExtent2D e = v.swapchain->extent();
-  text(std::format("Swapchain {}x{}, {} images", e.width, e.height,
-                   v.swapchain->image_count()));
-  ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 7.5F);
-  if (ImGui::BeginCombo("Present mode", present_mode_name(requested_mode))) {
-    for (const VkPresentModeKHR mode : v.swapchain->supported_present_modes()) {
-      if (ImGui::Selectable(present_mode_name(mode), mode == requested_mode)) {
-        requested_mode = mode;
+  if (begin_kv_table("dev_kv", 6.5F)) {
+    kv_text_row("GPU", v.ctx->device_name());
+    kv_text_row("Validation",
+                std::format("{}, {} errors",
+                            v.ctx->validation_enabled() ? "on" : "off", errors),
+                errors == 0 ? kMutedColor : kErrorColor);
+    kv_text_row("Float atomics", v.ctx->float32_atomic_add() ? "yes" : "no");
+    kv_text_row("Sim buffers",
+                std::format("{:.1f} MiB",
+                            static_cast<double>(v.sim->gpu_memory_bytes()) /
+                                (1024.0 * 1024.0)));
+    kv_text_row("Swapchain", std::format("{}\u00d7{}, {} imgs", e.width,
+                                         e.height, v.swapchain->image_count()));
+    kv_label("Present mode");
+    ImGui::SetNextItemWidth(-1.0F);
+    if (ImGui::BeginCombo("##present", present_mode_name(requested_mode))) {
+      for (const VkPresentModeKHR mode :
+           v.swapchain->supported_present_modes()) {
+        if (ImGui::Selectable(present_mode_name(mode),
+                              mode == requested_mode)) {
+          requested_mode = mode;
+        }
       }
+      ImGui::EndCombo();
     }
-    ImGui::EndCombo();
+    tooltip("FIFO = vsync; MAILBOX / IMMEDIATE = unthrottled");
+    ImGui::EndTable();
   }
-  tooltip("FIFO = vsync; MAILBOX / IMMEDIATE = unthrottled frame rate");
+  muted_wrapped(v.ctx->driver_info());
 }
 
-// Returns the panel's right edge (screen x), so the badges centre on the
-// rest of the window.
+// --- docked left panel -------------------------------------------------------
+
 float build_panel(const UiView& v, UiState& s, UiRequests& r,
                   VkPresentModeKHR& requested_mode) {
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   const float em = ImGui::GetFontSize();
   const float margin = em * 0.6F;
-  // Docked to the left edge at full height; laid out again whenever the
-  // window or the UI scale changes (in between, the user may resize it).
   const bool relayout = vp->WorkSize.x != s.layout_width ||
                         vp->WorkSize.y != s.layout_height || em != s.layout_em;
   s.layout_width = vp->WorkSize.x;
@@ -600,43 +892,68 @@ float build_panel(const UiView& v, UiState& s, UiRequests& r,
       cond);
   ImGui::SetNextWindowBgAlpha(kPanelAlpha);
   if (!ImGui::Begin("CK-MPM vs MLS-MPM", nullptr,
-                    ImGuiWindowFlags_NoCollapse)) {
+                    ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
+                        ImGuiWindowFlags_NoScrollWithMouse)) {
     ImGui::End();
-    return vp->WorkPos.x;
+    return 0.0F;
   }
+
   const float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x;
-  section_status(v, s, r);
-  if (ImGui::CollapsingHeader("Scene and method",
-                              ImGuiTreeNodeFlags_DefaultOpen)) {
-    section_setup(v, s, r);
+  const float panel_frac = std::clamp(
+      (right - vp->WorkPos.x) / std::max(1.0F, vp->WorkSize.x), 0.0F, 0.45F);
+
+  ImGui::BeginDisabled(v.rebuilding != nullptr);
+  draw_pinned_top(v, s, r);
+
+  const ImGuiStyle& st = ImGui::GetStyle();
+  const float footer_h = st.ItemSpacing.y + 2.0F + compare_widget_height() +
+                         st.ItemSpacing.y + ImGui::GetFrameHeight() + 2.0F;
+  const float middle_h =
+      std::max(em * 3.0F, ImGui::GetContentRegionAvail().y - footer_h);
+
+  if (ImGui::BeginChild("##sections", ImVec2(0.0F, middle_h),
+                        ImGuiChildFlags_None)) {
+    if (ImGui::CollapsingHeader("Material & \u0394t  \u00b7  live")) {
+      section_material(v, s, r);
+    }
+    if (ImGui::CollapsingHeader("Performance")) {
+      section_performance(v, s);
+    }
+    const std::string log_title =
+        std::format("Session log ({})###session_log", v.log->entries().size());
+    if (ImGui::CollapsingHeader(log_title.c_str())) {
+      section_session_log(v, r);
+    }
+    if (ImGui::CollapsingHeader("View")) {
+      section_view(s, r);
+    }
+    if (ImGui::CollapsingHeader("Device")) {
+      section_device(v, requested_mode);
+    }
   }
-  if (ImGui::CollapsingHeader("Material and time step")) {
-    section_material(v, s, r);
-  }
-  if (ImGui::CollapsingHeader("Q vs CK, this session",
-                              ImGuiTreeNodeFlags_DefaultOpen)) {
-    section_compare(v, r);
-  }
-  if (ImGui::CollapsingHeader("Performance", ImGuiTreeNodeFlags_DefaultOpen)) {
-    section_performance(v, s);
-  }
-  if (ImGui::CollapsingHeader("View")) {
-    section_view(s, r);
-  }
-  if (ImGui::CollapsingHeader("Device")) {
-    section_device(v, requested_mode);
-  }
+  ImGui::EndChild();
+
   ImGui::Separator();
-  if (ImGui::SmallButton("Keys and mouse (F1)")) {
+  draw_compare_widget(v, ImGui::GetContentRegionAvail().x);
+  const float util_gap = st.ItemSpacing.x;
+  const float util_w =
+      std::floor((ImGui::GetContentRegionAvail().x - util_gap) * 0.5F);
+  if (ImGui::Button("F1  Help", ImVec2(util_w, 0.0F))) {
     s.show_help = !s.show_help;
   }
-  tooltip("Show every shortcut");
+  tooltip("Show keyboard and mouse shortcuts");
+  ImGui::SameLine();
+  if (ImGui::Button("Tab  Present", ImVec2(util_w, 0.0F))) {
+    toggle_presentation(s);
+  }
+  tooltip("Hide panels and enlarge overlay for stage presentation");
+  ImGui::EndDisabled();
+
   ImGui::End();
-  return right;
+  return panel_frac;
 }
 
-// --- overlays
-// ------------------------------------------------------------------
+// --- overlays ----------------------------------------------------------------
 
 constexpr ImGuiWindowFlags kOverlayFlags =
     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
@@ -644,8 +961,6 @@ constexpr ImGuiWindowFlags kOverlayFlags =
     ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove |
     ImGuiWindowFlags_NoInputs;
 
-// Places the next window at a fraction (0, 0.5 or 1) of the work area, pivot
-// likewise, `margin` in from the edges it touches.
 void place(float fx, float fy, float px, float py, float margin) {
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   const float x =
@@ -657,54 +972,69 @@ void place(float fx, float fy, float px, float py, float margin) {
 
 void presentation_overlay(const UiView& v, const UiState& s) {
   const float em = ImGui::GetFontSize();
-  place(0.0F, 0.0F, 0.0F, 0.0F, em);
-  ImGui::SetNextWindowBgAlpha(0.55F);
-  if (ImGui::Begin("##presentation", nullptr, kOverlayFlags)) {
-    push_overlay_wrap(36.0F);
-    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.5F);
-    colored(kernel_color(v.active->kernel), kernel_long(v.active->kernel));
+  const float base_font = ImGui::GetStyle().FontSizeBase;
+  const Derived& d = v.sim->derived();
+  const DisplaySnapshot& disp = v.stats->display();
+  const double frame_ms = disp.valid ? disp.cpu_avg_ms : v.stats->cpu_avg_ms();
+  const double sim_ms =
+      disp.valid ? disp.sim_ms_per_substep : v.stats->sim_ms_per_substep();
+  const uint64_t sim_frames =
+      disp.valid ? disp.sim_frames : v.stats->sim_frames();
+  const double speed_x =
+      s.paused || frame_ms <= 0.0 ? 0.0 : s.substeps * d.dt * 1000.0 / frame_ms;
+
+  // Top-left: compact method badge + scene + GPU timing (no vsync-capped fps).
+  place(0.0F, 0.0F, 0.0F, 0.0F, em * 0.85F);
+  ImGui::SetNextWindowBgAlpha(0.62F);
+  if (ImGui::Begin("##pres_header", nullptr, kOverlayFlags)) {
+    ImGui::PushFont(nullptr, base_font * 1.32F);
+    colored_line(kernel_color(v.active->kernel),
+                 kernel_title(v.active->kernel));
     ImGui::PopFont();
-    text(std::format("{}  |  {}^3 grid  |  {} particles  |  P2G {}",
-                     v.active->scene, v.active->cells,
-                     grouped(v.sim->num_particles()),
-                     strategy_label(v.active->strategy)));
-    const double cpu_ms = v.stats->cpu_avg_ms();
-    std::string line =
-        std::format("{:.0f} fps", cpu_ms > 0.0 ? 1000.0 / cpu_ms : 0.0);
-    if (v.stats->sim_frames() > 0) {
-      line = std::format("GPU {:.3f} ms/substep  |  ",
-                         v.stats->sim_ms_per_substep()) +
-             line;
-    }
-    text(line + std::format("  |  t = {:.2f} s", v.sim->time()));
-    const TimingEntry* self = v.log->find(*v.active);
-    const TimingEntry* other = v.log->counterpart(*v.active);
-    if (self != nullptr && other != nullptr &&
-        self->frames >= kMinCompareFrames &&
-        other->frames >= kMinCompareFrames) {
-      const TimingEntry& q =
-          v.active->kernel == Kernel::Quadratic ? *self : *other;
-      const TimingEntry& ck =
-          v.active->kernel == Kernel::Compact ? *self : *other;
-      colored(kCkColor, std::format("CK / Q = {:.2f}x GPU time per substep",
-                                    ck.mean_ms() / q.mean_ms()));
-    }
-    ImGui::PopTextWrapPos();
+    ImGui::SameLine();
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (em * 0.16F));
+    colored_line(kMutedColor, kernel_subtitle(v.active->kernel));
+
+    colored_line(kMutedColor,
+                 std::format("{} \u00b7 {}\u00b3 \u00b7 {} particles \u00b7 {}",
+                             v.active->scene, v.active->cells,
+                             grouped(v.sim->num_particles()),
+                             strategy_label(v.active->strategy)));
+
+    const std::string gpu_str =
+        sim_frames > 0 ? format_ms_compact(sim_ms) : std::string("measuring");
+    colored_line(
+        kNeutralText,
+        std::format(
+            "GPU {}/substep \u00b7 {:.2f}\u00d7 real time \u00b7 t = {:.2f} s",
+            gpu_str, speed_x, v.sim->time()));
   }
   ImGui::End();
 
-  place(1.0F, 1.0F, 1.0F, 1.0F, em * 0.5F);
-  ImGui::SetNextWindowBgAlpha(0.0F);
-  if (ImGui::Begin("##hint", nullptr, kOverlayFlags)) {
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.7F, 0.7F, 0.75F, 0.55F));
-    ImGui::TextUnformatted(s.show_help ? "" : "Tab: panels   F1: help");
-    ImGui::PopStyleColor();
+  // Bottom-left: same Q vs CK comparison widget as the panel.
+  place(0.0F, 1.0F, 0.0F, 1.0F, em * 0.85F);
+  ImGui::SetNextWindowBgAlpha(0.62F);
+  if (ImGui::Begin("##pres_compare", nullptr, kOverlayFlags)) {
+    draw_compare_widget(v, em * 21.5F);
   }
   ImGui::End();
+
+  // Bottom-right: subtle key reminder (hidden while help is open).
+  if (!s.show_help) {
+    place(1.0F, 1.0F, 1.0F, 1.0F, em * 0.6F);
+    ImGui::SetNextWindowBgAlpha(0.0F);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0F);
+    if (ImGui::Begin("##hint", nullptr, kOverlayFlags)) {
+      ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.75F, 0.78F, 0.84F, 0.65F));
+      ImGui::TextUnformatted("Tab: panels  \u00b7  F1: help");
+      ImGui::PopStyleColor();
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+  }
 }
 
-// PAUSED badge and toast, centred on the window right of `left` (screen x).
-void status_badges(const UiState& s, float left) {
+void status_badges(const UiState& s, float left_x) {
   const float em = ImGui::GetFontSize();
   const bool toast = !s.toast.empty() && ImGui::GetTime() < s.toast_until;
   if (!s.paused && !toast) {
@@ -712,39 +1042,71 @@ void status_badges(const UiState& s, float left) {
   }
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   const float right = vp->WorkPos.x + vp->WorkSize.x;
-  ImGui::SetNextWindowPos(ImVec2((left + right) * 0.5F, vp->WorkPos.y + em),
+  ImGui::SetNextWindowPos(ImVec2((left_x + right) * 0.5F, vp->WorkPos.y + em),
                           ImGuiCond_Always, ImVec2(0.5F, 0.0F));
-  ImGui::SetNextWindowBgAlpha(0.65F);
+  ImGui::SetNextWindowBgAlpha(0.72F);
   if (ImGui::Begin("##badges", nullptr, kOverlayFlags)) {
-    // At most 30 font heights, and never wider than the free space.
-    push_overlay_wrap(std::clamp(((right - left) / em) - 3.0F, 10.0F, 30.0F));
+    push_overlay_wrap(std::clamp(((right - left_x) / em) - 3.0F, 10.0F, 30.0F));
     if (s.paused) {
-      ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.3F);
-      colored(kRestartColor, "PAUSED");
+      ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.25F);
+      colored_line(kRestartColor, "PAUSED");
       ImGui::PopFont();
       ImGui::SameLine();
-      colored(kMutedColor, "Space: play   .: step");
+      colored_line(kMutedColor, "Space: play  \u00b7  .: step");
     }
     if (toast) {
-      colored(s.toast_error ? kErrorColor : ImVec4(1.0F, 1.0F, 1.0F, 1.0F),
-              s.toast);
+      colored_wrapped(s.toast_error ? kErrorColor : kNeutralText, s.toast);
     }
     ImGui::PopTextWrapPos();
   }
   ImGui::End();
 }
 
+void rebuild_scrim(const SimSetup* rebuilding) {
+  if (rebuilding == nullptr) {
+    return;
+  }
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  ImDrawList* fg = ImGui::GetForegroundDrawList();
+  const ImVec2 p0 = vp->Pos;
+  const ImVec2 p1(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y);
+  fg->AddRectFilled(p0, p1, IM_COL32(10, 12, 16, 145));
+
+  const float em = ImGui::GetFontSize();
+  const std::string title =
+      std::format("Rebuilding {} \u00b7 {} \u00b7 {}\u00b3\u2026",
+                  kernel_short(rebuilding->kernel),
+                  strategy_label(rebuilding->strategy), rebuilding->cells);
+  const std::string sub = std::format("Scene: {}", rebuilding->scene);
+  const ImVec2 t_sz = ImGui::CalcTextSize(title.c_str());
+  const ImVec2 s_sz = ImGui::CalcTextSize(sub.c_str());
+  const float box_w = std::max(t_sz.x, s_sz.x) + (em * 2.4F);
+  const float box_h = (em * 3.4F);
+  const ImVec2 c(vp->WorkPos.x + (vp->WorkSize.x * 0.5F),
+                 vp->WorkPos.y + (vp->WorkSize.y * 0.5F));
+  const ImVec2 r0(c.x - (box_w * 0.5F), c.y - (box_h * 0.5F));
+  const ImVec2 r1(c.x + (box_w * 0.5F), c.y + (box_h * 0.5F));
+  fg->AddRectFilled(r0, r1, IM_COL32(22, 25, 32, 245), 8.0F);
+  fg->AddRect(r0, r1, ImGui::GetColorU32(kernel_color(rebuilding->kernel)),
+              8.0F, 0, 1.5F);
+  fg->AddText(ImVec2(c.x - (t_sz.x * 0.5F), r0.y + (em * 0.7F)),
+              ImGui::GetColorU32(kNeutralText), title.c_str());
+  fg->AddText(ImVec2(c.x - (s_sz.x * 0.5F), r0.y + (em * 1.9F)),
+              ImGui::GetColorU32(kMutedColor), sub.c_str());
+}
+
 void help_window(UiState& s) {
   if (!s.show_help) {
     return;
   }
-  const ImGuiViewport* vp = ImGui::GetMainViewport();
-  ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + (vp->WorkSize.x * 0.5F),
-                                 vp->WorkPos.y + (vp->WorkSize.y * 0.5F)),
-                          ImGuiCond_Appearing, ImVec2(0.5F, 0.5F));
-  if (!ImGui::Begin(
-          "Keys and mouse", &s.show_help,
-          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
+  const float em = ImGui::GetFontSize();
+  // Anchored on the right so it never overlaps the panel or presentation
+  // header.
+  place(1.0F, 0.5F, 1.0F, 0.5F, em);
+  if (!ImGui::Begin("Keys and mouse", &s.show_help,
+                    ImGuiWindowFlags_AlwaysAutoResize |
+                        ImGuiWindowFlags_NoCollapse |
+                        ImGuiWindowFlags_NoSavedSettings)) {
     ImGui::End();
     return;
   }
@@ -759,22 +1121,22 @@ void help_window(UiState& s) {
       {"R", "restart the scene"},
       {"[ / ]", "fewer / more substeps per frame"},
       {"K", "switch kernel Q <-> CK (restarts)"},
-      {"1 - 8", "pick a scene (restarts)"},
+      {"1 \u2013 8", "pick scene (2\u00d7 tap if custom material)"},
       {"Tab or P", "presentation mode (hide panels)"},
       {"F11 or F", "fullscreen"},
       {"F1 or H", "this help"},
       {"Esc", "close help, leave presentation mode"},
-      {"Hover", "any control shows what it does"},
+      {"Hover", "any control explains what it does"},
       {"Ctrl-click", "type an exact value into a slider"},
       {"Double-click", "type into a drag field"},
   }};
-  push_overlay_wrap(30.0F);
+  push_overlay_wrap(28.0F);
   if (ImGui::BeginTable(
           "keys", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg)) {
     for (const auto& [key, what] : kKeys) {
       ImGui::TableNextRow();
       ImGui::TableNextColumn();
-      colored(kQColor, key);
+      colored_line(kQColor, key);
       ImGui::TableNextColumn();
       ImGui::TextUnformatted(what);
     }
@@ -820,9 +1182,36 @@ void handle_shortcuts(UiState& state, UiRequests& requests) {
   for (std::size_t i = 0; i < scenes.size() && i < 9; ++i) {
     const auto key = static_cast<ImGuiKey>(ImGuiKey_1 + static_cast<int>(i));
     if (pressed(key)) {
-      SimSetup next = state.setup;
-      next.scene = std::string(scenes[i]);
-      request_setup(state, requests, next);
+      const std::string target_scene(scenes[i]);
+      if (target_scene == state.setup.scene) {
+        continue;
+      }
+      const bool customized =
+          is_material_customized(state.setup.scene, state.live);
+      if (!customized || (state.pending_scene_key == target_scene &&
+                          ImGui::GetTime() < state.pending_scene_until)) {
+        state.pending_scene_key.clear();
+        SimSetup next = state.setup;
+        next.scene = target_scene;
+        const uint32_t raised =
+            smallest_valid_cells_preset(target_scene, next.cells);
+        const bool grid_bumped = raised != next.cells;
+        request_setup(state, requests, next);
+        if (customized) {
+          show_toast(state,
+                     std::format("Scene: {} \u2014 material reset to defaults",
+                                 target_scene));
+        } else if (grid_bumped) {
+          show_toast(state, std::format("Scene: {} (grid raised to {}\u00b3)",
+                                        target_scene, raised));
+        }
+      } else {
+        state.pending_scene_key = target_scene;
+        state.pending_scene_until = ImGui::GetTime() + kSceneConfirmSeconds;
+        show_toast(state, std::format("Custom material active \u2014 press {} "
+                                      "again to switch to {} (resets material)",
+                                      i + 1U, target_scene));
+      }
     }
   }
   if (pressed(ImGuiKey_C)) {
@@ -882,14 +1271,18 @@ void handle_shortcuts(UiState& state, UiRequests& requests) {
 
 void build_ui(const UiView& view, UiState& state, UiRequests& requests,
               VkPresentModeKHR& requested_mode) {
-  float left = ImGui::GetMainViewport()->WorkPos.x;
   if (state.presentation) {
+    state.panel_right_frac = 0.0F;
     presentation_overlay(view, state);
   } else {
-    left = build_panel(view, state, requests, requested_mode);
+    state.panel_right_frac = build_panel(view, state, requests, requested_mode);
   }
-  status_badges(state, left);
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  const float free_left =
+      vp->WorkPos.x + (state.panel_right_frac * vp->WorkSize.x);
+  status_badges(state, free_left);
   help_window(state);
+  rebuild_scrim(view.rebuilding);
 }
 
 }  // namespace ckmpm

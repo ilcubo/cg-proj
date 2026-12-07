@@ -55,18 +55,30 @@ LiveParams live_params_of(const SimParams& params);
 // The live parameters `scene` starts with (SimParams defaults plus
 // apply_scene_params). Throws std::invalid_argument for an unknown scene.
 LiveParams scene_default_live(std::string_view scene);
+// True when `live` differs from `scene_default_live(scene)`.
+bool is_material_customized(std::string_view scene, const LiveParams& live);
 // SimParams for `setup` with `live` on top of the scene's own parameters
 // (pin_x, and E / gravity unless `live` overrides them). Throws
 // std::invalid_argument for an unknown scene.
 SimParams make_sim_params(const SimSetup& setup, const LiveParams& live);
 
-// Why `setup` cannot be built (cells out of range, unknown scene, invalid
-// G-coop width, S-atom without float atomics), or nullopt if it can be tried.
-// Scene geometry that does not fit the grid is only found by make_scene.
+// Minimum grid cells per axis needed for `scene` to fit inside the domain
+// walls / interior cell count.
+uint32_t scene_min_cells(std::string_view scene);
+// Returns `current_cells` if valid for `scene`, else the smallest standard
+// grid preset (>= scene_min_cells).
+uint32_t smallest_valid_cells_preset(std::string_view scene,
+                                     uint32_t current_cells);
+
+// Why `setup` cannot be built (cells out of range, below scene minimum,
+// unknown scene, invalid G-coop width, S-atom without float atomics), or
+// nullopt if it can be tried.
 std::optional<std::string> check_setup(const SimSetup& setup,
                                        bool float_atomics);
 // Why `live` is not a valid material / time step, or nullopt.
 std::optional<std::string> check_live(const LiveParams& live);
+// Maps raw build/Vulkan exceptions to plain messages for the UI.
+std::string human_rebuild_error(std::string_view raw, const SimSetup& setup);
 // `setup` switched to `kernel`; a G-coop width at the old kernel's default
 // follows to the new kernel's default (16 for CK, 32 for Q).
 SimSetup with_kernel(SimSetup setup, Kernel kernel);
@@ -74,15 +86,28 @@ SimSetup with_kernel(SimSetup setup, Kernel kernel);
 std::vector<std::string_view> setup_changes(const SimSetup& from,
                                             const SimSetup& to);
 
-// Short labels used across the panel.
+// Short and descriptive labels used across the panel.
 const char* kernel_short(Kernel kernel);  // "Q" / "CK"
 const char* kernel_long(Kernel kernel);   // "quadratic MLS-MPM" / ...
 const char* strategy_label(Strategy strategy);
-const char* strategy_help(Strategy strategy);  // one line
+const char* strategy_display(Strategy strategy);  // name + short meaning
+const char* strategy_help(Strategy strategy);     // one line
 // "CK, G-coop/16, 64^3" style summary.
 std::string setup_label(const SimSetup& setup);
 // One-line description of a scene (empty for unknown names).
 std::string_view scene_description(std::string_view scene);
+
+// Outcome and plain-English summary of comparing CK against Q on one setup.
+enum class CompareOutcome : uint8_t { CkFaster, CkSlower, Tie };
+struct CompareVerdict {
+  CompareOutcome outcome = CompareOutcome::Tie;
+  std::string sentence;
+};
+CompareVerdict compare_verdict(double q_ms, double ck_ms);
+
+// Compact 2-3 significant-digit formatting for live timings (no jitter).
+std::string format_ms_compact(double ms);
+std::string format_pass_time(double ms);
 
 // Frames each of a Q and a CK entry needs before the panel shows their ratio
 // (fewer samples are too noisy to show an audience).

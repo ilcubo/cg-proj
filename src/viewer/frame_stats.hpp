@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +26,23 @@ struct GpuStat {
   double avg_ms_per_substep = 0.0;  // moving average, simulation scopes only
 };
 
+// Throttled snapshot of FrameStats for text/bars (refreshed ~every 0.5 s so
+// numeric labels do not jitter while the plot tracks every frame).
+struct DisplayGpuStat {
+  std::string name;
+  bool sim = false;
+  double avg_ms = 0.0;
+  double avg_ms_per_substep = 0.0;
+};
+
+struct DisplaySnapshot {
+  bool valid = false;
+  double cpu_avg_ms = 0.0;
+  double sim_ms_per_substep = 0.0;
+  uint64_t sim_frames = 0;
+  std::vector<DisplayGpuStat> gpu;
+};
+
 // True for the viewer's rendering scopes ("points", "imgui"); every other
 // scope is a simulation pass.
 bool is_render_scope(std::string_view name);
@@ -42,6 +60,9 @@ class FrameStats {
   // One frame's scopes; `substeps` is how many substeps that frame recorded
   // (0 when paused: then only the render scopes are present).
   void add_gpu(const std::vector<TimedScope>& frame_scopes, uint32_t substeps);
+  // Latches `display()` immediately on the first simulation sample / scope
+  // change, and otherwise only once per `interval_s` seconds.
+  void update_display(double now_s, double interval_s = 0.5);
   // Forgets everything (after the simulation is rebuilt: other passes).
   void reset() { *this = FrameStats{}; }
 
@@ -51,6 +72,7 @@ class FrameStats {
                              : cpu_sum_ms_ / static_cast<double>(cpu_samples_);
   }
   [[nodiscard]] const std::vector<GpuStat>& gpu() const { return gpu_; }
+  [[nodiscard]] const DisplaySnapshot& display() const { return display_; }
 
   // Frames that ran simulation substeps since the last reset().
   [[nodiscard]] uint64_t sim_frames() const { return sim_frames_; }
@@ -82,6 +104,8 @@ class FrameStats {
   std::array<float, kHistory> history_{};
   std::size_t history_next_ = 0;
   std::size_t history_count_ = 0;
+  DisplaySnapshot display_;
+  std::optional<double> last_display_time_;
 };
 
 }  // namespace ckmpm

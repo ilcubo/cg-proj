@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 struct SDL_Window;
 union SDL_Event;
@@ -25,7 +26,7 @@ class ImGuiLayer {
   ImGuiLayer(const ImGuiLayer&) = delete;
   ImGuiLayer& operator=(const ImGuiLayer&) = delete;
 
-  // Base font size in points at scale 1 (the embedded vector font).
+  // Base font size in points at scale 1 (the embedded Roboto Medium font).
   static constexpr float kBaseFontSize = 16.0F;
 
   // The window's UI content scale: the display scale (e.g. 1.5 for 150 %)
@@ -45,6 +46,7 @@ class ImGuiLayer {
  private:
   VkDevice device_ = VK_NULL_HANDLE;
   VkDescriptorPool pool_ = VK_NULL_HANDLE;
+  std::vector<uint8_t> font_bytes_;  // must outlive ImGui::DestroyContext()
   bool context_created_ = false;
   bool sdl_initialized_ = false;
   bool vulkan_initialized_ = false;

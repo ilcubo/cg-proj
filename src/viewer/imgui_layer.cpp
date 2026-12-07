@@ -2,6 +2,8 @@
 
 #include "gpu/context.hpp"
 
+#include <ckmpm/fonts.hpp>
+
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_vulkan.h>
@@ -19,7 +21,8 @@ namespace ckmpm {
 
 namespace {
 
-// Dark theme with a muted blue accent; shapes slightly rounded.
+// Dark theme with subtle slate surfaces so Q blue and CK orange carry the
+// visual emphasis.
 void apply_theme(ImGuiStyle& style) {
   ImGui::StyleColorsDark(&style);
   style.WindowRounding = 6.0F;
@@ -29,31 +32,35 @@ void apply_theme(ImGuiStyle& style) {
   style.GrabRounding = 4.0F;
   style.TabRounding = 4.0F;
   style.ScrollbarRounding = 6.0F;
-  style.WindowBorderSize = 0.0F;
+  style.WindowBorderSize = 1.0F;
   style.FrameBorderSize = 0.0F;
-  style.WindowPadding = ImVec2(10.0F, 10.0F);
+  style.WindowPadding = ImVec2(10.0F, 8.0F);
   style.FramePadding = ImVec2(6.0F, 4.0F);
-  style.ItemSpacing = ImVec2(8.0F, 6.0F);
+  style.ItemSpacing = ImVec2(7.0F, 5.0F);
+  style.CellPadding = ImVec2(4.0F, 3.0F);
   style.WindowTitleAlign = ImVec2(0.0F, 0.5F);
   ImVec4* c = style.Colors;
-  c[ImGuiCol_WindowBg] = ImVec4(0.09F, 0.10F, 0.12F, 0.94F);
-  c[ImGuiCol_PopupBg] = ImVec4(0.10F, 0.11F, 0.13F, 0.97F);
-  c[ImGuiCol_TitleBg] = ImVec4(0.09F, 0.10F, 0.12F, 1.0F);
-  c[ImGuiCol_TitleBgActive] = ImVec4(0.13F, 0.16F, 0.21F, 1.0F);
-  c[ImGuiCol_FrameBg] = ImVec4(0.16F, 0.18F, 0.22F, 1.0F);
-  c[ImGuiCol_FrameBgHovered] = ImVec4(0.22F, 0.26F, 0.32F, 1.0F);
-  c[ImGuiCol_FrameBgActive] = ImVec4(0.26F, 0.31F, 0.39F, 1.0F);
-  c[ImGuiCol_Header] = ImVec4(0.18F, 0.22F, 0.29F, 1.0F);
-  c[ImGuiCol_HeaderHovered] = ImVec4(0.24F, 0.30F, 0.40F, 1.0F);
-  c[ImGuiCol_HeaderActive] = ImVec4(0.28F, 0.36F, 0.48F, 1.0F);
-  c[ImGuiCol_Button] = ImVec4(0.20F, 0.25F, 0.33F, 1.0F);
-  c[ImGuiCol_ButtonHovered] = ImVec4(0.27F, 0.34F, 0.45F, 1.0F);
-  c[ImGuiCol_ButtonActive] = ImVec4(0.32F, 0.41F, 0.55F, 1.0F);
+  c[ImGuiCol_WindowBg] = ImVec4(0.085F, 0.095F, 0.115F, 0.94F);
+  c[ImGuiCol_PopupBg] = ImVec4(0.10F, 0.11F, 0.135F, 0.98F);
+  c[ImGuiCol_Border] = ImVec4(0.20F, 0.23F, 0.28F, 0.70F);
+  c[ImGuiCol_TitleBg] = ImVec4(0.085F, 0.095F, 0.115F, 1.0F);
+  c[ImGuiCol_TitleBgActive] = ImVec4(0.11F, 0.13F, 0.16F, 1.0F);
+  c[ImGuiCol_FrameBg] = ImVec4(0.15F, 0.17F, 0.21F, 1.0F);
+  c[ImGuiCol_FrameBgHovered] = ImVec4(0.20F, 0.23F, 0.29F, 1.0F);
+  c[ImGuiCol_FrameBgActive] = ImVec4(0.24F, 0.28F, 0.35F, 1.0F);
+  // Collapsible section headers stay quiet so action buttons and Q/CK stand
+  // out.
+  c[ImGuiCol_Header] = ImVec4(0.13F, 0.15F, 0.19F, 0.90F);
+  c[ImGuiCol_HeaderHovered] = ImVec4(0.18F, 0.21F, 0.27F, 1.0F);
+  c[ImGuiCol_HeaderActive] = ImVec4(0.22F, 0.26F, 0.34F, 1.0F);
+  c[ImGuiCol_Button] = ImVec4(0.19F, 0.23F, 0.30F, 1.0F);
+  c[ImGuiCol_ButtonHovered] = ImVec4(0.25F, 0.30F, 0.39F, 1.0F);
+  c[ImGuiCol_ButtonActive] = ImVec4(0.29F, 0.36F, 0.47F, 1.0F);
   c[ImGuiCol_CheckMark] = ImVec4(0.55F, 0.75F, 1.0F, 1.0F);
   c[ImGuiCol_SliderGrab] = ImVec4(0.45F, 0.62F, 0.88F, 1.0F);
   c[ImGuiCol_SliderGrabActive] = ImVec4(0.55F, 0.75F, 1.0F, 1.0F);
-  c[ImGuiCol_Separator] = ImVec4(0.25F, 0.27F, 0.32F, 1.0F);
-  c[ImGuiCol_TableHeaderBg] = ImVec4(0.15F, 0.17F, 0.21F, 1.0F);
+  c[ImGuiCol_Separator] = ImVec4(0.22F, 0.25F, 0.30F, 0.85F);
+  c[ImGuiCol_TableHeaderBg] = ImVec4(0.13F, 0.15F, 0.19F, 1.0F);
   c[ImGuiCol_PlotLines] = ImVec4(0.55F, 0.75F, 1.0F, 1.0F);
 }
 
@@ -97,8 +104,21 @@ ImGuiLayer::ImGuiLayer(GpuContext& context, SDL_Window* window,
   context_created_ = true;
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr;  // no imgui.ini next to the executable
-  // The embedded vector font stays sharp at any size (HiDPI, projector).
-  io.Fonts->AddFontDefaultVector();
+
+  // Embedded proportional sans (Roboto Medium): supports Greek/superscript
+  // glyphs and uniform tabular figure widths, loaded dynamically on demand.
+  font_bytes_.assign(fonts::Roboto_Medium_ttf.begin(),
+                     fonts::Roboto_Medium_ttf.end());
+  ImFontConfig font_cfg{};
+  font_cfg.FontDataOwnedByAtlas = false;
+  font_cfg.OversampleH = 2;
+  font_cfg.OversampleV = 2;
+  if (io.Fonts->AddFontFromMemoryTTF(font_bytes_.data(),
+                                     static_cast<int>(font_bytes_.size()), 0.0F,
+                                     &font_cfg) == nullptr) {
+    io.Fonts->AddFontDefaultVector();
+  }
+
   base_style_ = std::make_unique<ImGuiStyle>();
   apply_theme(*base_style_);
   base_style_->FontSizeBase = kBaseFontSize;

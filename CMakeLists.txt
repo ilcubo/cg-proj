@@ -28,6 +28,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(Dependencies)
 include(Shaders)
+include(Fonts)
 include(CheckCXXSourceCompiles)
 
 enable_testing()
@@ -98,6 +99,8 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/points.frag
     shaders/box.vert
     shaders/box.frag)
+ckmpm_add_fonts(TARGET ckmpm_core SOURCES
+    ${imgui_SOURCE_DIR}/misc/fonts/Roboto-Medium.ttf)
 ckmpm_set_warnings(ckmpm_core)
 
 # --- ckmpm: the application -------------------------------------------------

@@ -2,13 +2,15 @@
 
 How the interactive viewer (`ckmpm` without `--run` / `--selftest`) is driven
 from the GUI, for live demos and the presentation. Rendering details (swapchain,
-colour encoding, point pass) are in [rendering.md](rendering.md).
+colour encoding, sphere impostors, floor grid) are in [rendering.md](rendering.md).
 
-Code: `src/viewer/ui.{hpp,cpp}` (ImGui windows and keys),
-`src/viewer/demo_state.{hpp,cpp}` (settings, validation, session log; no ImGui,
-unit-tested in `tests/test_demo_state.cpp`), `src/viewer/frame_stats.{hpp,cpp}`
-(timer statistics, also tested there), `src/viewer/viewer.cpp` (frame loop that
-applies the requests), `GpuSimulator::set_live_params`
+Code: `src/viewer/ui.{hpp,cpp}` (ImGui windows, overlays, keys),
+`src/viewer/demo_state.{hpp,cpp}` (settings, scene minimums, formatting, verdict,
+session log; no ImGui, unit-tested in `tests/test_demo_state.cpp`),
+`src/viewer/frame_stats.{hpp,cpp}` (EMA timer statistics + 0.5 s display
+snapshot throttling, also tested there), `src/viewer/imgui_layer.{hpp,cpp}`
+(theme, HiDPI scale, embedded Roboto Medium font), `src/viewer/viewer.cpp`
+(frame loop and 1-frame deferred rebuild scrim), `GpuSimulator::set_live_params`
 (`src/sim/gpu_simulator.cpp`).
 
 | Panel | Presentation mode | Help (F1) |
@@ -22,83 +24,68 @@ The numbers in these images come from a debug build on Iris Xe in
 power-saving mode with validation on; they illustrate the UI and are not
 results.
 
-## What the panel does
+## Layout and controls
 
-The panel is docked on the left, full height, 22 font heights wide, slightly
-translucent. Every control has a one-line tooltip. Sections:
+The panel is docked on the left, full height, 23 font heights wide, with the
+3D view centred on the remaining free area (`OrbitCamera::view_proj`
+principal-point offset `panel_right_frac`). Everything visible at startup fits
+within `1280×800` logical without scrolling:
 
-| Section | Contents | Applies |
+| Region | Contents | Applies |
 |---|---|---|
-| (top, always shown) | method name in its colour (Q blue, CK orange), scene, grid, particle count, simulated time, step, dt; Play/Pause, Step, Restart; substeps per frame (1–32, default 8 as in spec §9) with the simulated time per frame and the simulated / real time ratio; a red line if the validation layers reported errors | playback: immediately |
-| Scene and method | scene (with a description), kernel Q / CK, P2G strategy (S-atom greyed out without float atomics), G-coop width (only for G-coop; the kernel's default is marked), grid cells (presets 16–128 or any value 8–256, applied on Enter) | **rebuild and restart** |
-| Material and time step (collapsed) | E (Pa), nu, rho (kg/m^3), gravity vector (m/s^2) with Earth / zero-g buttons, CFL number or a fixed dt (s); derived dt and wave speed; "Reset to scene defaults" | **live**, no restart |
-| Q vs CK, this session | CK / Q ratio of the mean GPU time per substep for the current scene, grid and strategy once both kernels have at least 60 logged frames; table of every setup measured in this session | — |
-| Performance | frame interval and fps; simulation GPU ms per substep and per frame; plot of the last 240 frames; one bar per simulation pass (ms per substep); point and ImGui pass times | — |
-| View (collapsed) | point size, auto-rotate and its speed, UI scale, reset camera, presentation mode, fullscreen | immediately |
-| Device (collapsed) | GPU, driver, validation state and error count, float-atomic support, simulation buffer memory, swapchain size, present mode | present mode: next frame |
+| **Pinned top** | active method title + subtitle (`CK-MPM` orange / `Quadratic MLS-MPM` blue), two-segment `Q quadratic` / `CK compact` toggle, 2-column left-labelled setup (`Scene`, `Grid` chips `16–128` + `…` custom popup `8–256`, `P2G transfer` with inline meanings, `Group width` for G-coop), compact `Simulation` & `Progress` summary (`× real time`), Play/Pause, Step, Restart, and `Substeps` slider (1–32, default 8) | playback: immediately; setup: **rebuild** |
+| **Scrollable middle** (collapsed by default) | `Material & Δt · live` (E, ν, ρ, gravity vector + Earth/Zero-g, CFL or fixed Δt, derived Δt and wave speed, Reset); `Performance` (0.5 s throttled GPU ms/substep & pass bars in µs/ms + live frame plot); `Session log (N)` (5-row scrollable history + Clear); `View` (point size, auto-rotate, UI scale, camera, fullscreen); `Device` (GPU, driver, validation errors, float atomics, memory, swapchain, present mode) | live material: **no restart**; view: immediately |
+| **Pinned bottom** | `Q vs CK` comparison card (Q blue and CK orange bars on a shared scale, plain verdict sentence `"CK is X% faster than Q"` / `"slower"` after 60 frames each, one-line `"Live, timers on · bench & accuracy: docs/results/"` caveat) and `F1 Help` / `Tab Present` buttons | — |
 
-### Rebuild vs live
-- **Rebuild** (scene, kernel, strategy, G-coop width, cells): these change
-  buffer sizes, pipelines or the particle set. The loop checks the setup
-  (`check_setup`: cells in [8, 256], known scene, valid width, float atomics
-  for S-atom), builds the new `GpuSimulator` and `PointRenderer` while the old
-  ones still exist, then waits for the GPU (`vkDeviceWaitIdle`), drops the
-  timer results still in flight and replaces them. If anything throws (for
-  example `cantilever` needs at least 24 cells; out of memory), the old
-  simulation keeps running, the widgets go back to its setup and the error is
-  shown in the panel and as a red notification. Building first briefly holds
-  both simulations in GPU memory; that is the price of never ending up with no
-  simulation.
-- **Scene change resets the material** to that scene's defaults
-  (`scene_default_live`: `SimParams` defaults plus `apply_scene_params`, e.g.
-  E = 5 MPa for `cantilever-small`, g = 0 for the impact scenes). Changing only
-  kernel, strategy or cells keeps the material the user set.
+### Rebuild vs live, scrim, and error handling
+- **Scene minimum grid sizes:** `check_setup` knows each scene's minimum cell
+  count (`block` 15, `jelly`/`jelly-wall`/`clustered` 8,
+  `cantilever`/`cantilever-small`/`jelly-collide` 24, `uniform` 31). Grid
+  presets below the active scene's minimum are greyed out with a tooltip;
+  switching to a scene with a larger minimum automatically raises the grid to
+  the smallest valid preset.
+- **1-frame rebuild scrim:** valid setup changes queue `PendingRebuild` so
+  the viewer renders one frame with a dimmed viewport scrim
+  (`"Rebuilding CK · G-link · 128³…"`) before blocking on `build_sim`.
+- **Safe failure:** the new `GpuSimulator` and `PointRenderer` are built before
+  the old ones are destroyed. Failures (for example missing float atomics for
+  S-atom, or out of memory) keep the old simulation running, restore the
+  widgets, and show a plain-English message (`human_rebuild_error`; raw text
+  stays in the tooltip and verbose log).
+- **Scene change resets material** to `scene_default_live`; changing only
+  kernel, strategy, or grid keeps the user's live parameters.
 - **Kernel switch with G-coop:** a width at the old kernel's default moves to
-  the new kernel's default (32 for Q, 16 for CK, `with_kernel`); a width the
-  user picked stays.
-- **Live** (E, nu, rho, gravity, CFL / fixed dt): only the uniform buffer
-  changes. The loop waits for the GPU, then `GpuSimulator::set_live_params`
-  recomputes `Derived` and re-uploads the uniforms; the particles and the step
-  counter are kept. Simulated time continues at the new dt
-  (`time = time_base + (step - step_base) * dt`, both bases reset to 0 by
-  `upload()`, so `--run` keeps computing `step * dt` exactly as before).
-  `set_live_params` throws if anything that needs a rebuild differs. While a
-  slider is dragged this waits for the GPU once per frame; acceptable for a
-  demo, and nothing is timed for results here.
-- **Restart** re-uploads the scene's initial particles and keeps every
-  setting, including the live material.
+  the new kernel's default (`32` for Q, `16` for CK, `with_kernel`); custom
+  widths stay.
+- **Live** (E, ν, ρ, gravity, CFL / fixed Δt): waits for GPU idle, calls
+  `GpuSimulator::set_live_params`, and continues without resetting particles or
+  step counts (`time = time_base + (step - step_base) * dt`).
 
 ### What the timings are
 All numbers come from the existing `GpuTimer` scopes (one per pass per
 substep, plus `points` and `imgui`), resolved after each frame's fence:
 
-- Per pass: the scopes with the same name in a frame are summed (CK's two
-  grids, every substep), divided by the frame's substeps, and averaged with an
-  exponential moving average (weight 0.05).
-- Simulation GPU ms per substep: the sum of all simulation scopes in a frame
-  divided by its substeps. Timestamps between passes add a small overhead, so
-  this is higher than `--run --no-pass-timers`; the panel says so and points
-  to `docs/results/`.
-- Session log ("Q vs CK"): every frame that ran substeps adds its ms per
-  substep to the entry of the current setup, except the first 10 frames after a
-  rebuild (warm-up). Q and CK entries pair up when scene, cells and strategy
-  match (for G-coop: equal widths, or each kernel at its default). The ratio
-  is shown only when both have at least 60 frames. Everything resets when the
-  viewer closes; nothing is written to disk.
-- A rebuild clears the statistics, so the `--frames` summary printed at exit
-  covers the last setup only (unchanged when the panel is not touched).
+- **Display smoothing:** `FrameStats::update_display` latches numbers every
+  `0.5 s` (and immediately on the first simulation frame after a rebuild) so
+  text labels and pass bars do not jitter frame-to-frame, while the history plot
+  tracks every frame's EMA sample (weight `0.05`).
+- **Session log ("Q vs CK"):** every frame running substeps adds its ms per
+  substep after 10 warm-up frames. Q and CK pair on matching scene, cells, and
+  strategy (for G-coop: equal widths, or each kernel at its default). The
+  verdict appears once both have at least `60` logged frames. Everything resets
+  when the viewer closes.
 
 ## Presentation mode
-`Tab` or `P` (or `--presentation` at start) hides the panel and enlarges the
-whole UI by 1.5x. A translucent overlay at the top left shows the method in its
-colour, scene, grid, particles, P2G strategy, GPU ms per substep, fps and
-simulated time, plus the CK / Q ratio once measured. A faint hint at the bottom
-right names the keys for the panel and help. A "PAUSED" badge and short
-notifications (rebuilds, errors) appear at the top centre in both modes.
+`Tab` or `P` (or `--presentation`) hides the panel, sets the UI scale to
+`1.5×`, and centres the 3D view on the full window. A top-left badge shows the
+method in its colour, scene, grid, particles, strategy, GPU ms/substep,
+real-time multiplier, and simulated time (no vsync-capped fps). The bottom-left
+card renders the exact same `Q vs CK` bar widget and colour rule as the panel.
+`F1` opens the shortcut reference anchored to the right side so it does not
+overlap the badges.
 
 ## Keys and mouse
-Shown in the help window (`F1` or `H`). Keys are ignored only while a text
-field is being edited.
+Shown in the help window (`F1` or `H`). Ignored while editing a text field.
 
 | Input | Action |
 |---|---|
@@ -109,47 +96,35 @@ field is being edited.
 | `.` or `N` | step one frame of substeps (pauses) |
 | `R` | restart the scene |
 | `[` / `]` | fewer / more substeps per frame |
-| `K` | switch kernel (rebuild) |
-| `1`–`8` | pick a scene in `scene_names()` order (rebuild) |
+| `K` | switch kernel Q / CK (restarts) |
+| `1`–`8` | pick a scene in `scene_names()` order (2-tap confirm if live material was customized) |
 | `Tab` or `P` | presentation mode |
 | `F11` or `F` | fullscreen |
 | `Esc` | close help, then leave presentation mode |
 
-## Scaling (HiDPI, projector)
-- The window is created with `SDL_WINDOW_HIGH_PIXEL_DENSITY`, so on scaled
-  Wayland/macOS displays the swapchain has the full pixel size. The particle
-  square size is multiplied by the pixel density so it looks the same.
-- ImGui uses its embedded vector font (sharp at any size) at 16 pt. The UI
-  scale is the window's content scale (`SDL_GetWindowDisplayScale /
-  SDL_GetWindowPixelDensity`, so 1.5 for a 150 % Windows desktop) times the
-  user's "UI scale" (0.75–2.5) times 1.5 in presentation mode. Spacing is
-  rescaled from a copy of the unscaled theme (`ImGuiLayer::set_scale`) when
-  any factor changes. The panel is laid out again whenever the window size or
-  the scale changes.
+## Font and HiDPI scaling
+- **Typography:** `cmake/Fonts.cmake` embeds Dear ImGui's bundled
+  `Roboto-Medium.ttf` (Apache-2.0, 159 KiB, uniform tabular digit widths and
+  Greek/superscript coverage: `ν`, `ρ`, `Δt`, `µs`, `³`, `×`, `·`). Loaded
+  via `AddFontFromMemoryTTF` into Dear ImGui's dynamic font atlas at 16 pt
+  base size; `ImGuiLayer::set_scale` applies `content_scale * ui_scale * 1.5`
+  (in presentation mode).
+- **Window:** created with `SDL_WINDOW_HIGH_PIXEL_DENSITY`; particle diameter
+  scales by pixel density so points look consistent across 1× and 2× displays.
 - No `imgui.ini` is written: every start has the same clean layout.
 
-## Command line (unchanged behaviour)
-The CLI still sets the starting scene, kernel, strategy, G-coop width and
-cells; every existing option works as before. Two viewer-only options were
-added:
-- `--presentation`: start in presentation mode.
-- `--exercise-ui`: a verification aid like `--exercise-window`. It drives 23
-  panel actions through the same `UiState` / `UiRequests` path as the mouse,
-  every 45 loop iterations: kernel CK, G-coop, width 8, G-cser, S-atom (fails
-  cleanly without float atomics), G-link at 48 cells, scene `jelly`, live
-  material and fixed dt, 1 and 32 substeps, pause / step / play, restart,
-  scene defaults, presentation and help on / off, UI scale 1.5 with 5 px points
-  and auto-rotate, an invalid setup (`cantilever` at 8 cells, must fail and keep
-  running), back to the start setup, and the start setup on the other kernel.
-  With `--frames` the run lasts until both the frame count and the script are
-  done, and validation errors fail it as before.
+## Command line and verification
+All CLI options still set the initial scene, kernel, strategy, G-coop width,
+and cells; `--presentation` and `--exercise-ui` remain viewer-only options.
 
 Checked on Iris Xe (Mesa 26.3.1, debug build, `--require-validation`):
-`--frames 1500 --exercise-ui` and `--frames 400 --exercise-window`, both 0
+`make test`, `make selftest` (with `VK_KHRONOS_VALIDATION_SYNCVAL_SHADER_ACCESSES_HEURISTIC=1`),
+`--frames 1300 --exercise-ui`, and `--frames 400 --exercise-window`: all `0`
 validation errors.
 
 ## Not done
 - Colour by speed: the point shader reads positions only (see
   [rendering.md](rendering.md)).
-- Time scrubbing / rewinding: not needed for the talk.
+- Time scrubbing / rewinding, icon glyphs, and a 1-click auto-compare macro:
+  not included.
 - The panel layout is not saved between runs (deliberate).

@@ -74,4 +74,29 @@ void FrameStats::add_gpu(const std::vector<TimedScope>& frame_scopes,
   history_count_ = std::min(history_count_ + 1, kHistory);
 }
 
+void FrameStats::update_display(double now_s, double interval_s) {
+  const bool first_sim = display_.sim_frames == 0 && sim_frames_ > 0;
+  const bool scopes_changed = display_.gpu.size() != gpu_.size();
+  const bool interval_elapsed =
+      !last_display_time_ || (now_s - *last_display_time_) >= interval_s;
+  if (display_.valid && !first_sim && !scopes_changed && !interval_elapsed) {
+    return;
+  }
+  display_.valid = true;
+  display_.cpu_avg_ms = cpu_avg_ms_;
+  display_.sim_ms_per_substep = avg_sim_ms_per_substep_;
+  display_.sim_frames = sim_frames_;
+  display_.gpu.clear();
+  display_.gpu.reserve(gpu_.size());
+  for (const GpuStat& g : gpu_) {
+    display_.gpu.push_back(DisplayGpuStat{
+        .name = g.name,
+        .sim = g.sim,
+        .avg_ms = g.avg_ms,
+        .avg_ms_per_substep = g.avg_ms_per_substep,
+    });
+  }
+  last_display_time_ = now_s;
+}
+
 }  // namespace ckmpm

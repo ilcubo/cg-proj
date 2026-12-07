@@ -54,7 +54,8 @@ struct OrbitCamera {
                           kMinDistance, kMaxDistance);
   }
 
-  [[nodiscard]] glm::mat4 view_proj(double domain, VkExtent2D extent) const {
+  [[nodiscard]] glm::mat4 view_proj(double domain, VkExtent2D extent,
+                                    float center_x_ndc = 0.0F) const {
     const auto l = static_cast<float>(domain);
     const glm::vec3 target = glm::vec3(0.5F) * l;
     const float cp = std::cos(pitch);
@@ -68,6 +69,9 @@ struct OrbitCamera {
     glm::mat4 proj = glm::perspectiveRH_ZO(glm::radians(45.0F), aspect,
                                            0.01F * l, 20.0F * l);
     proj[1][1] *= -1.0F;
+    // Shift projected centre right by center_x_ndc (in [-1, 1] NDC) so the
+    // simulation centres in the free area right of the docked side panel.
+    proj[2][0] -= center_x_ndc;
     return proj * view;
   }
 };

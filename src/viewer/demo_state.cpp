@@ -3,6 +3,7 @@
 #include "sim/scene.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <iterator>
@@ -23,6 +24,13 @@ bool finite(const glm::dvec3& v) {
   return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 
+bool contains_any(std::string_view haystack,
+                  std::initializer_list<std::string_view> needles) {
+  return std::ranges::any_of(needles, [haystack](std::string_view needle) {
+    return haystack.contains(needle);
+  });
+}
+
 }  // namespace
 
 LiveParams live_params_of(const SimParams& params) {
@@ -38,6 +46,10 @@ LiveParams scene_default_live(std::string_view scene) {
   SimParams p{};
   apply_scene_params(p, scene);
   return live_params_of(p);
+}
+
+bool is_material_customized(std::string_view scene, const LiveParams& live) {
+  return live != scene_default_live(scene);
 }
 
 SimParams make_sim_params(const SimSetup& setup, const LiveParams& live) {
@@ -56,6 +68,38 @@ SimParams make_sim_params(const SimSetup& setup, const LiveParams& live) {
   return p;
 }
 
+uint32_t scene_min_cells(std::string_view scene) {
+  if (scene == "block") {
+    return 15;
+  }
+  if (scene == "jelly" || scene == "jelly-wall" || scene == "clustered") {
+    return 8;
+  }
+  if (scene == "cantilever" || scene == "cantilever-small" ||
+      scene == "jelly-collide") {
+    return 24;
+  }
+  if (scene == "uniform") {
+    return 31;
+  }
+  return kMinViewerCells;
+}
+
+uint32_t smallest_valid_cells_preset(std::string_view scene,
+                                     uint32_t current_cells) {
+  const uint32_t min_cells = scene_min_cells(scene);
+  if (current_cells >= min_cells) {
+    return current_cells;
+  }
+  constexpr std::array<uint32_t, 6> kPresets{16, 32, 48, 64, 96, 128};
+  for (const uint32_t preset : kPresets) {
+    if (preset >= min_cells) {
+      return preset;
+    }
+  }
+  return min_cells;
+}
+
 std::optional<std::string> check_setup(const SimSetup& setup,
                                        bool float_atomics) {
   if (!known_scene(setup.scene)) {
@@ -65,6 +109,11 @@ std::optional<std::string> check_setup(const SimSetup& setup,
     return std::format("grid cells must be in [{}, {}], got {}",
                        kMinViewerCells, kMaxViewerCells, setup.cells);
   }
+  const uint32_t min_cells = scene_min_cells(setup.scene);
+  if (setup.cells < min_cells) {
+    return std::format("{} needs at least {} cells per axis (got {})",
+                       setup.scene, min_cells, setup.cells);
+  }
   if (setup.strategy == Strategy::GCoop &&
       !valid_coop_width(setup.coop_width)) {
     return std::format("G-coop width must be 8, 16, 32, 64 or 128, got {}",
@@ -72,7 +121,7 @@ std::optional<std::string> check_setup(const SimSetup& setup,
   }
   if (setup.strategy == Strategy::SAtom && !float_atomics) {
     return std::string(
-        "S-atom needs shaderBufferFloat32AtomicAdd, which this GPU lacks");
+        "S-atom requires float atomic add, which this GPU does not support");
   }
   return std::nullopt;
 }
@@ -98,6 +147,27 @@ std::optional<std::string> check_live(const LiveParams& live) {
     return std::string("fixed dt must be > 0");
   }
   return std::nullopt;
+}
+
+std::string human_rebuild_error(std::string_view raw, const SimSetup& setup) {
+  if (contains_any(raw, {"OUT_OF_DEVICE_MEMORY", "OUT_OF_HOST_MEMORY",
+                         "vmaCreate", "out of memory"})) {
+    return std::format("Not enough GPU memory for {}\u00b3; try a smaller grid",
+                       setup.cells);
+  }
+  if (contains_any(raw, {"make_block", "outside the walls", "probe scene",
+                         "uniform probe", "clump side"})) {
+    return std::format("{} needs at least {} cells per axis", setup.scene,
+                       scene_min_cells(setup.scene));
+  }
+  if (contains_any(raw, {"shaderBufferFloat32AtomicAdd", "float atomics"})) {
+    return {
+        "S-atom requires float atomic add, which this GPU does not support"};
+  }
+  if (raw.empty()) {
+    return {"Rebuild failed; kept the active simulation"};
+  }
+  return std::string(raw);
 }
 
 SimSetup with_kernel(SimSetup setup, Kernel kernel) {
@@ -148,6 +218,20 @@ const char* strategy_label(Strategy strategy) {
       return "G-cser";
     case Strategy::SAtom:
       return "S-atom";
+  }
+  return "?";
+}
+
+const char* strategy_display(Strategy strategy) {
+  switch (strategy) {
+    case Strategy::GLink:
+      return "G-link \u2014 gather, linked lists";
+    case Strategy::GCoop:
+      return "G-coop \u2014 gather, cooperative";
+    case Strategy::GCser:
+      return "G-cser \u2014 gather, contiguous serial";
+    case Strategy::SAtom:
+      return "S-atom \u2014 scatter, float atomics";
   }
   return "?";
 }
@@ -203,6 +287,54 @@ std::string_view scene_description(std::string_view scene) {
     return "Two jelly cubes collide head-on at 2.5 m/s each, no gravity";
   }
   return {};
+}
+
+CompareVerdict compare_verdict(double q_ms, double ck_ms) {
+  if (!(q_ms > 0.0) || !(ck_ms > 0.0) || !std::isfinite(q_ms) ||
+      !std::isfinite(ck_ms)) {
+    return CompareVerdict{.outcome = CompareOutcome::Tie,
+                          .sentence = "Waiting for valid timings"};
+  }
+  const double rel = (q_ms - ck_ms) / q_ms;
+  if (std::abs(rel) <= 0.005) {
+    return CompareVerdict{.outcome = CompareOutcome::Tie,
+                          .sentence = "CK and Q match (~0%)"};
+  }
+  if (ck_ms < q_ms) {
+    const double pct = rel * 100.0;
+    std::string text = pct >= 10.0
+                           ? std::format("CK is {:.0f}% faster than Q", pct)
+                           : std::format("CK is {:.1f}% faster than Q", pct);
+    return CompareVerdict{.outcome = CompareOutcome::CkFaster,
+                          .sentence = std::move(text)};
+  }
+  const double ratio = ck_ms / q_ms;
+  return CompareVerdict{
+      .outcome = CompareOutcome::CkSlower,
+      .sentence = std::format("CK is {:.2f}\u00d7 slower than Q", ratio)};
+}
+
+std::string format_ms_compact(double ms) {
+  if (!(ms >= 0.0) || !std::isfinite(ms)) {
+    return "—";
+  }
+  if (ms < 10.0) {
+    return std::format("{:.2f} ms", ms);
+  }
+  if (ms < 100.0) {
+    return std::format("{:.1f} ms", ms);
+  }
+  return std::format("{:.0f} ms", ms);
+}
+
+std::string format_pass_time(double ms) {
+  if (!(ms >= 0.0) || !std::isfinite(ms)) {
+    return "—";
+  }
+  if (ms < 1.0) {
+    return std::format("{:.0f} \u00b5s", ms * 1000.0);
+  }
+  return format_ms_compact(ms);
 }
 
 bool comparable_across_kernels(const SimSetup& a, const SimSetup& b) {

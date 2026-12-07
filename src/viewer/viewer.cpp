@@ -391,15 +391,16 @@ std::string apply_ui_action(UiAction action, UiState& state,
       return "help off, presentation mode off";
     case UiAction::ScaleAndPoints:
       state.ui_scale = 1.5F;
-      state.point_pixels = 5.0F;
+      state.point_pixels = 6.0F;
       state.auto_rotate = true;
-      return "UI scale 1.5, 5 px points, auto-rotate";
+      return "UI scale 1.5, 6 px points, auto-rotate";
     case UiAction::BadSetup:
       next.scene = "cantilever";
       next.cells = 8;
       return setup("cantilever at 8 cells (expected to fail)");
     case UiAction::BackToStart:
       state.ui_scale = 1.0F;
+      state.point_pixels = kViewerDefaultPointPixels;
       state.substeps = kDefaultSubstepsPerFrame;
       state.auto_rotate = false;
       next = start;
@@ -470,6 +471,7 @@ struct SimView {
   glm::vec3 box_lo;
   glm::vec3 box_hi;
   float point_pixels;
+  PointStyle point_style;
 };
 
 // Records one frame: the simulation substeps (unless paused), the particles
@@ -511,7 +513,8 @@ void record_frame(VkDevice device, Frame& frame, const Swapchain& swapchain,
   const uint32_t points_scope = timer.begin(cmd, "points");
   begin_rendering(cmd, image_view, extent, VK_ATTACHMENT_LOAD_OP_CLEAR);
   view.points->record(cmd, view.sim->num_particles(), view.view_proj, extent,
-                      view.box_lo, view.box_hi, view.point_pixels);
+                      view.box_lo, view.box_hi, view.point_pixels,
+                      view.point_style);
   vkCmdEndRendering(cmd);
   timer.end(cmd, points_scope);
 
@@ -629,6 +632,13 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
   log_swapchain("created");
 
   FrameStats stats;
+  struct PendingRebuild {
+    SimSetup setup;
+    LiveParams live;
+    bool drawn = false;
+  };
+  std::optional<PendingRebuild> pending_rebuild;
+
   // Waits for the GPU and drops the timings still in flight (they belong to
   // the simulation that is being replaced).
   auto drain = [&]() {
@@ -640,36 +650,67 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       }
     }
   };
+  auto execute_pending_rebuild = [&]() {
+    if (!pending_rebuild) {
+      return;
+    }
+    const PendingRebuild pending = std::move(*pending_rebuild);
+    pending_rebuild.reset();
+    std::optional<std::string> error;
+    try {
+      // Built before the old one is released, so a failure (a scene that
+      // does not fit the grid, out of memory) changes nothing.
+      vkDeviceWaitIdle(device);
+      ShownSim next =
+          build_sim(ctx, swapchain.format(), pending.setup, pending.live);
+      drain();
+      shown.points.reset();
+      shown.sim.reset();
+      shown = std::move(next);
+      stats.reset();
+    } catch (const std::exception& e) {
+      error = e.what();
+    }
+    if (error) {
+      ui.error = human_rebuild_error(*error, pending.setup);
+      ui.error_detail = *error;
+      ui.setup = shown.setup;
+      ui.live = live_params_of(shown.params);
+      show_toast(ui, "Not applied: " + ui.error, true);
+      if (verbose) {
+        std::println("rebuild failed (kept {}, {}): {}",
+                     setup_label(shown.setup), shown.setup.scene, *error);
+      }
+    } else {
+      ui.setup = shown.setup;
+      ui.live = live_params_of(shown.params);
+      ui.error.clear();
+      ui.error_detail.clear();
+      show_toast(ui, std::format("Restarted: {} on {}",
+                                 setup_label(shown.setup), shown.setup.scene));
+      if (verbose) {
+        std::println("rebuilt: {}, {} ({} particles)", setup_label(shown.setup),
+                     shown.setup.scene, shown.sim->num_particles());
+      }
+    }
+  };
   // Applies what the panel, the keyboard or the --exercise-ui script asked
-  // for. A rebuild that fails keeps the old simulation running.
+  // for. Valid setups queue a 1-frame scrim before blocking on build_sim.
   auto apply_requests = [&](const UiRequests& req) {
     if (req.clear_log) {
       session_log.clear();
     }
-    if (req.setup) {
+    if (pending_rebuild) {
+      // Active state stays frozen while the pre-rebuild scrim frame presents.
+    } else if (req.setup) {
       std::optional<std::string> error =
           check_setup(*req.setup, ctx.float32_atomic_add());
       if (!error) {
         error = check_live(ui.live);
       }
-      if (!error) {
-        try {
-          // Built before the old one is released, so a failure (a scene that
-          // does not fit the grid, out of memory) changes nothing.
-          vkDeviceWaitIdle(device);
-          ShownSim next =
-              build_sim(ctx, swapchain.format(), *req.setup, ui.live);
-          drain();
-          shown.points.reset();
-          shown.sim.reset();
-          shown = std::move(next);
-          stats.reset();
-        } catch (const std::exception& e) {
-          error = e.what();
-        }
-      }
       if (error) {
         ui.error = *error;
+        ui.error_detail = *error;
         ui.setup = shown.setup;
         ui.live = live_params_of(shown.params);
         show_toast(ui, "Not applied: " + *error, true);
@@ -678,15 +719,8 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
                        setup_label(shown.setup), shown.setup.scene, *error);
         }
       } else {
-        ui.error.clear();
-        show_toast(ui,
-                   std::format("Restarted: {} on {}", setup_label(shown.setup),
-                               shown.setup.scene));
-        if (verbose) {
-          std::println("rebuilt: {}, {} ({} particles)",
-                       setup_label(shown.setup), shown.setup.scene,
-                       shown.sim->num_particles());
-        }
+        pending_rebuild = PendingRebuild{
+            .setup = *req.setup, .live = ui.live, .drawn = false};
       }
     } else if (req.live) {
       try {
@@ -695,17 +729,19 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
         shown.sim->set_live_params(next);
         shown.params = next;
         ui.error.clear();
+        ui.error_detail.clear();
         if (verbose) {
           std::println("live parameters applied: dt {:.4g} s",
                        shown.sim->derived().dt);
         }
       } catch (const std::exception& e) {
-        ui.error = e.what();
+        ui.error = human_rebuild_error(e.what(), shown.setup);
+        ui.error_detail = e.what();
         ui.live = live_params_of(shown.params);
-        show_toast(ui, std::string("Not applied: ") + e.what(), true);
+        show_toast(ui, "Not applied: " + ui.error, true);
       }
     }
-    if (req.restart) {
+    if (!pending_rebuild && req.restart) {
       vkDeviceWaitIdle(device);  // no frame in flight reads the buffers
       shown.sim->upload(shown.initial);
       show_toast(ui, "Restarted from the initial state");
@@ -779,7 +815,12 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       }
     }
     ++iteration;
+    if (pending_rebuild && pending_rebuild->drawn) {
+      execute_pending_rebuild();
+      last_frame_start.reset();
+    }
     const bool exercise_done =
+        !pending_rebuild.has_value() &&
         (!options.exercise_window || iteration >= kExerciseEnd) &&
         (!options.exercise_ui || iteration >= kUiExerciseEnd);
     if (options.frames && rendered >= *options.frames && exercise_done) {
@@ -869,22 +910,28 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
 
     imgui.set_scale(ImGuiLayer::content_scale(window), ui.effective_ui_scale());
     imgui.new_frame();
+    stats.update_display(ImGui::GetTime(), 0.5);
     UiRequests requests;
-    handle_shortcuts(ui, requests);
-    if (options.exercise_ui && next_ui_action < kUiActions.size() &&
-        iteration >= kUiExerciseStart + (next_ui_action * kUiExerciseEvery)) {
-      const std::string what = apply_ui_action(kUiActions[next_ui_action++], ui,
-                                               requests, first_setup);
-      std::println("exercise-ui: iteration {}, frame {}: {}", iteration,
-                   rendered, what);
+    const bool scrim_drawn = pending_rebuild.has_value();
+    if (!scrim_drawn) {
+      handle_shortcuts(ui, requests);
+      if (options.exercise_ui && next_ui_action < kUiActions.size() &&
+          iteration >= kUiExerciseStart + (next_ui_action * kUiExerciseEvery)) {
+        const std::string what = apply_ui_action(kUiActions[next_ui_action++],
+                                                 ui, requests, first_setup);
+        std::println("exercise-ui: iteration {}, frame {}: {}", iteration,
+                     rendered, what);
+      }
     }
-    build_ui(UiView{.ctx = &ctx,
-                    .swapchain = &swapchain,
-                    .stats = &stats,
-                    .log = &session_log,
-                    .sim = shown.sim.get(),
-                    .active = &shown.setup},
-             ui, requests, requested_mode);
+    build_ui(
+        UiView{.ctx = &ctx,
+               .swapchain = &swapchain,
+               .stats = &stats,
+               .log = &session_log,
+               .sim = shown.sim.get(),
+               .active = &shown.setup,
+               .rebuilding = scrim_drawn ? &pending_rebuild->setup : nullptr},
+        ui, requests, requested_mode);
     imgui.end_frame();
     apply_requests(requests);
     const float auto_turn =
@@ -896,15 +943,20 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
 
     check(vkResetFences(device, 1, &frame.fence), "vkResetFences");
     const Derived& d = shown.sim->derived();
-    const uint32_t substeps = !ui.paused || requests.step ? ui.substeps : 0;
+    const uint32_t substeps =
+        (!scrim_drawn && !pending_rebuild && (!ui.paused || requests.step))
+            ? ui.substeps
+            : 0;
     const SimView view{
         .sim = shown.sim.get(),
         .points = shown.points.get(),
         .substeps = substeps,
-        .view_proj = cam.view_proj(shown.params.domain, swapchain.extent()),
+        .view_proj = cam.view_proj(shown.params.domain, swapchain.extent(),
+                                   ui.panel_right_frac),
         .box_lo = glm::vec3(static_cast<float>(d.wall_lo)),
         .box_hi = glm::vec3(static_cast<float>(d.wall_hi)),
-        .point_pixels = ui.point_pixels * SDL_GetWindowPixelDensity(window)};
+        .point_pixels = ui.point_pixels * SDL_GetWindowPixelDensity(window),
+        .point_style = PointStyle::for_kernel(shown.setup.kernel)};
     record_frame(device, frame, swapchain, image_index, imgui, view);
 
     VkSemaphoreSubmitInfo wait{};
@@ -948,6 +1000,9 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
       dirty_reason = "present out of date/suboptimal";
     } else {
       check(presented, "vkQueuePresentKHR");
+    }
+    if (scrim_drawn && pending_rebuild) {
+      pending_rebuild->drawn = true;
     }
 
     frame_index = (frame_index + 1) % kFramesInFlight;

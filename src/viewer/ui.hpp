@@ -1,10 +1,10 @@
 #pragma once
 
 // The viewer's Dear ImGui interface: control panel, presentation overlay,
-// help window, notifications and keyboard shortcuts. The panel only edits
-// UiState and fills UiRequests; the frame loop (viewer.cpp) applies them
-// (rebuilds, uploads), so the scripted --exercise-ui run takes the same path.
-// Layout and behaviour: docs/methods/viewer-ui.md.
+// help window, rebuild scrim, notifications and keyboard shortcuts. The panel
+// only edits UiState and fills UiRequests; the frame loop (viewer.cpp) applies
+// them (rebuilds, uploads), so the scripted --exercise-ui run takes the same
+// path. Layout and behaviour: docs/methods/viewer-ui.md.
 
 #include "viewer/demo_state.hpp"
 #include "viewer/point_renderer.hpp"
@@ -44,14 +44,22 @@ struct UiState {
   bool show_help = false;
   bool auto_rotate = false;
   float rotate_speed = 0.3F;  // rad/s
-  float point_pixels = kDefaultPointPixels;
+  float point_pixels = kViewerDefaultPointPixels;
   float ui_scale = 1.0F;     // on top of the display's content scale
   SimSetup setup;            // what the setup widgets show
   LiveParams live;           // what the material widgets show
-  std::string error;         // the last failed change, until the next one
+  std::string error;         // human-readable last failed change
+  std::string error_detail;  // raw internal error shown in tooltip
   std::string toast;         // short notification shown on top
   bool toast_error = false;  // draw the toast in the error colour
   double toast_until = 0.0;  // ImGui::GetTime() when it disappears
+  // Two-tap confirmation state when keys 1-8 would discard custom material.
+  std::string pending_scene_key;
+  double pending_scene_until = 0.0;
+  // Fraction [0, 1) of viewport width occupied by the left panel (0 when
+  // hidden), used as the camera's principal-point offset so the 3D view centres
+  // in the free area.
+  float panel_right_frac = 0.0F;
   // Window size and font size the panel was last laid out for.
   float layout_width = 0.0F;
   float layout_height = 0.0F;
@@ -69,12 +77,13 @@ void show_toast(UiState& state, std::string text, bool error = false);
 
 // Read-only inputs of the panel.
 struct UiView {
-  const GpuContext* ctx;
-  const Swapchain* swapchain;
-  const FrameStats* stats;
-  const SessionLog* log;
-  const GpuSimulator* sim;
-  const SimSetup* active;  // the setup the running simulation was built with
+  const GpuContext* ctx = nullptr;
+  const Swapchain* swapchain = nullptr;
+  const FrameStats* stats = nullptr;
+  const SessionLog* log = nullptr;
+  const GpuSimulator* sim = nullptr;
+  const SimSetup* active = nullptr;      // setup of the running simulation
+  const SimSetup* rebuilding = nullptr;  // non-null on the pre-rebuild frame
 };
 
 // Keyboard shortcuts (ignored while an ImGui text field has focus). Call

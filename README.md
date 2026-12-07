@@ -139,6 +139,7 @@ you do not install them. Licenses and notices:
 | [SDL3](https://github.com/libsdl-org/SDL) | release-3.4.22 | window and input (linked statically) | zlib |
 | [GLM](https://github.com/g-truc/glm) | 1.0.3 | vector math | MIT |
 | [Dear ImGui](https://github.com/ocornut/imgui) | v1.93.1 | viewer UI | MIT |
+| Roboto Medium (from Dear ImGui `misc/fonts/Roboto-Medium.ttf`) | 2.001152 | embedded UI font | Apache-2.0 |
 | [doctest](https://github.com/doctest/doctest) | v2.5.3 | unit tests (not shipped) | MIT |
 | [glslang](https://github.com/KhronosGroup/glslang) | vulkan-sdk-1.4.363.0 | GLSL to SPIR-V, built only if no `glslc`/`glslangValidator` is installed (not shipped) | BSD-3-Clause and others |
 
@@ -332,31 +333,35 @@ is 122 frames, about 320 MB.
 
 
 ### Viewer
-The viewer runs the simulation live (8 substeps per frame by default) and
-draws the particles inside the wall box. Everything can be driven from its
-panel, so a demo needs no command line
+The viewer runs the simulation live (8 substeps per frame by default), centred
+in the free viewport area with method-tinted shaded sphere particles (blue Q,
+orange CK) and a floor grid inside the domain box. Everything can be driven
+from the left panel, so a demo needs no command line
 ([details and screenshots](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/viewer-ui.md)):
-- **Scene and method** (rebuilds and restarts): scene, kernel Q / CK, P2G
-  strategy and G-coop width, grid cells (8–256). A setup that cannot be built
-  is reported and the running simulation is kept.
-- **Material and time step** (live, no restart): E, nu, rho, gravity, CFL
-  number or a fixed dt, with "Reset to scene defaults".
+- **Scene and method** (1-frame rebuild scrim, restarts): Q / CK toggle,
+  scene, grid size presets (`8–256`, invalid presets disabled per scene), P2G
+  strategy (with inline meanings) and G-coop width. Failures keep the running
+  simulation and show a plain error message.
+- **Material and time step** (live, no restart): E, ν, ρ, gravity, CFL
+  number or a fixed Δt, with "Reset to scene defaults".
 - **Playback:** play / pause, single step, restart, substeps per frame (1–32).
-- **Stats:** fps, simulation GPU ms per substep with a plot and one bar per
-  pass (from the timestamp queries), and a session table that gives the
-  CK / Q ratio once both kernels ran the same scene, grid and strategy for 60
-  frames. These live numbers include per-pass timestamps; benchmark numbers are
+- **Q vs CK & stats:** pinned Q blue / CK orange comparison bars and plain
+  verdict sentence (`"CK is X% faster than Q"` / `"slower"`) once both kernels
+  have 60 frames on the same setup, plus 0.5 s smoothed pass bars and a 5-row
+  session log. Live timings include per-pass timestamps; benchmark numbers are
   in `docs/results/`.
 - **View and device:** point size, auto-rotate, UI scale, fullscreen,
   present mode (FIFO = vsync), GPU, driver and validation error count.
 - **Presentation mode** (`Tab` / `P`, or `--presentation`): hides the panel,
-  enlarges the UI 1.5x and shows a summary overlay for a projector.
+  enlarges the UI 1.5x, and overlays the active method badge and Q vs CK bars
+  without covering the simulation.
 
 Keys (`F1` shows them all): `Space` play / pause, `.` step, `R` restart, `K`
-switch kernel, `1`–`8` scene, `[` / `]` substeps, `C` reset camera, `A`
-auto-rotate, arrows orbit, `+` / `-` zoom, `F11` fullscreen. Mouse: left-drag
-to orbit, wheel to zoom. The UI follows the display's scale (HiDPI). The
-command-line options still set the starting setup; `select` is `--run` only.
+switch kernel, `1`–`8` scene (2-tap confirm if live material was customized),
+`[` / `]` substeps, `C` reset camera, `A` auto-rotate, arrows orbit, `+` / `-`
+zoom, `F11` fullscreen. Mouse: left-drag to orbit, wheel to zoom. The UI embeds
+Roboto Medium and follows the display's scale (HiDPI). Command-line options set
+the starting setup; `select` is `--run` only.
 
 ## Project layout
 

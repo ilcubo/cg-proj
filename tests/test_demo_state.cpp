@@ -1,10 +1,12 @@
 #include "gpu/timer.hpp"
 #include "sim/scene.hpp"
 #include "sim/sim_params.hpp"
+#include "viewer/camera.hpp"
 #include "viewer/demo_state.hpp"
 #include "viewer/frame_stats.hpp"
 
 #include <doctest/doctest.h>
+#include <glm/vec4.hpp>
 
 #include <limits>
 #include <optional>
@@ -272,4 +274,112 @@ TEST_CASE("frame_stats: history is a ring of the newest samples") {
   CHECK(stats.history_offset() == 5U);
   // The oldest kept sample is i = 5, at the offset.
   CHECK(stats.history()[stats.history_offset()] == doctest::Approx(5.0F));
+}
+
+TEST_CASE("demo_state: scene_min_cells matches make_scene thresholds") {
+  for (const std::string_view scene : scene_names()) {
+    CAPTURE(scene);
+    const uint32_t min_cells = scene_min_cells(scene);
+    CHECK(min_cells >= kMinViewerCells);
+    SimSetup ok;
+    ok.scene = std::string(scene);
+    ok.cells = min_cells;
+    const SimParams params = make_sim_params(ok, scene_default_live(scene));
+    CHECK(make_scene(params, scene).size() > 0U);
+    if (min_cells > kMinViewerCells) {
+      SimSetup too_small = ok;
+      too_small.cells = min_cells - 1U;
+      const SimParams bad_params =
+          make_sim_params(too_small, scene_default_live(scene));
+      CHECK_THROWS_AS(make_scene(bad_params, scene), std::invalid_argument);
+    }
+  }
+  CHECK(smallest_valid_cells_preset("cantilever", 16) == 32U);
+  CHECK(smallest_valid_cells_preset("uniform", 16) == 32U);
+  CHECK(smallest_valid_cells_preset("cantilever", 48) == 48U);
+  SimSetup bad_cantilever;
+  bad_cantilever.scene = "cantilever";
+  bad_cantilever.cells = 8;
+  CHECK(check_setup(bad_cantilever, true).has_value());
+  bad_cantilever.cells = 16;
+  CHECK(check_setup(bad_cantilever, true).has_value());
+  bad_cantilever.cells = 24;
+  CHECK_FALSE(check_setup(bad_cantilever, true).has_value());
+}
+
+TEST_CASE("demo_state: human errors, customized check, and formatting") {
+  SimSetup s;
+  s.scene = "cantilever";
+  s.cells = 128;
+  CHECK(human_rebuild_error(
+            "vmaCreateBuffer failed (VK_ERROR_OUT_OF_DEVICE_MEMORY)", s)
+            .find("memory") != std::string::npos);
+  CHECK(
+      human_rebuild_error("make_block: box [0.125, 0.75] outside the walls", s)
+          .find("24") != std::string::npos);
+
+  LiveParams live = scene_default_live("jelly");
+  CHECK_FALSE(is_material_customized("jelly", live));
+  live.E *= 2.0;
+  CHECK(is_material_customized("jelly", live));
+
+  CHECK(std::string_view(strategy_display(Strategy::GLink))
+            .find("linked lists") != std::string_view::npos);
+  CHECK(std::string_view(strategy_display(Strategy::SAtom))
+            .find("float atomics") != std::string_view::npos);
+
+  const auto fast_small = compare_verdict(0.71, 0.678);
+  CHECK(fast_small.outcome == CompareOutcome::CkFaster);
+  CHECK(fast_small.sentence == "CK is 4.5% faster than Q");
+
+  const auto fast_big = compare_verdict(1.0, 0.78);
+  CHECK(fast_big.outcome == CompareOutcome::CkFaster);
+  CHECK(fast_big.sentence == "CK is 22% faster than Q");
+
+  const auto tie = compare_verdict(1.0, 1.002);
+  CHECK(tie.outcome == CompareOutcome::Tie);
+  CHECK(tie.sentence == "CK and Q match (~0%)");
+
+  const auto slow = compare_verdict(0.648, 0.675);
+  CHECK(slow.outcome == CompareOutcome::CkSlower);
+  CHECK(slow.sentence == "CK is 1.04\u00d7 slower than Q");
+
+  CHECK(format_ms_compact(0.678) == "0.68 ms");
+  CHECK(format_ms_compact(12.34) == "12.3 ms");
+  CHECK(format_ms_compact(123.4) == "123 ms");
+  CHECK(format_pass_time(0.1234) == "123 \u00b5s");
+  CHECK(format_pass_time(2.34) == "2.34 ms");
+}
+
+TEST_CASE("frame_stats: display snapshot throttles updates to interval") {
+  FrameStats stats;
+  stats.add_cpu_frame(16.0);
+  stats.add_gpu({{.name = "p2g", .ms = 3.0}}, 1);
+  stats.update_display(1.0, 0.5);
+  REQUIRE(stats.display().valid);
+  CHECK(stats.display().sim_frames == 1U);
+  CHECK(stats.display().sim_ms_per_substep == doctest::Approx(3.0));
+
+  stats.add_gpu({{.name = "p2g", .ms = 8.0}}, 1);
+  stats.update_display(1.2, 0.5);
+  CHECK(stats.display().sim_ms_per_substep == doctest::Approx(3.0));
+
+  stats.update_display(1.5, 0.5);
+  CHECK(stats.display().sim_ms_per_substep ==
+        doctest::Approx(3.0 + (FrameStats::kSmoothing * 5.0)));
+
+  stats.reset();
+  CHECK_FALSE(stats.display().valid);
+}
+
+TEST_CASE("camera: principal point offset shifts domain centre in NDC") {
+  const OrbitCamera cam;
+  const VkExtent2D extent{.width = 1280, .height = 800};
+  const glm::vec4 centre(0.5F, 0.5F, 0.5F, 1.0F);
+
+  const glm::vec4 centered = cam.view_proj(1.0, extent, 0.0F) * centre;
+  CHECK(centered.x / centered.w == doctest::Approx(0.0F).epsilon(1e-5F));
+
+  const glm::vec4 shifted = cam.view_proj(1.0, extent, 0.25F) * centre;
+  CHECK(shifted.x / shifted.w == doctest::Approx(0.25F).epsilon(1e-5F));
 }
