@@ -161,3 +161,18 @@ tbody th { font-weight: 600; }
   body { font-size: 11pt; background: #fff; color: #000; }
   a { color: inherit; }
 }
+
+/* live charts (progressive enhancement of the figure SVGs) */
+.chart-set { border: 1px solid var(--edge); padding: 0.6rem; display: grid; gap: 1rem; }
+@media (min-width: 760px) { .chart-set:has(.chart + .chart) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chart { position: relative; min-width: 0; }
+.chart-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; justify-content: center; list-style: none; margin: 0; padding: 0; font: 0.84rem var(--sans); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.chart-legend .sw { display: inline-block; }
+.chart-legend .fill { width: 1.1rem; height: 0.8rem; border: 1px solid var(--ink); }
+.chart-legend .line { width: 1.4rem; border-top: 2px solid; }
+.chart-legend .line.dashed { border-top-style: dashed; }
+.chart-legend .shape { width: 0.7rem; height: 0.7rem; background: var(--muted); }
+.chart-legend .shape.circle { border-radius: 50%; }
+.chart-legend .shape.triangle { background: none; width: 0; height: 0; border-left: 0.4rem solid transparent; border-right: 0.4rem solid transparent; border-bottom: 0.7rem solid var(--muted); }
+@media print { .chart-set { break-inside: avoid; } }
