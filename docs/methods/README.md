@@ -19,7 +19,7 @@ written here.
 |---|---|
 | [cpu-reference.md](cpu-reference.md) | The double-precision CPU reference, energy metrics, `.ckps` snapshot tools |
 | [accuracy.md](accuracy.md) | GPU-vs-CPU checks, cantilever beam-theory comparison, energy tracing (`--trace`) |
-| [gpu-validation.md](gpu-validation.md) | Validation layers, `--require-validation`, lavapipe, limits of sync validation |
+| [gpu-validation.md](gpu-validation.md) | Validation layers, `--require-validation`, lavapipe, limits of sync validation, debug labels and RenderDoc captures |
 
 ## Rendering, build and release
 

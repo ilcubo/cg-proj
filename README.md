@@ -354,6 +354,7 @@ The P2G strategy and G-coop width come from the command line
 | `scripts/bench/` | benchmark runner (`run_bench.py`) and report generator (`report.py`) |
 | `scripts/accuracy/` | cantilever, energy-split and compression-loss analysis of `--trace` output |
 | `scripts/crosscheck/` | cross-check against the authors' Python demo |
+| `scripts/renderdoc/` | capture one viewer frame with RenderDoc and list its labelled passes (`capture.sh`) |
 | `scripts/` | snapshot tools (`ckps.py`, `compare_snapshots.py`) and the clang-tidy hook |
 | `docs/target/` | what we aim for: proposal, design spec, plans, course template |
 | `docs/methods/` | how it is actually implemented, with deviations from the target |

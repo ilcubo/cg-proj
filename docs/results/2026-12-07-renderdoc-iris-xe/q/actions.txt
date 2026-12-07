@@ -1,0 +1,145 @@
+    8 => vkQueueSubmit2(1)[0]: vkBeginCommandBuffer(ResourceId::736)
+   12 clear_grid
+     17 vkCmdDispatch()  groups=(562, 1, 1)  0.0069 ms
+     19 vkCmdEndDebugUtilsLabelEXT()
+   21 material
+     26 vkCmdDispatch()  groups=(256, 1, 1)  0.0504 ms
+     28 vkCmdEndDebugUtilsLabelEXT()
+   30 p2g
+     35 vkCmdDispatch()  groups=(562, 1, 1)  1.0763 ms
+     37 vkCmdEndDebugUtilsLabelEXT()
+   39 grid_update
+     44 vkCmdDispatch()  groups=(562, 1, 1)  0.0064 ms
+     46 vkCmdEndDebugUtilsLabelEXT()
+   48 g2p
+     53 vkCmdDispatch()  groups=(256, 1, 1)  0.0588 ms
+     55 vkCmdEndDebugUtilsLabelEXT()
+   57 clear_grid
+     62 vkCmdDispatch()  groups=(562, 1, 1)  0.0068 ms
+     64 vkCmdEndDebugUtilsLabelEXT()
+   66 material
+     71 vkCmdDispatch()  groups=(256, 1, 1)  0.0452 ms
+     73 vkCmdEndDebugUtilsLabelEXT()
+   75 p2g
+     80 vkCmdDispatch()  groups=(562, 1, 1)  1.0264 ms
+     82 vkCmdEndDebugUtilsLabelEXT()
+   84 grid_update
+     89 vkCmdDispatch()  groups=(562, 1, 1)  0.0062 ms
+     91 vkCmdEndDebugUtilsLabelEXT()
+   93 g2p
+     98 vkCmdDispatch()  groups=(256, 1, 1)  0.0548 ms
+    100 vkCmdEndDebugUtilsLabelEXT()
+  102 clear_grid
+    107 vkCmdDispatch()  groups=(562, 1, 1)  0.0059 ms
+    109 vkCmdEndDebugUtilsLabelEXT()
+  111 material
+    116 vkCmdDispatch()  groups=(256, 1, 1)  0.0412 ms
+    118 vkCmdEndDebugUtilsLabelEXT()
+  120 p2g
+    125 vkCmdDispatch()  groups=(562, 1, 1)  1.0390 ms
+    127 vkCmdEndDebugUtilsLabelEXT()
+  129 grid_update
+    134 vkCmdDispatch()  groups=(562, 1, 1)  0.0061 ms
+    136 vkCmdEndDebugUtilsLabelEXT()
+  138 g2p
+    143 vkCmdDispatch()  groups=(256, 1, 1)  0.0520 ms
+    145 vkCmdEndDebugUtilsLabelEXT()
+  147 clear_grid
+    152 vkCmdDispatch()  groups=(562, 1, 1)  0.0056 ms
+    154 vkCmdEndDebugUtilsLabelEXT()
+  156 material
+    161 vkCmdDispatch()  groups=(256, 1, 1)  0.0408 ms
+    163 vkCmdEndDebugUtilsLabelEXT()
+  165 p2g
+    170 vkCmdDispatch()  groups=(562, 1, 1)  1.0309 ms
+    172 vkCmdEndDebugUtilsLabelEXT()
+  174 grid_update
+    179 vkCmdDispatch()  groups=(562, 1, 1)  0.0060 ms
+    181 vkCmdEndDebugUtilsLabelEXT()
+  183 g2p
+    188 vkCmdDispatch()  groups=(256, 1, 1)  0.0518 ms
+    190 vkCmdEndDebugUtilsLabelEXT()
+  192 clear_grid
+    197 vkCmdDispatch()  groups=(562, 1, 1)  0.0056 ms
+    199 vkCmdEndDebugUtilsLabelEXT()
+  201 material
+    206 vkCmdDispatch()  groups=(256, 1, 1)  0.0412 ms
+    208 vkCmdEndDebugUtilsLabelEXT()
+  210 p2g
+    215 vkCmdDispatch()  groups=(562, 1, 1)  1.0714 ms
+    217 vkCmdEndDebugUtilsLabelEXT()
+  219 grid_update
+    224 vkCmdDispatch()  groups=(562, 1, 1)  0.0060 ms
+    226 vkCmdEndDebugUtilsLabelEXT()
+  228 g2p
+    233 vkCmdDispatch()  groups=(256, 1, 1)  0.0513 ms
+    235 vkCmdEndDebugUtilsLabelEXT()
+  237 clear_grid
+    242 vkCmdDispatch()  groups=(562, 1, 1)  0.0056 ms
+    244 vkCmdEndDebugUtilsLabelEXT()
+  246 material
+    251 vkCmdDispatch()  groups=(256, 1, 1)  0.0432 ms
+    253 vkCmdEndDebugUtilsLabelEXT()
+  255 p2g
+    260 vkCmdDispatch()  groups=(562, 1, 1)  1.0165 ms
+    262 vkCmdEndDebugUtilsLabelEXT()
+  264 grid_update
+    269 vkCmdDispatch()  groups=(562, 1, 1)  0.0060 ms
+    271 vkCmdEndDebugUtilsLabelEXT()
+  273 g2p
+    278 vkCmdDispatch()  groups=(256, 1, 1)  0.0524 ms
+    280 vkCmdEndDebugUtilsLabelEXT()
+  282 clear_grid
+    287 vkCmdDispatch()  groups=(562, 1, 1)  0.0056 ms
+    289 vkCmdEndDebugUtilsLabelEXT()
+  291 material
+    296 vkCmdDispatch()  groups=(256, 1, 1)  0.0422 ms
+    298 vkCmdEndDebugUtilsLabelEXT()
+  300 p2g
+    305 vkCmdDispatch()  groups=(562, 1, 1)  1.0037 ms
+    307 vkCmdEndDebugUtilsLabelEXT()
+  309 grid_update
+    314 vkCmdDispatch()  groups=(562, 1, 1)  0.0058 ms
+    316 vkCmdEndDebugUtilsLabelEXT()
+  318 g2p
+    323 vkCmdDispatch()  groups=(256, 1, 1)  0.0494 ms
+    325 vkCmdEndDebugUtilsLabelEXT()
+  327 clear_grid
+    332 vkCmdDispatch()  groups=(562, 1, 1)  0.0054 ms
+    334 vkCmdEndDebugUtilsLabelEXT()
+  336 material
+    341 vkCmdDispatch()  groups=(256, 1, 1)  0.0397 ms
+    343 vkCmdEndDebugUtilsLabelEXT()
+  345 p2g
+    350 vkCmdDispatch()  groups=(562, 1, 1)  1.0725 ms
+    352 vkCmdEndDebugUtilsLabelEXT()
+  354 grid_update
+    359 vkCmdDispatch()  groups=(562, 1, 1)  0.0058 ms
+    361 vkCmdEndDebugUtilsLabelEXT()
+  363 g2p
+    368 vkCmdDispatch()  groups=(256, 1, 1)  0.0500 ms
+    370 vkCmdEndDebugUtilsLabelEXT()
+  373 points
+    375 vkCmdBeginRendering(Clear)
+    380 vkCmdDraw()  0.0086 ms
+    384 vkCmdDraw()  0.0832 ms
+    385 vkCmdEndRendering(Store)
+    387 vkCmdEndDebugUtilsLabelEXT()
+  389 imgui
+    391 vkCmdBeginRendering(Load)
+    400 vkCmdDrawIndexed()  0.0130 ms
+    402 vkCmdDrawIndexed()  0.0165 ms
+    404 vkCmdEndRendering(Store)
+    406 vkCmdEndDebugUtilsLabelEXT()
+  408 => vkQueueSubmit2(1)[0]: vkEndCommandBuffer(ResourceId::736)
+  409 vkQueuePresentKHR(ResourceId::279)
+
+# per label: regions, GPU ms, share
+clear_grid     8   0.0473   0.5 %
+material       8   0.3439   3.7 %
+p2g            8   8.3367  89.5 %
+grid_update    8   0.0483   0.5 %
+g2p            8   0.4205   4.5 %
+points         1   0.0918   1.0 %
+imgui          1   0.0295   0.3 %
+total              9.3180

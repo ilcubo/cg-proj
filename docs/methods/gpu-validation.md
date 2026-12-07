@@ -70,3 +70,21 @@ or in vkconfig. Consequences for new compute passes (P2G, grid update, G2P, ...)
 - Run new passes at least once with the heuristic on, and record here if it
   reports a false positive or misses a case.
 - Check results against the CPU reference, not just "no validation errors".
+
+## Debug labels and RenderDoc
+Every `GpuTimer` scope (`src/gpu/timer.cpp`) also opens a `VK_EXT_debug_utils`
+label region with the scope's name, so RenderDoc and validation messages show
+`clear_grid`, `material`, `p2g`, `grid_update`, `g2p`, `points` and `imgui`
+instead of anonymous dispatches. The context enables the extension whenever the
+loader offers it (`GpuContext::debug_labels()`); with validation on,
+vk-bootstrap enables it for the messenger already. Runs with
+`--no-pass-timers` have no scopes and so no labels.
+
+`scripts/renderdoc/capture.sh OUT_DIR [viewer args]` captures one viewer frame
+on Linux: it starts the release viewer under `renderdoccmd` (through XWayland,
+since RenderDoc has no Wayland support), triggers the capture from
+`qrenderdoc --python scripts/renderdoc/trigger_capture.py`, and writes the
+labelled action tree with per-label GPU time (`list_actions.py`). Replay times
+are per command in isolation and differ from live timing; use the timestamp
+queries for performance numbers. Example:
+[`docs/results/2026-12-07-renderdoc-iris-xe/`](../results/2026-12-07-renderdoc-iris-xe/).
