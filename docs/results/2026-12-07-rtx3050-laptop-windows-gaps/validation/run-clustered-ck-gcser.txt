@@ -1,0 +1,21 @@
+﻿> ckmpm.exe --run --scene clustered --cells 32 --kernel ck --strategy gcser --steps 64 --require-validation --adapter 3050
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: ck
+strategy: gcser
+scene: clustered (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.6801         0.010626
+material           1.4331         0.022392
+bins_clear         0.2642         0.004128
+bins_count         0.4106         0.006416
+bins_scan          1.4674         0.022928
+bins_fill          0.4997         0.007808
+p2g               30.6504         0.478912
+grid_update        0.7260         0.011344
+g2p                1.2882         0.020128
+ms/substep (GPU, whole batch): 0.587932
+wall ms (submit + wait, 64 substeps): 40.772
+simulated: 64 steps, 0.051713 s
+validation errors: 0
+exit=0

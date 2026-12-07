@@ -23,12 +23,12 @@ Measured on both target GPUs. Against the spec's success criteria
 | Criterion | Minimum | Stretch |
 |---|---|---|
 | CK vs Q, same strategy | **met** on both GPUs at 64^3 (18.5–32.0 % lower) | **met**: up to 1.82x (RTX 3050), 1.46x (Iris Xe) |
-| P2G strategy vs G-link | **met** on both GPUs (best 2.99x RTX 3050, 2.10x Iris Xe) | **partly**: selector within 5 % only for long runs (Iris Xe; not yet on RTX 3050) |
-| GPU vs CPU | **met** on both GPUs, both kernels | **met** on Iris Xe (every step of the 500-step beam); not run on RTX 3050 |
+| P2G strategy vs G-link | **met** on both GPUs (best 2.99x RTX 3050, 2.10x Iris Xe) | **partly**: selector within 5 % only for long runs (>= 2,021 substeps Iris Xe, >= 3,660 RTX 3050), and on the RTX 3050 it misses `block@32` CK (13 % slower) |
+| GPU vs CPU | **met** on both GPUs, both kernels | **met** on both GPUs (every step of the 500-step beam) |
 | Physical accuracy | **met**: cantilever error for Q and CK under refinement | CK error < Q at equal Δx: **met**; lower energy diffusion: **mixed** (less drift in the cantilever at 32^3 and 64^3, more loss in impacts) |
 | Validity | **met**: mass error <= 1.43e-6, no NaN, det F > 0 | — |
-| Real-time viewer | **met**: 53–143 fps at 1080p on RTX 3050 | 60 fps: **not met** on `clustered` Q (53 fps); 262,144 particles: not measured |
-| Delivery | **met**: both GPUs run, one-command build; 0 validation errors in debug runs on Iris Xe (the RTX 3050 ran the release build, layers off) | — |
+| Real-time viewer | **met**: 53–143 fps at 1080p on RTX 3050 | 60 fps: **met** with S-atom (`clustered` Q 138.5 fps, RTX 3050); 262,144 particles: **partly**, >= 30 fps only on `clustered` with S-atom (37.6–43.1 fps), `uniform` <= 22.4 fps |
+| Delivery | **met**: both GPUs run, one-command build; 0 validation errors in debug runs on both GPUs | — |
 
 What works:
 - **Both methods on the GPU:** quadratic MLS-MPM (Q) and CK-MPM (CK, two
@@ -86,13 +86,19 @@ at its own best strategy (S-atom on the RTX 3050 for most cases), CK saves
 
 **Viewer** (1080p, 64^3 scenes with 32,768–65,536 particles, 8 substeps/frame): 37.8–50.5 fps on Iris
 Xe (50 Hz monitor), 53–143 fps on the RTX 3050 (144 Hz)
-([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p)).
+([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p));
+with S-atom 117.5–143.7 fps on the RTX 3050, and 8.8–43.1 fps with 262,144
+particles at 128^3 ([RTX 3050 gaps](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-rtx3050-laptop-windows-gaps)).
 
 **Selector** (Iris Xe): picked the fastest fixed strategy in all 100 runs
 of two sessions (60 + 40); its 0.1–0.35 s start-up cost keeps it within 5 %
 of the best fixed strategy only for runs longer than about 2,000–13,000
 substeps ([selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-strategy-select-iris-xe),
 [text-console rerun](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-intel-iris-xe-linux-tty)).
+On the RTX 3050 (S-atom among the candidates) it picked the fastest in 55
+of 60 runs; it always chose G-link for `block@32` CK, whose first substeps
+favour G-link while S-atom is 13 % faster over the run
+([RTX 3050 gaps](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-rtx3050-laptop-windows-gaps)).
 The text-console rerun also reproduces the Iris Xe benchmark above within
 0.3–0.7 % (median per set).
 

@@ -1,0 +1,52 @@
+﻿> ckmpm.exe --exercise-window --frames 120 --scene clustered --kernel q --strategy satom --require-validation --adapter 3050
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1280x720 FIFO (3 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1280x720 FIFO (3 images; window 1280x720 px)
+exercise: iteration 30, frame 30: SDL_SetWindowSize(800, 600)
+swapchain (resize): 800x600 FIFO (3 images; window 800x600 px)
+swapchain (window shown/restored/exposed): 800x600 FIFO (3 images; window 800x600 px)
+exercise: iteration 60, frame 60: SDL_SetWindowSize(1600, 900)
+swapchain (resize): 1600x900 FIFO (3 images; window 1600x900 px)
+swapchain (window shown/restored/exposed): 1600x900 FIFO (3 images; window 1600x900 px)
+exercise: iteration 90, frame 90: SDL_MaximizeWindow
+swapchain (resize): 1920x991 FIFO (3 images; window 1920x991 px)
+swapchain (window shown/restored/exposed): 1920x991 FIFO (3 images; window 1920x991 px)
+exercise: iteration 120, frame 120: SDL_RestoreWindow
+swapchain (resize): 1600x900 FIFO (3 images; window 1600x900 px)
+swapchain (window shown/restored/exposed): 1600x900 FIFO (3 images; window 1600x900 px)
+exercise: iteration 150, frame 150: SDL_MinimizeWindow
+skipping frames (minimized, hidden, occluded or zero size), iteration 151
+exercise: iteration 180, frame 150: SDL_RestoreWindow
+rendering resumed, iteration 181
+swapchain (rendering resumed): 1600x900 FIFO (3 images; window 1600x900 px)
+swapchain (window shown/restored/exposed): 1600x900 FIFO (3 images; window 1600x900 px)
+exercise: iteration 210, frame 180: SDL_HideWindow
+skipping frames (minimized, hidden, occluded or zero size), iteration 211
+exercise: iteration 240, frame 180: SDL_ShowWindow
+rendering resumed, iteration 241
+swapchain (rendering resumed): 1600x900 FIFO (3 images; window 1600x900 px)
+swapchain (window shown/restored/exposed): 1600x900 FIFO (3 images; window 1600x900 px)
+exercise: iteration 270, frame 210: SDL_SetWindowSize(1280, 720)
+swapchain (resize): 1280x720 FIFO (3 images; window 1280x720 px)
+swapchain (window shown/restored/exposed): 1280x720 FIFO (3 images; window 1280x720 px)
+exercise: iteration 290, frame 230: present mode MAILBOX
+swapchain (present mode): 1280x720 MAILBOX (3 images; window 1280x720 px)
+exercise: iteration 310, frame 250: present mode IMMEDIATE
+swapchain (present mode): 1280x720 IMMEDIATE (3 images; window 1280x720 px)
+exercise: iteration 330, frame 270: present mode FIFO
+swapchain (present mode): 1280x720 FIFO (3 images; window 1280x720 px)
+frames rendered: 289 (350 loop iterations)
+swapchain extent: 1280x720; scene clustered (16384 particles, 32 cells)
+frame interval ms (mean, includes vsync waits): 10.003
+gpu clear_grid ms (mean of 289): 0.0455
+gpu material ms (mean of 289): 0.1710
+gpu p2g ms (mean of 289): 2.4223
+gpu grid_update ms (mean of 289): 0.0533
+gpu g2p ms (mean of 289): 0.1670
+gpu points ms (mean of 289): 0.0314
+gpu imgui ms (mean of 289): 0.0135
+validation: on, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0

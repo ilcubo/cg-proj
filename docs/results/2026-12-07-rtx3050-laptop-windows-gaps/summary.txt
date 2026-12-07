@@ -1,0 +1,11 @@
+﻿--- 2026-12-07T14:30:32.3580377+07:00
+
+Step       Result                             Minutes
+----       ------                             -------
+build      OK                                     8.2
+tests      OK (ctest exit 0, selftest exit 0)     0.3
+validation OK                                     1.1
+check      OK                                     0.3
+beam       OK                                     0.9
+select     OK                                    15.8
+viewer     OK (14 of 14 runs at 1920x1080)        2.9
