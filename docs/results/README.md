@@ -19,6 +19,7 @@ median ms/substep (`scripts/bench/run_bench.py`, tables by
 | [2026-12-06-rtx3050-laptop-windows](2026-12-06-rtx3050-laptop-windows/) | RTX 3050 | Main benchmark (6 cases, G-link/G-coop/S-atom), machine info, selftest and GPU-vs-CPU checks |
 | [2026-12-06-rtx3050-laptop-windows-128](2026-12-06-rtx3050-laptop-windows-128/) | RTX 3050 | 128^3 (262,144 particles) |
 | [2026-12-06-rtx3050-laptop-windows-ablations](2026-12-06-rtx3050-laptop-windows-ablations/) | RTX 3050 | G-cser and G-coop widths 8–128, S-atom |
+| [2026-12-07-rtx3050-laptop-windows-gaps](2026-12-07-rtx3050-laptop-windows-gaps/) | RTX 3050 | Debug runs with validation (0 errors), every-step beam check, selector (55/60 right), viewer with S-atom and 262,144 particles |
 | [2026-12-06-intel-iris-xe-linux-rerun](2026-12-06-intel-iris-xe-linux-rerun/) | Iris Xe | Full rerun on the same simulation code as the RTX 3050 run: tests, checks, benchmark, 128^3, ablation, viewer |
 | [2026-12-07-intel-iris-xe-linux-tty](2026-12-07-intel-iris-xe-linux-tty/) | Iris Xe | Controlled rerun from a text console (no desktop), incl. selector; matches the 2026-12-06 rerun within 0.3–0.7 % median |
 | [2026-12-05-intel-iris-xe-linux-validated](2026-12-05-intel-iris-xe-linux-validated/) | Iris Xe | Main benchmark after the physics was validated; same-strategy addendum |

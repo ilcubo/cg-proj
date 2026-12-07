@@ -1,0 +1,26 @@
+﻿> ckmpm.exe --run --scene clustered --cells 32 --kernel q --strategy select --steps 64 --require-validation --adapter 3050
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+select: glink             0.701628 ms/substep (best of 1 rounds)
+select: gcoop (width 16)  0.346300 ms/substep (best of 3 rounds)
+select: gcoop (width 32)  0.282912 ms/substep (best of 3 rounds)
+select: satom             0.352760 ms/substep (best of 3 rounds)
+select: overhead 130.524 ms GPU, 196.873 ms wall
+strategy: gcoop (width 32) (selected)
+scene: clustered (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.2623         0.004099
+material           1.1335         0.017712
+bins_clear         0.1393         0.002176
+bins_count         0.2181         0.003408
+bins_scan          0.5755         0.008992
+bins_fill          0.2314         0.003616
+p2g               10.2502         0.160160
+grid_update        0.3533         0.005520
+g2p                1.1254         0.017584
+ms/substep (GPU, whole batch): 0.225461
+wall ms (submit + wait, 64 substeps): 16.874
+simulated: 64 steps, 0.051713 s
+validation errors: 0
+exit=0

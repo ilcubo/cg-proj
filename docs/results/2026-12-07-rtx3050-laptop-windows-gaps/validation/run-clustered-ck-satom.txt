@@ -1,0 +1,17 @@
+﻿> ckmpm.exe --run --scene clustered --cells 32 --kernel ck --strategy satom --steps 64 --require-validation --adapter 3050
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: ck
+strategy: satom
+scene: clustered (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.6180         0.009656
+material           1.2747         0.019917
+p2g                8.9569         0.139952
+grid_update        0.6810         0.010640
+g2p                1.1418         0.017840
+ms/substep (GPU, whole batch): 0.199525
+wall ms (submit + wait, 64 substeps): 14.909
+simulated: 64 steps, 0.051713 s
+validation errors: 0
+exit=0
