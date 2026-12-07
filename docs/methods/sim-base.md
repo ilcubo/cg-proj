@@ -18,9 +18,9 @@ using the portable baseline P2G strategy **G-link** (`Strategy::GLink`):
 | `g2p` | real: APIC `v`, `C` (Q: `4·inv_dx·B_norm`, CK: `inv_dx·B_norm·D_norm⁻¹`), `F ← (I + dt·C)F`, advect + safety clamp | `num_particles` threads |
 
 `placeholder_physics(Kernel)` (`src/sim/sim_params.hpp`) is `false` for both
-`Kernel::Quadratic` and `Kernel::Compact`. `GCoop` and `SAtom` are not yet
-implemented (`GpuSimulator::create` throws `std::invalid_argument` for other
-strategies).
+`Kernel::Quadratic` and `Kernel::Compact`. All four P2G strategies (`GLink`,
+`GCoop`, `GCser`, `SAtom`) are implemented; their extra passes and buffers are
+in `p2g-strategies.md`.
 
 `src/sim/cpu_stub.*` has been removed. Both `--check` / `--check-every <n>`
 (`src/app/run_sim.cpp`) and `selftest` (`src/gpu/selftest.cpp`) now validate

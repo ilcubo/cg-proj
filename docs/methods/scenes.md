@@ -104,7 +104,7 @@ Both probes have identical particle count `N = 2 * cells^2 * ppc`:
   per clump on `32^3`, `256` cells per clump on `64^3`). Max occupancy =
   **64 particles/cell** (`64x` higher than `uniform`).
 
-## Initial-state viewer screenshots (`32^3`, placeholder physics)
+## Initial-state viewer screenshots (`32^3`)
 
 | Scene | Preview |
 |---|---|

@@ -108,8 +108,11 @@ than Q at matched resolution in all four cases on this GPU.
 - This is a separate run from the validated one, and its G-link savings
   differ from it by up to 2.6 points (uniform 64^3: 19.7 % here, 22.3 %
   there); compare within one run.
-- One GPU only. The RTX 3050 (32-wide warps, float atomics) may prefer other
-  widths.
+- One GPU only. The RTX 3050 was measured later
+  ([`../2026-12-06-rtx3050-laptop-windows-ablations/`](../2026-12-06-rtx3050-laptop-windows-ablations/)):
+  W = 16 is within 2.5 % of W = 32 for CK there. The Iris Xe result was
+  reproduced on the same code as the RTX 3050
+  ([`../2026-12-06-intel-iris-xe-linux-rerun/`](../2026-12-06-intel-iris-xe-linux-rerun/)).
 
 ## Recheck after the width became compile-time
 

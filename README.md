@@ -17,21 +17,84 @@ Research question
 > or gain in accuracy?**
 
 ## Status
-- Done: project skeleton. Cross-platform build (CMake presets, pinned
-  dependencies), CI on Linux and Windows, release packaging, the viewer shell
-  (window, ImGui panel, per-pass GPU timers) and a headless GPU selftest.
-- Done: the simulation base: equation spec
-  ([`docs/methods/mpm-equations.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/mpm-equations.md)),
-  every MPM pass running on the GPU with per-pass timers, a headless `--run`
-  mode with snapshots and JSON timings, and particles in the viewer. The
-  passes are still placeholders (gravity only); see
-  [`docs/methods/sim-base.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/sim-base.md).
-- In progress: the real MPM passes (quadratic MLS-MPM and CK-MPM kernels),
-  the CPU reference, particle rendering.
-- No performance or accuracy results yet. Measured results will be in
-  [`docs/results/`](https://github.com/ilcubo/cg-proj/tree/main/docs/results).
+Measured on both target GPUs. Against the spec's success criteria
+([design spec §9](https://github.com/ilcubo/cg-proj/blob/main/docs/target/specs/2026-12-04-ck-mpm-vulkan-design.md)):
+
+| Criterion | Minimum | Stretch |
+|---|---|---|
+| CK vs Q, same strategy | **met** on both GPUs at 64^3 (18.5–32.0 % lower) | **met**: up to 1.82x (RTX 3050), 1.46x (Iris Xe) |
+| P2G strategy vs G-link | **met** on both GPUs (best 2.99x RTX 3050, 2.10x Iris Xe) | **partly**: selector within 5 % only for long runs (Iris Xe; not yet on RTX 3050) |
+| GPU vs CPU | **met** on both GPUs, both kernels | **met** on Iris Xe (every step of the 500-step beam); not run on RTX 3050 |
+| Physical accuracy | **met**: cantilever error for Q and CK under refinement | CK error < Q at equal Δx: **met**; lower energy diffusion: **mixed** (less drift in the cantilever at 32^3 and 64^3, more loss in impacts) |
+| Validity | **met**: mass error <= 1.43e-6, no NaN, det F > 0 | — |
+| Real-time viewer | **met**: 53–143 fps at 1080p on RTX 3050 | 60 fps: **not met** on `clustered` Q (53 fps); 262,144 particles: not measured |
+| Delivery | **met**: both GPUs run, one-command build; 0 validation errors in debug runs on Iris Xe (the RTX 3050 ran the release build, layers off) | — |
+
+What works:
+- **Both methods on the GPU:** quadratic MLS-MPM (Q) and CK-MPM (CK, two
+  staggered grids), compressible neo-Hookean elasticity, slip walls, a pinned plane for
+  the cantilever. Equations as implemented:
+  [`docs/methods/mpm-equations.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/mpm-equations.md).
+- **Four P2G strategies** (G-link, G-coop at widths 8–128, G-cser, S-atom with
+  float atomics) and an init-time selector (`--strategy select`):
+  [`docs/methods/p2g-strategies.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/p2g-strategies.md).
+- **Checks:** a double-precision CPU reference (`--check`), a GPU selftest,
+  unit tests, and a one-step cross-check against the authors' Python demo.
+- **Viewer** with scene, kernel and present-mode controls and per-pass GPU
+  timers; **headless runs** with JSON timings, energy traces, snapshots and
+  video frames (`--record`).
+- **Benchmark scripts** (`scripts/bench/`) with randomized paired blocks and
+  a report generator.
+
+## Results at a glance
+Every number below comes from a directory in
+[`docs/results/`](https://github.com/ilcubo/cg-proj/tree/main/docs/results), which has the date, commit, GPU, driver,
+command and raw data.
+
+**Speed: CK vs Q at matched resolution** (median ms/substep, same P2G strategy
+G-link, n = 5; positive = CK faster):
+
+| Case | Intel Iris Xe (Linux) | RTX 3050 Laptop (Windows) |
+|---|---:|---:|
+| `uniform`, 64^3 (65,536 particles) | 21.4 % | 18.5 % |
+| `clustered`, 64^3 | 21.7 % | 32.0 % |
+| `uniform`, 128^3 (262,144 particles) | 5.0 % | −2.7 % |
+| `clustered`, 128^3 | 11.1 % | 17.5 % |
+
+Sources: [Iris Xe](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-intel-iris-xe-linux-rerun),
+[RTX 3050](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-rtx3050-laptop-windows),
+[RTX 3050 128^3](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-rtx3050-laptop-windows-128).
+Both runs use the same simulation code (`v1.0.0`). P2G is 55–92 % of a
+substep: CK's P2G takes 0.5–0.76x Q's time, but its two grids make the grid passes
+(`clear`, `grid_update`) 2–3x as expensive, so the saving shrinks as the grid grows. With each kernel
+at its own best strategy (S-atom on the RTX 3050 for most cases), CK saves
+18.5 % and 23.0 % at 64^3 on the RTX 3050.
+
+**Accuracy:**
+- GPU matches the CPU reference on both GPUs (`block`, 2000 steps, spec §8
+  tolerances), and on Iris Xe at every one of 500 steps of the cantilever
+  ([beam check](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-beam-every-step)).
+- Cantilever vs beam theory: CK's deflection error is 2.4–3.3x smaller than
+  Q's at the same grid; CK at 32^3 (8.7 %) beats Q at 64^3 (12.4 %)
+  ([cantilever](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-cantilever)).
+- Cost: CK loses more energy in impacts (first impact 14.7–17.6 % vs Q's
+  9.8–15.3 %), and refining the grid closes that gap less for CK
+  ([energy split](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-energy-split),
+  [wall vs mirror](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-impact-wall-vs-mirror)).
+- Grid mass error at most 1.43e-6 (limit 1e-4), det F > 0 everywhere
+  ([validity](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-mass-error)).
+
+**Viewer** (1080p, 64^3 scenes with 32,768–65,536 particles, 8 substeps/frame): 37.8–50.5 fps on Iris
+Xe (50 Hz monitor), 53–143 fps on the RTX 3050 (144 Hz)
+([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p)).
+
+**Selector** (Iris Xe): picked the fastest fixed strategy in 60 of 60 runs;
+its 0.1–0.35 s start-up cost keeps it within 5 % of the best fixed strategy
+only for runs longer than about 2,000–13,000 substeps
+([selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-strategy-select-iris-xe)).
 
 ## Contents
+- [Results at a glance](#results-at-a-glance)
 - [Platforms](#platforms)
 - [Dependencies](#dependencies)
 - [Getting started](#getting-started): [Linux](#linux), [Windows](#windows), [prebuilt releases](#prebuilt-releases)
@@ -217,7 +280,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--selftest` | headless GPU check: run a compute pass and a short simulation (compared with the CPU), print device, driver, pass time and validation error count, then exit |
 | `--run` | headless simulation run: `--steps` substeps (default 100), recorded in batches of 16 and resubmitted; prints GPU ms per pass and per substep. Never renders |
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
-| `--strategy glink\|gcoop\|gcser\|satom` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported), `select` (`--run` only: time G-link, G-coop 16/32 and S-atom if supported at start-up and keep the fastest; prints each candidate's time and the overhead, also in `--bench` JSON as `selection`; `docs/methods/p2g-strategies.md` §7) |
+| `--strategy glink\|gcoop\|gcser\|satom\|select` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported), `select` (`--run` only: time G-link, G-coop 16/32 and S-atom if supported at start-up and keep the fastest; prints each candidate's time and the overhead, also in `--bench` JSON as `selection`; `docs/methods/p2g-strategies.md` §7) |
 | `--coop-width <n>` | G-coop threads per grid node: 8, 16, 32, 64 or 128 (default 16 for CK, 32 for Q); needs `--strategy gcoop` (viewer and `--run`) |
 | `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`, `jelly-wall`, `jelly-collide` (`docs/methods/scenes.md`) |
 | `--cells <n>` | grid cells per axis for `--run` and the viewer (default 32) |
@@ -227,7 +290,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--check-every <n>` | imply `--check` and compare GPU against `CpuReference` every `n` steps (plus the final step), printing one line per checkpoint and the first violating step |
 | `--trace <file.csv>` | write one CSV row every `--trace-every` steps (default 100, plus step 0 and the final step): energies, vertical extent, min det F, `min_wall_gap_m` (smallest particle-to-wall distance), `grid_mass_rel_err` (summed grid mass vs particle mass, worst grid), and `tip_dy_m`, the mean y displacement of the particle layer with the largest initial x (the beam tip in `cantilever*`). With `--check-every`, adds the CPU reference's energies and tip displacement |
 | `--trace-every <n>` | sampling interval for `--trace` (needs `--trace`) |
-| `--record <dir>` | write the run as numbered PPM frames `<dir>/frame_00000.ppm`, ... (step 0, then one every 1 / `--record-fps` s of simulated time): the viewer's default camera and colours, no UI. Rendered offscreen between batches (outside the timers), so it needs no window. It still slows the simulation passes (Iris Xe, `jelly`, 5000 steps: `ms/substep` 0.228 -> 0.243–0.252), so time runs without it Frames are uncompressed (2.8 MB at 1280x720); turn them into a video with ffmpeg, see [Recording a video](#recording-a-video) |
+| `--record <dir>` | write the run as numbered PPM frames `<dir>/frame_00000.ppm`, ... (step 0, then one every 1 / `--record-fps` s of simulated time): the viewer's default camera and colours, no UI. Rendered offscreen between batches (outside the timers), so it needs no window. It still slows the simulation passes (Iris Xe, `jelly`, 5000 steps: `ms/substep` 0.228 -> 0.243–0.252), so time runs without it. Frames are uncompressed (2.8 MB at 1280x720); turn them into a video with ffmpeg, see [Recording a video](#recording-a-video) |
 | `--record-fps <n>` | frames per simulated second (default 30): one frame every round(1 / (n dt)) steps, so playing at `n` fps is real time; the exact rate is printed |
 | `--record-size WxH` | frame size (default `1280x720`; W and H even, 16 to 8192) |
 | `--dump <file.ckps>` | write the final particle state (format: `docs/methods/sim-base.md`) |
@@ -260,23 +323,35 @@ the start). Delete the frame directory afterwards; 5000 jelly steps at 30 fps
 is 122 frames, about 320 MB.
 
 
-Viewer panel: device and driver, validation state and error count, frame
-interval and FPS, a table of GPU pass timings (average and last, from
-timestamp queries), swapchain size, and a present-mode selector (FIFO = vsync;
-MAILBOX / IMMEDIATE for unthrottled timing). The simulation itself is not in
-the viewer yet.
+### Viewer
+The viewer runs the simulation live (8 substeps per frame) and draws the
+particles inside the wall box. Mouse: left-drag to orbit, wheel to zoom. Panel:
+- scene and kernel pickers (switching rebuilds the simulation), Pause, Reset,
+  Reset camera; particle count, grid size, dt, and simulated vs real time;
+- device, driver, validation state and error count;
+- frame interval and fps, and a table of GPU timings per pass (average and
+  last, from timestamp queries), including the point rendering and ImGui;
+- swapchain size and a present-mode picker (FIFO = vsync; MAILBOX / IMMEDIATE
+  for unthrottled timing).
+
+The P2G strategy and G-coop width come from the command line
+(`--strategy`, `--coop-width`); `select` is `--run` only.
 
 ## Project layout
 
 | Path | Contents |
 |---|---|
-| `src/app/` | `main.cpp` and the command-line parser |
-| `src/gpu/` | Vulkan context (instance, device, VMA), GPU timers, the selftest |
-| `src/viewer/` | SDL3 window, swapchain, ImGui layer, render loop |
+| `src/app/` | `main.cpp`, the command-line parser, the headless `--run` driver |
+| `src/gpu/` | Vulkan context (instance, device, VMA), buffers, compute pipelines, GPU timers, the selftest |
+| `src/sim/` | simulation parameters, scenes, `GpuSimulator`, the CPU reference, error metrics, snapshots, the strategy selector |
+| `src/viewer/` | SDL3 window, swapchain, ImGui layer, point renderer, camera, headless frame recorder, render loop |
 | `shaders/` | GLSL compute/graphics shaders, compiled to SPIR-V and embedded at build time |
-| `tests/` | doctest unit tests (`ckmpm_tests`) |
+| `tests/` | doctest unit tests (`ckmpm_tests`) and test data |
 | `cmake/` | dependency pins, warnings, shader embedding, packaging |
-| `scripts/` | helper scripts (the clang-tidy hook) |
+| `scripts/bench/` | benchmark runner (`run_bench.py`) and report generator (`report.py`) |
+| `scripts/accuracy/` | cantilever, energy-split and compression-loss analysis of `--trace` output |
+| `scripts/crosscheck/` | cross-check against the authors' Python demo |
+| `scripts/` | snapshot tools (`ckps.py`, `compare_snapshots.py`) and the clang-tidy hook |
 | `docs/target/` | what we aim for: proposal, design spec, plans, course template |
 | `docs/methods/` | how it is actually implemented, with deviations from the target |
 | `docs/results/` | measured results, one entry per experiment |
