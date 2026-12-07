@@ -8,6 +8,7 @@
 
 #include <limits>
 #include <optional>
+#include <ostream>  // doctest prints std::string_view (MSVC needs it)
 #include <stdexcept>
 #include <string>
 #include <string_view>
