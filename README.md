@@ -88,10 +88,13 @@ at its own best strategy (S-atom on the RTX 3050 for most cases), CK saves
 Xe (50 Hz monitor), 53–143 fps on the RTX 3050 (144 Hz)
 ([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p)).
 
-**Selector** (Iris Xe): picked the fastest fixed strategy in 60 of 60 runs;
-its 0.1–0.35 s start-up cost keeps it within 5 % of the best fixed strategy
-only for runs longer than about 2,000–13,000 substeps
-([selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-strategy-select-iris-xe)).
+**Selector** (Iris Xe): picked the fastest fixed strategy in all 100 runs
+of two sessions (60 + 40); its 0.1–0.35 s start-up cost keeps it within 5 %
+of the best fixed strategy only for runs longer than about 2,000–13,000
+substeps ([selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-strategy-select-iris-xe),
+[text-console rerun](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-intel-iris-xe-linux-tty)).
+The text-console rerun also reproduces the Iris Xe benchmark above within
+0.3–0.7 % (median per set).
 
 ## Contents
 - [Results at a glance](#results-at-a-glance)
