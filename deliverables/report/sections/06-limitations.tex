@@ -3,8 +3,8 @@
 
 \begin{enumerate}
   \item \textbf{\CK{} loses \scenename{uniform} $128^3$ on RTX~3050.} It is 2.7\% slower under \Glink{} because the doubled grid passes and $D_p$ in \passname{material} outweigh the cheaper \passname{p2g} (Section~\ref{sec:passes}). % claim:T-R-U128 BEST-R-U128 PASS-R-U128-Q PASS-R-U128-CK
-  \item \textbf{Strategy crossovers and hardware gaps.} \Gcoop{} ($W=32$) is slower than \Glink{} across $64^3\text{--}128^3$, % claim:STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-U64 STRAT-R-C128
-  \Satom{} hurts \scenename{uniform} $64^3$ ($0.491\text{--}0.554\times$), % claim:GAIN-R-U64-Q GAIN-R-U64-CK
+  \item \textbf{Strategy crossovers and hardware gaps.} \Gcoop{} ($W=32$) is slower than \Glink{} across $64^3$--$128^3$, % claim:STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-U64 STRAT-R-C128
+  \Satom{} hurts \scenename{uniform} $64^3$ ($0.491$--$0.554\times$), % claim:GAIN-R-U64-Q GAIN-R-U64-CK
   and Iris Xe lacks \code{shaderBufferFloat32AtomicAdd}. % claim:ATOM
   \item \textbf{Systematic selector miss on \scenename{block} $32^3$ \CK{}.} On RTX~3050, \code{--strategy select} picked \Glink{} in 5/5 runs because its 8-step probes ran during free fall, when \Glink{} is faster. % claim:SELECT-MISS
   Over the full run fixed \Satom{} wins ($0.0726$ vs.\ $0.0822$\,ms), so the selector ends 13.3\% slower. Short runs also do not repay the probe cost. % claim:SELECT-MISS BREAK-I-TTY BREAK-R

@@ -14,7 +14,7 @@
     OS & Linux 7.3.6-arch1-2 & Win 11 (10.0.26300) \\
     Driver / Vk & Mesa 26.3.1 (1.4.363) & NVIDIA 610.91 (1.4.341) \\
     Environment & \code{/dev/tty1} console, AC & Desktop (\code{Turbo}), AC \\
-    Display & 1080p vsync, 50 Hz & 1080p vsync, 144 Hz \\ % claim:VIEW-I-RANGE VIEW-R-GL-RANGE
+    Display & 1080p vsync, 50\,Hz & 1080p vsync, 144\,Hz \\ % claim:VIEW-I-RANGE VIEW-R-GL-RANGE
     FP32 atomics & \code{false} (\Satom{} off) & \code{true} (\Satom{} on) \\ % claim:ATOM
     \bottomrule
   \end{tabular}
@@ -25,11 +25,11 @@ Table~\ref{tab:hardware} lists the two tested laptops; we write RTX~3050 for the
 Because OS, driver, and background load differ (text console on Iris Xe vs.\ Windows desktop apps open on RTX~3050), all ratios are computed within device and session.
 
 \paragraph{Procedural scenes and protocol.}
-All scenes are procedural: \scenename{uniform} and \scenename{clustered} match particle counts ($16{,}384$ at $32^3$, $65{,}536$ at $64^3$, $262{,}144$ at $128^3$); % claim:T-I-U32 T-I-U64 T-I-U128
-\scenename{block} ($32^3$, $6{,}480$) and \scenename{jelly} ($32^3$, $4{,}096$; $64^3$, $32{,}768$) drop onto the floor; % claim:T-I-B32 T-I-J32 VIEW-I-GL-JELLY-64-Q-GLINK
-\scenename{cantilever-small} ($L/h=4$) tests static deflection against Timoshenko ($12.523\text{ mm}$) and Euler--Bernoulli ($11.772\text{ mm}$) over $1.40\text{ s}$; % claim:ACC-REF
+All scenes are procedural: \scenename{uniform} and \scenename{clustered} match particle counts (16,384 at $32^3$, 65,536 at $64^3$, 262,144 at $128^3$); % claim:T-I-U32 T-I-U64 T-I-U128
+\scenename{block} ($32^3$, 6,480) and \scenename{jelly} ($32^3$, 4,096; $64^3$, 32,768) drop onto the floor; % claim:T-I-B32 T-I-J32 VIEW-I-GL-JELLY-64-Q-GLINK
+\scenename{cantilever-small} ($L/h=4$) tests static deflection against Timoshenko ($12.523\,\text{mm}$) and Euler--Bernoulli ($11.772\,\text{mm}$) over $1.40\,\text{s}$; % claim:ACC-REF
 and \scenename{jelly-wall} vs.\ \scenename{jelly-collide} compare wall vs.\ mirror impact at $32^3$ and $64^3$. % claim:ENERGY-MIRROR-32 ENERGY-MIRROR-64
-Speed benchmarks use 5 randomized paired blocks, 32 warm-up substeps, $\ge 500\text{ ms}$ GPU time/run, median GPU time per substep with \code{--no-pass-timers}, and separate pass-timer runs. % claim:PROTO
+Speed benchmarks use 5 randomized paired blocks, 32 warm-up substeps, $\ge 500\,\text{ms}$ GPU time/run, median GPU time per substep with \code{--no-pass-timers}, and separate pass-timer runs. % claim:PROTO
 The 1080p vsync viewer runs 300 frames at 8 substeps/frame. % claim:VIEW-I-GL-UNIFORM-64-Q-GLINK VIEW-R-GL-UNIFORM-64-Q-GLINK
 Debug runs with Vulkan validation and sync validation record 0 errors on Iris Xe selftest % claim:VK-I
 and 0 errors across 16 RTX~3050 runs (2 selftests, 10 headless runs, 4 viewer runs). % claim:VK-R
