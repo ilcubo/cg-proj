@@ -823,7 +823,12 @@ int run_loop(const Options& options, GpuContext& ctx, SDL_Window* window) {
         !pending_rebuild.has_value() &&
         (!options.exercise_window || iteration >= kExerciseEnd) &&
         (!options.exercise_ui || iteration >= kUiExerciseEnd);
-    if (options.frames && rendered >= *options.frames && exercise_done) {
+    // With --frames, stop once both the frame count and any exercise are done;
+    // without it, a self-driven exercise run stops when its script ends.
+    const bool frames_done =
+        options.frames ? rendered >= *options.frames
+                       : options.exercise_window || options.exercise_ui;
+    if (frames_done && exercise_done) {
       break;
     }
 

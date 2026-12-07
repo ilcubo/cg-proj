@@ -308,8 +308,8 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks); prints the swapchain size, scene, frame interval and mean GPU ms per scope |
 | `--fullscreen` | viewer: open the window fullscreen on the focused monitor |
 | `--presentation` | viewer: start in presentation mode (panel hidden, larger UI, summary overlay; `Tab` shows the panel) |
-| `--exercise-ui` | viewer: drive the panel on its own (rebuilds with every kernel and strategy, live material changes, playback, presentation and help, one setup that must fail), for testing with `--frames` and validation; `docs/methods/viewer-ui.md` |
-| `--exercise-window` | viewer: resize, maximize and minimize the window on its own (for testing swapchain recreation) |
+| `--exercise-ui` | viewer: drive the panel on its own (rebuilds with every kernel and strategy, live material changes, playback, presentation and help, one setup that must fail), then exit (with `--frames <n>`: once both are done); for testing with validation; `docs/methods/viewer-ui.md` |
+| `--exercise-window` | viewer: resize, maximize and minimize the window on its own, then exit (for testing swapchain recreation) |
 | `--headless` | only valid together with `--selftest` or `--run` |
 
 Exit codes: 0 success, 1 failure (wrong selftest result, `--check` out of
