@@ -6,7 +6,7 @@
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/time-ratio.pdf}
+  \includegraphics[width=0.66\textwidth]{../../deliverables/figures/time-ratio.pdf}
   \caption{Ratio of \CK{} to \Q{} median completed GPU time per substep with \Glink{} on Iris Xe (Linux text console) and RTX~3050 Laptop (Windows), $n=5$ blocks, $\ge 500\text{ ms}$ GPU/run. Below blue parity favors \CK{}; RTX \scenename{uniform} $128^3$ is $-2.7\%$ slower.} % claim:PROTO T-I-B32 T-I-U32 T-I-C32 T-I-J32 T-I-U64 T-I-C64 T-I-U128 T-I-C128 T-R-B32 T-R-U32 T-R-C32 T-R-J32 T-R-U64 T-R-C64 T-R-U128 T-R-C128
   \Description{Scatter plot of CK over Q completed GPU time ratio across eight scene-grid pairs for Intel Iris Xe and RTX 3050 Laptop.}
   \label{fig:time-ratio}
@@ -51,7 +51,7 @@ while RTX \scenename{clustered} switches to \Satom{}, where \CK{} saves $+23.0\%
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/pass-breakdown.pdf}
+  \includegraphics[width=0.66\textwidth]{../../deliverables/figures/pass-breakdown.pdf}
   \caption{Median GPU pass times for \Q{} and \CK{} with \Glink{} at $64^3$ on \scenename{uniform} and \scenename{clustered}. Percentages mark \passname{p2g} share of the pass sum; \CK{} grid passes aggregate both staggered grids.} % claim:PASS-I-U64-Q PASS-I-U64-CK PASS-I-C64-Q PASS-I-C64-CK PASS-R-U64-Q PASS-R-U64-CK PASS-R-C64-Q PASS-R-C64-CK KERNEL
   \Description{Stacked bar chart of per-pass GPU times (clear_grid, material, p2g, grid_update, g2p) at 64^3 for uniform and clustered scenes on Iris Xe and RTX 3050 Laptop.}
   \label{fig:pass-breakdown}
@@ -70,7 +70,7 @@ On Iris Xe \scenename{uniform} $128^3$, \passname{p2g} drops from $68\%$ to $43\
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.86\textwidth]{../../deliverables/figures/p2g-strategies.pdf}
+  \includegraphics[width=0.66\textwidth]{../../deliverables/figures/p2g-strategies.pdf}
   \caption{Median completed GPU time (log scale) across \Glink{}, \Gcoop{} ($W=32$), and \Satom{} (RTX~3050 only) for \Q{} (blue) and \CK{} (orange).} % claim:PROTO STRAT-I-C32 STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-C32 STRAT-R-U64 STRAT-R-C64 STRAT-R-C128 WIDTH ATOM
   \Description{Log-scale horizontal dot-and-line chart comparing G-link, G-coop (W=32), and S-atom across clustered 32^3, uniform 64^3, clustered 64^3, and clustered 128^3 on both GPUs.}
   \label{fig:p2g-strategies}

@@ -24,7 +24,7 @@
 
 \begin{document}
 
-\title{Evaluating Compact-Kernel MPM Against Quadratic MLS-MPM on Laptop GPUs in Vulkan}
+\title{CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy}
 
 \author{TODO(team): Member A}
 \author{TODO(team): Member B}
@@ -46,9 +46,10 @@ At $128^3$, savings narrow ($+5.1\%$ and $+11.3\%$ Iris Xe; $+17.5\%$ RTX \scene
 and reverse to $-2.7\%$ on RTX \scenename{uniform} % claim:T-R-U128
 as dual-grid passes outweigh \passname{p2g} savings.
 Profiles show \passname{p2g} takes $55\%\text{--}91\%$ (Iris Xe) and $57\%\text{--}92\%$ (RTX~3050) of \Glink{} pass time; % claim:PASS-RANGE-I PASS-RANGE-R
-optimizing \passname{p2g} achieves $2.155\times$ (\Gcoop{} $W=16$ on Iris Xe \scenename{clustered} $32^3$) % claim:GAIN-I-ABL
-and up to $2.990\times$ ($64^3$) / $4.411\times$ ($128^3$) via FP32 atomics (\Satom{}) on RTX \scenename{clustered}, % claim:GAIN-R-C64-CK GAIN-R-C128-CK
-where \CK{} saves $+23.0\%$ and $+12.3\%$ under each kernel's best strategy. % claim:BEST-R-C64 BEST-R-C128
+better P2G strategies speed it up to $4.411\times$ (\Satom{}, RTX \scenename{clustered} $128^3$), % claim:GAIN-R-C128-CK
+where \CK{} saves $+23.0\%$ ($64^3$) and $+12.3\%$ ($128^3$) with each kernel at its best strategy. % claim:BEST-R-C64 BEST-R-C128
+A start-up selector that times each strategy picks the fastest one in $100/100$ Iris Xe and $55/60$ RTX~3050 runs, % claim:SELECT-I-TOTAL SELECT-R
+but repays its cost only in runs of at least $2{,}021\text{--}6{,}452$ (Iris Xe) and $3{,}660\text{--}10{,}770$ (RTX) substeps. % claim:BREAK-I-TTY BREAK-R
 On accuracy, \CK{} cuts static cantilever tip-deflection error by $2.35\times\text{--}3.24\times$ % claim:ACC-32 ACC-64 ACC-128
 (\CK{} $32^3$ $+8.7\%$ beats \Q{} $64^3$ $+12.4\%$) % claim:ACC-COARSE
 and reduces smooth beam energy drift at $32^3\text{--}64^3$, % claim:ENERGY-BEAM-32 ENERGY-BEAM-64

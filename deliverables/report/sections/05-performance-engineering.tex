@@ -31,7 +31,9 @@ on RTX~3050 \scenename{clustered}, \Gcoop{} speeds $32^3$ \Q{} by $2.851\times$ 
 and \Satom{} accelerates $64^3$ \passname{p2g} by $2.886\times$ (\Q{}) / $2.990\times$ (\CK{}) and $128^3$ \CK{} by $4.411\times$ ($2.691\times$ substep), % claim:GAIN-R-C64-Q GAIN-R-C64-CK GAIN-R-C128-CK
 while regressing on \scenename{uniform} $64^3$ ($0.491\times$ \Q{}, $0.554\times$ \CK{}). % claim:GAIN-R-U64-Q GAIN-R-U64-CK
 
-Because optimal strategy depends on scene and GPU, \texttt{-{}-strategy select} chose the fastest fixed strategy in $100/100$ Iris Xe runs ($60/60$ initial, $0.967\text{--}1.039\times$; $40/40$ text-console, $0.986\text{--}1.034\times$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
+Because the fastest strategy depends on scene, GPU and kernel (strongly on RTX~3050, weakly on Iris Xe where \Glink{} wins 10 of 12 cases), % claim:SELECT-I-WINS
+\texttt{-{}-strategy select} chose the fastest fixed strategy in $100/100$ Iris Xe runs ($60/60$ initial, $0.967\text{--}1.039\times$; $40/40$ text-console, $0.986\text{--}1.034\times$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
 and $55/60$ RTX~3050 runs ($0.977\text{--}1.045\times$). % claim:SELECT-R
-However, start-up probe overhead reaches $5\%$ break-even only at $2{,}021\text{--}6{,}452$ GPU ($2{,}544\text{--}8{,}177$ wall) substeps on Iris Xe tty ($1{,}866\text{--}13{,}220$ GPU / $2{,}361\text{--}17{,}121$ wall earlier) % claim:BREAK-I-TTY BREAK-I-FIRST
-and $3{,}660\text{--}10{,}770$ GPU ($4{,}333\text{--}16{,}520$ wall) substeps on RTX~3050. % claim:BREAK-R
+How long must a run be to repay the selector? Its start-up overhead falls to $5\%$ of the run only after $2{,}021\text{--}6{,}452$ GPU ($2{,}544\text{--}8{,}177$ wall) substeps on Iris Xe % claim:BREAK-I-TTY
+and $3{,}660\text{--}10{,}770$ GPU ($4{,}333\text{--}16{,}520$ wall) substeps on RTX~3050; % claim:BREAK-R
+in the benchmark's own ${\sim}0.5$\,s runs it costs $12\%\text{--}52\%$ more in total. % claim:BREAK-I-SHORT
