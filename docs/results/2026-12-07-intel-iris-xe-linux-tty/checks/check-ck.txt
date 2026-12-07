@@ -1,0 +1,57 @@
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+kernel: ck
+strategy: glink
+scene: block (6480 particles, 32 cells, dt 0.000808 s)
+check step    50 (t=0.040401s): pos=1.885e-08 vel=8.114e-07 F=8.279e-09 min_det_F=1.000000 finite=true PASS
+check step   100 (t=0.080802s): pos=2.794e-08 vel=4.147e-07 F=2.543e-08 min_det_F=1.000000 finite=true PASS
+check step   150 (t=0.121204s): pos=3.277e-08 vel=4.102e-07 F=7.185e-08 min_det_F=1.000000 finite=true PASS
+check step   200 (t=0.161605s): pos=5.180e-08 vel=5.337e-07 F=2.127e-07 min_det_F=1.000000 finite=true PASS
+check step   250 (t=0.202006s): pos=7.731e-08 vel=1.069e-06 F=4.239e-07 min_det_F=1.000000 finite=true PASS
+check step   300 (t=0.242407s): pos=1.532e-07 vel=1.334e-06 F=6.757e-07 min_det_F=1.000000 finite=true PASS
+check step   350 (t=0.282808s): pos=2.436e-07 vel=9.747e-07 F=7.553e-07 min_det_F=0.999989 finite=true PASS
+check step   400 (t=0.323209s): pos=3.989e-07 vel=1.668e-05 F=1.978e-06 min_det_F=0.704656 finite=true PASS
+check step   450 (t=0.363611s): pos=4.701e-07 vel=5.170e-06 F=2.507e-06 min_det_F=0.958879 finite=true PASS
+check step   500 (t=0.404012s): pos=5.031e-07 vel=9.385e-06 F=2.953e-06 min_det_F=0.921669 finite=true PASS
+check step   550 (t=0.444413s): pos=6.307e-07 vel=1.083e-05 F=3.400e-06 min_det_F=0.951449 finite=true PASS
+check step   600 (t=0.484814s): pos=5.828e-07 vel=1.347e-05 F=4.307e-06 min_det_F=0.940375 finite=true PASS
+check step   650 (t=0.525215s): pos=8.134e-07 vel=1.382e-05 F=5.370e-06 min_det_F=0.918057 finite=true PASS
+check step   700 (t=0.565616s): pos=7.338e-07 vel=2.927e-05 F=5.975e-06 min_det_F=0.894415 finite=true PASS
+check step   750 (t=0.606018s): pos=8.464e-07 vel=6.833e-05 F=5.919e-06 min_det_F=0.894825 finite=true PASS
+check step   800 (t=0.646419s): pos=9.297e-07 vel=6.884e-05 F=6.498e-06 min_det_F=0.920650 finite=true PASS
+check step   850 (t=0.686820s): pos=9.292e-07 vel=3.651e-05 F=7.420e-06 min_det_F=0.888475 finite=true PASS
+check step   900 (t=0.727221s): pos=1.253e-06 vel=2.160e-05 F=8.360e-06 min_det_F=0.900938 finite=true PASS
+check step   950 (t=0.767622s): pos=1.150e-06 vel=1.084e-05 F=8.943e-06 min_det_F=0.920115 finite=true PASS
+check step  1000 (t=0.808023s): pos=1.397e-06 vel=1.493e-05 F=9.657e-06 min_det_F=0.926332 finite=true PASS
+check step  1050 (t=0.848425s): pos=1.029e-06 vel=1.125e-04 F=1.136e-05 min_det_F=0.752287 finite=true PASS
+check step  1100 (t=0.888826s): pos=1.071e-06 vel=2.710e-05 F=1.159e-05 min_det_F=0.922730 finite=true PASS
+check step  1150 (t=0.929227s): pos=1.890e-06 vel=3.695e-05 F=1.145e-05 min_det_F=0.863215 finite=true PASS
+check step  1200 (t=0.969628s): pos=2.921e-06 vel=5.166e-05 F=1.375e-05 min_det_F=0.880270 finite=true PASS
+check step  1250 (t=1.010029s): pos=4.022e-06 vel=9.899e-05 F=1.790e-05 min_det_F=0.925921 finite=true PASS
+check step  1300 (t=1.050430s): pos=5.189e-06 vel=1.152e-04 F=2.271e-05 min_det_F=0.925006 finite=true PASS
+check step  1350 (t=1.090832s): pos=6.288e-06 vel=8.947e-05 F=2.478e-05 min_det_F=0.881226 finite=true PASS
+check step  1400 (t=1.131233s): pos=7.408e-06 vel=1.042e-04 F=2.869e-05 min_det_F=0.911355 finite=true PASS
+check step  1450 (t=1.171634s): pos=8.615e-06 vel=9.054e-05 F=3.666e-05 min_det_F=0.942210 finite=true PASS
+check step  1500 (t=1.212035s): pos=9.665e-06 vel=7.660e-05 F=3.941e-05 min_det_F=0.930136 finite=true PASS
+check step  1550 (t=1.252436s): pos=1.090e-05 vel=8.562e-05 F=4.438e-05 min_det_F=0.949416 finite=true PASS
+check step  1600 (t=1.292837s): pos=7.888e-06 vel=2.876e-04 F=5.105e-05 min_det_F=0.676774 finite=true PASS
+check step  1650 (t=1.333239s): pos=7.319e-06 vel=1.778e-04 F=5.177e-05 min_det_F=0.714965 finite=true PASS
+check step  1700 (t=1.373640s): pos=7.657e-06 vel=2.316e-04 F=5.099e-05 min_det_F=0.937269 finite=true PASS
+check step  1750 (t=1.414041s): pos=7.919e-06 vel=2.064e-04 F=5.685e-05 min_det_F=0.913586 finite=true PASS
+check step  1800 (t=1.454442s): pos=9.048e-06 vel=2.869e-04 F=6.725e-05 min_det_F=0.923674 finite=true PASS
+check step  1850 (t=1.494843s): pos=1.082e-05 vel=5.591e-04 F=8.211e-05 min_det_F=0.937074 finite=true PASS
+check step  1900 (t=1.535244s): pos=1.257e-05 vel=5.156e-04 F=9.524e-05 min_det_F=0.944434 finite=true PASS
+check step  1950 (t=1.575646s): pos=1.557e-05 vel=3.211e-04 F=1.160e-04 min_det_F=0.777058 finite=true PASS
+check step  2000 (t=1.616047s): pos=1.792e-05 vel=2.265e-04 F=1.373e-04 min_det_F=0.559697 finite=true PASS
+pass             total ms       ms/substep
+clear_grid        23.0489         0.011524
+material          34.4406         0.017220
+p2g              339.4464         0.169723
+grid_update       26.1507         0.013075
+g2p               35.8140         0.017907
+ms/substep (GPU, whole batch): 0.236549
+wall ms (submit + wait, 2000 substeps): 520.611
+simulated: 2000 steps, 1.616047 s
+first violation: none
+check: PASS
+validation errors: 0

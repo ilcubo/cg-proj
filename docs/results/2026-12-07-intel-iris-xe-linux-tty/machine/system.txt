@@ -1,0 +1,15 @@
+Linux okumarch 7.3.6-arch1-2 #1 SMP PREEMPT_DYNAMIC Sat, 28 Nov 2026 21:15:57 +0000 x86_64 GNU/Linux
+power profile: performance
+82EV
+AC online (/sys/class/power_supply/ADP1/online): 1
+tty: /dev/tty1 WAYLAND_DISPLAY= DISPLAY=
+loadavg: 3.85 1.04 0.35 1/237 2203
+cpu governor: powersave
+top CPU users:
+%CPU COMMAND
+ 0.4 systemd
+ 0.4 fish
+ 0.2 tailscaled
+ 0.1 kworker/u32:1-events_power_efficient
+ 0.1 NetworkManager
+commit: bcf5c2057e83817c55f01aa941ef03952b5df6c3 (dev)
