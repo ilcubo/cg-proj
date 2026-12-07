@@ -62,6 +62,32 @@ Median ms/substep, IQR <= 0.26 ms everywhere (n = 5 per configuration).
 128^3 (`uniform`, `clustered`): [`../2026-12-05-intel-iris-xe-linux-128/`](../2026-12-05-intel-iris-xe-linux-128/)
 (CK's saving falls to 13.6 % and 5.5 %).
 
+## Addendum (2026-12-06): CK vs Q with the same strategy
+
+Spec §9 defines the CK-vs-Q metric "same Δx, dt, strategy"; finding 1 above
+compares each kernel at its own best strategy. Same data
+([`raw/`](raw/) timing runs, and the 128^3 run in
+[`../2026-12-05-intel-iris-xe-linux-128/raw/`](../2026-12-05-intel-iris-xe-linux-128/raw/)),
+median ms/substep, n = 5 each, ratio = Q / CK (above 1: CK faster):
+
+| Case | G-link Q | G-link CK | **G-link Q/CK** | G-coop Q | G-coop CK | G-coop Q/CK |
+|---|---:|---:|---:|---:|---:|---:|
+| `block@32` | 0.340 | 0.251 | **1.355** | 0.470 | 0.575 | 0.817 |
+| `uniform@32` | 0.712 | 0.502 | **1.419** | 1.115 | 1.234 | 0.903 |
+| `clustered@32` | 1.211 | 0.792 | **1.529** | 0.759 | 0.832 | 0.912 |
+| `jelly@32` | 0.251 | 0.204 | 1.226 | 0.390 | 0.526 | 0.741 |
+| `uniform@64` | 3.186 | 2.475 | 1.287 | 8.248 | 11.314 | 0.729 |
+| `clustered@64` | 3.447 | 2.638 | **1.306** | 3.888 | 4.900 | 0.793 |
+| `uniform@128` | 16.010 | 15.127 | 1.058 | 61.472 | 82.438 | 0.746 |
+| `clustered@128` | 14.328 | 12.386 | 1.157 | 21.402 | 31.142 | 0.687 |
+
+- **Minimum (>= 10 % lower at 64^3, same strategy): met with G-link** (22.3 %
+  `uniform`, 23.4 % `clustered`), **not with G-coop**, where CK is slower in
+  every case (G-coop width 32 here; CK's best width is 8–16, see
+  [`../2026-12-05-p2g-ablations-iris-xe/`](../2026-12-05-p2g-ablations-iris-xe/)).
+- **Stretch (>= 1.3x on at least one GPU): met on Iris Xe with G-link**, on
+  4 of 8 cases (1.306–1.529x), including `clustered@64`.
+
 ## Change from the preliminary run
 
 | Case (best strategy each) | Preliminary CK saving | Validated CK saving |

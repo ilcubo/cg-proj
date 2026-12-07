@@ -1,0 +1,17 @@
+﻿> ckmpm.exe --run --adapter 3050 --strategy satom --steps 1
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+strategy: satom
+scene: block (6480 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.0058         0.005792
+material           0.0051         0.005120
+p2g                0.0768         0.076800
+grid_update        0.0051         0.005120
+g2p                0.0092         0.009216
+ms/substep (GPU, whole batch): 0.102176
+wall ms (submit + wait, 1 substeps): 0.380
+simulated: 1 steps, 0.000808 s
+validation errors: 0
+exit=0

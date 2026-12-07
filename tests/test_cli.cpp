@@ -187,14 +187,16 @@ TEST_CASE("parse_cli: --strategy gcoop and glink parse") {
 }
 
 TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
-  for (const auto& args : {std::vector<std::string_view>{"--steps", "5"},
-                           std::vector<std::string_view>{"--warmup", "16"},
-                           std::vector<std::string_view>{"--dump", "a.ckps"},
-                           std::vector<std::string_view>{"--bench", "b.json"},
-                           std::vector<std::string_view>{"--check"},
-                           std::vector<std::string_view>{"--check-every", "50"},
-                           std::vector<std::string_view>{"--trace", "t.csv"},
-                           std::vector<std::string_view>{"--no-pass-timers"}}) {
+  for (const auto& args :
+       {std::vector<std::string_view>{"--steps", "5"},
+        std::vector<std::string_view>{"--warmup", "16"},
+        std::vector<std::string_view>{"--dump", "a.ckps"},
+        std::vector<std::string_view>{"--bench", "b.json"},
+        std::vector<std::string_view>{"--check"},
+        std::vector<std::string_view>{"--check-every", "50"},
+        std::vector<std::string_view>{"--trace", "t.csv"},
+        std::vector<std::string_view>{"--no-pass-timers"},
+        std::vector<std::string_view>{"--renderdoc-capture"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
     REQUIRE_FALSE(r.has_value());
@@ -209,6 +211,8 @@ TEST_CASE(
        {std::vector<std::string_view>{"--run", "--frames", "3"},
         std::vector<std::string_view>{"--run", "--exercise-window"},
         std::vector<std::string_view>{"--run", "--fullscreen"},
+        std::vector<std::string_view>{"--run", "--presentation"},
+        std::vector<std::string_view>{"--selftest", "--exercise-ui"},
         std::vector<std::string_view>{"--selftest", "--frames", "3"}}) {
     CAPTURE(args[1]);
     const auto r = ckmpm::parse_cli(args);
@@ -226,6 +230,13 @@ TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
   const auto r = parse({"--run", "--no-pass-timers"});
   REQUIRE(r.has_value());
   CHECK_FALSE(r->pass_timers);
+}
+
+TEST_CASE("parse_cli: --renderdoc-capture is off by default, on with --run") {
+  CHECK_FALSE(parse({"--run"})->renderdoc_capture);
+  const auto r = parse({"--run", "--renderdoc-capture"});
+  REQUIRE(r.has_value());
+  CHECK(r->renderdoc_capture);
 }
 
 TEST_CASE(
@@ -289,9 +300,20 @@ TEST_CASE("parse_cli: the viewer takes --cells and --fullscreen") {
   CHECK_FALSE(parse({"--selftest", "--cells", "64"}).has_value());
 }
 
+TEST_CASE("parse_cli: the viewer takes --presentation and --exercise-ui") {
+  const auto r = parse({"--presentation", "--frames", "10", "--exercise-ui"});
+  REQUIRE(r.has_value());
+  CHECK(r->presentation);
+  CHECK(r->exercise_ui);
+  const auto none = parse({});
+  REQUIRE(none.has_value());
+  CHECK_FALSE(none->presentation);
+  CHECK_FALSE(none->exercise_ui);
+}
+
 TEST_CASE("parse_cli: --strategy gcser and --coop-width for gcoop") {
   CHECK(parse({"--strategy", "gcser"})->strategy == ckmpm::Strategy::GCser);
-  CHECK(parse({})->coop_width == 32U);
+  CHECK_FALSE(parse({})->coop_width.has_value());  // default per kernel
   const auto r = parse({"--run", "--strategy", "gcoop", "--coop-width", "16"});
   REQUIRE(r.has_value());
   CHECK(r->coop_width == 16U);
@@ -317,4 +339,59 @@ TEST_CASE("parse_cli: --coop-width rejects bad widths and other strategies") {
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().find("--coop-width") != std::string::npos);
   }
+}
+
+TEST_CASE("parse_cli: --strategy select is --run only") {
+  const auto r = parse({"--run", "--strategy", "select"});
+  REQUIRE(r.has_value());
+  CHECK(r->select_strategy);
+  const auto later =
+      parse({"--run", "--strategy", "select", "--strategy", "gcoop"});
+  REQUIRE(later.has_value());
+  CHECK_FALSE(later->select_strategy);
+  CHECK(later->strategy == ckmpm::Strategy::GCoop);
+  CHECK(parse({"--strategy", "select"}).error() ==
+        "--strategy select needs --run");
+  CHECK(
+      parse({"--run", "--strategy", "select", "--coop-width", "16"}).error() ==
+      "--coop-width needs --strategy gcoop");
+}
+
+TEST_CASE("parse_cli: --record with --run, defaults and options") {
+  const auto r = parse({"--run", "--record", "frames"});
+  REQUIRE(r.has_value());
+  CHECK(r->record == std::filesystem::path("frames"));
+  CHECK(r->record_fps == 30);
+  CHECK(r->record_width == 1280);
+  CHECK(r->record_height == 720);
+
+  const auto r2 = parse({"--record-size", "1920x1080", "--record-fps", "60",
+                         "--record", "out", "--run"});
+  REQUIRE(r2.has_value());
+  CHECK(r2->record_fps == 60);
+  CHECK(r2->record_width == 1920);
+  CHECK(r2->record_height == 1080);
+}
+
+TEST_CASE("parse_cli: --record errors") {
+  CHECK(parse({"--record", "out"}).error() == "--record needs --run");
+  CHECK(parse({"--run", "--record-fps", "30"}).error() ==
+        "--record-fps needs --record");
+  CHECK(parse({"--run", "--record-size", "640x480"}).error() ==
+        "--record-size needs --record");
+  CHECK_FALSE(parse({"--run", "--record", "o", "--record-fps", "0"}));
+  CHECK_FALSE(parse({"--run", "--record"}));
+  for (const std::string_view bad :
+       {"1280", "1281x720", "8x8", "16384x16", "x720", "1280x", "1280x720p"}) {
+    CAPTURE(bad);
+    CHECK_FALSE(parse({"--run", "--record", "o", "--record-size", bad}));
+  }
+}
+
+TEST_CASE("parse_size: WxH, even, in [16, 8192]") {
+  CHECK(ckmpm::parse_size("16x8192") ==
+        std::pair<uint32_t, uint32_t>{16, 8192});
+  CHECK_FALSE(ckmpm::parse_size("15x16"));
+  CHECK_FALSE(ckmpm::parse_size("16x8194"));
+  CHECK_FALSE(ckmpm::parse_size("-16x16"));
 }

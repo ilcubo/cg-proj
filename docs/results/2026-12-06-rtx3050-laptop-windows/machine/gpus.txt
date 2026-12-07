@@ -1,0 +1,7 @@
+
+
+Name          : NVIDIA GeForce RTX 3050 Laptop GPU
+DriverVersion : 32.0.16.1091
+
+Name          : Intel(R) UHD Graphics
+DriverVersion : 32.0.101.7088

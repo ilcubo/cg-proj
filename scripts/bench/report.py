@@ -35,6 +35,7 @@ STRATEGY_ORDER = (
     "gcoop64",
     "gcoop128",
     "satom",
+    "select",
 )
 KERNEL_ORDER = ("q", "ck")
 
@@ -49,7 +50,10 @@ def median_iqr(values: list[float]) -> tuple[float, float]:
 def strategy_label(rec: dict[str, Any]) -> str:
   """Bench-record strategy label: G-coop at a non-default width becomes
   `gcoop<W>` (matches run_bench.strategy_args); records without
-  `coop_width` predate the width option and ran at 32."""
+  `coop_width` predate the width option and ran at 32; runs with
+  `--strategy select` are `select` whatever they picked."""
+  if rec.get("selection"):
+    return "select"
   strategy = str(rec["strategy"])
   width = int(rec.get("coop_width", 32))
   if strategy == "gcoop" and width != 32:

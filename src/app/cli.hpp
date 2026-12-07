@@ -9,6 +9,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ckmpm {
 
@@ -26,15 +27,23 @@ struct Options {
   bool exercise_window =
       false;  // --exercise-window: resize/maximize/minimize the window
   bool fullscreen = false;  // --fullscreen: viewer window fullscreen
+  // --presentation: start the viewer in presentation mode (panels hidden).
+  bool presentation = false;
+  // --exercise-ui: drive the panel's rebuild, material, playback and view
+  // actions on a fixed schedule (verification aid, like --exercise-window).
+  bool exercise_ui = false;
 
   // Simulation (--run is a headless run; the viewer also uses kernel,
   // strategy and scene).
   bool run = false;  // --run: headless simulation run, then exit
   Kernel kernel = Kernel::Quadratic;    // --kernel q|ck
   Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|gcser|satom
+  // --strategy select (--run only): pick the strategy at start-up by timing
+  // each candidate (select_strategy); `strategy` is then ignored.
+  bool select_strategy = false;
   // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
-  // --strategy gcoop).
-  uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  // --strategy gcoop). Unset: default_coop_width(kernel).
+  std::optional<uint32_t> coop_width;
   std::string scene = "block";  // --scene <name>
   uint32_t cells = 32;          // --cells <n>, n > 0 (--run and the viewer)
   uint32_t steps = 100;         // --steps <n>, n > 0
@@ -51,7 +60,22 @@ struct Options {
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;
+  // --renderdoc-capture: under RenderDoc, capture one extra batch of substeps
+  // (pass timers on, so every pass carries its debug label) after warm-up,
+  // then restore the initial state; the measured run is unchanged.
+  bool renderdoc_capture = false;
+  // --record <dir>: write a PPM frame of the particles (default camera) every
+  // 1 / --record-fps seconds of simulated time, at --record-size (WxH, both
+  // even). Rendering is outside the timed batches. Encode with ffmpeg.
+  std::optional<std::filesystem::path> record;
+  uint32_t record_fps = 30;
+  uint32_t record_width = 1280;
+  uint32_t record_height = 720;
 };
+
+// Parses "WxH" with 16 <= W, H <= 8192, both even (yuv420p video needs even
+// sizes). Returns nullopt on bad input.
+std::optional<std::pair<uint32_t, uint32_t>> parse_size(std::string_view text);
 
 // Parses arguments (without argv[0]). Returns an error message on bad input.
 std::expected<Options, std::string> parse_cli(

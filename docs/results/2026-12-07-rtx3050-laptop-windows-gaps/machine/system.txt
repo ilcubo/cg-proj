@@ -1,0 +1,15 @@
+﻿date (local): 2026-12-07T14:00:47.1634998+07:00
+date (UTC):   2026-12-07T07:00:47.1634998Z
+commit: b028fc8b4a5da6bc18a583442cd783e8747bbafe (dev)
+adapter filter: 3050
+on AC: True
+power scheme: Power Scheme GUID: 6fecc5ae-f350-48a5-b669-b472cb895ccf  (Turbo)
+python: %USERPROFILE%\AppData\Local\Programs\Python\Python312\python.exe
+validation layer registered: True
+apps open that use the GPU or CPU: chrome, Discord
+
+
+OsName         : Microsoft Windows 11 Home Single Language
+OsVersion      : 10.0.26300
+CsManufacturer : ASUSTeK COMPUTER INC.
+CsModel        : ASUS TUF Gaming F15 FX506HCB_FX506HCB

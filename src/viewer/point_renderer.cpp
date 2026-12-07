@@ -17,15 +17,17 @@ namespace ckmpm {
 
 namespace {
 
-// Square size on screen, in pixels.
-constexpr float kPointPixels = 3.0F;
 constexpr uint32_t kBoxVertices = 24;
+constexpr uint32_t kBoxWithFloorVertices = 52;
 
 struct PointPush {
   glm::mat4 view_proj;
+  glm::vec4 color_lo;
+  glm::vec4 color_hi;
   glm::vec2 half_size_ndc;
+  glm::vec2 pad{};
 };
-static_assert(sizeof(PointPush) == 72);
+static_assert(sizeof(PointPush) == 112);
 
 struct BoxPush {
   glm::mat4 view_proj;
@@ -64,6 +66,7 @@ std::array<BindingDesc, 1> position_binding(const Buffer& positions) {
 
 VkPipeline build_pipeline(VkDevice device, VkFormat color_format,
                           VkPipelineLayout layout, VkPrimitiveTopology topology,
+                          bool alpha_mask_blend,
                           std::span<const uint32_t> vert_spirv,
                           std::span<const uint32_t> frag_spirv) {
   const ShaderModule vert(device, vert_spirv);
@@ -98,6 +101,13 @@ VkPipeline build_pipeline(VkDevice device, VkFormat color_format,
   multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
   multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
   VkPipelineColorBlendAttachmentState blend_attachment{};
+  blend_attachment.blendEnable = alpha_mask_blend ? VK_TRUE : VK_FALSE;
+  blend_attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+  blend_attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+  blend_attachment.colorBlendOp = VK_BLEND_OP_ADD;
+  blend_attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+  blend_attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+  blend_attachment.alphaBlendOp = VK_BLEND_OP_ADD;
   blend_attachment.colorWriteMask =
       VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
       VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
@@ -142,9 +152,10 @@ PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
                              const Buffer& positions)
     : device_(context.device()),
       set_(context, position_binding(positions), VK_SHADER_STAGE_VERTEX_BIT) {
-  const VkPushConstantRange push{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-                                 .offset = 0,
-                                 .size = sizeof(PointPush)};
+  const VkPushConstantRange push{
+      .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+      .offset = 0,
+      .size = sizeof(PointPush)};
   const VkDescriptorSetLayout set_layout = set_.layout();
   VkPipelineLayoutCreateInfo layout_info{};
   layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -179,10 +190,10 @@ PointRenderer::PointRenderer(GpuContext& context, VkFormat color_format,
 
 void PointRenderer::create_pipelines(VkFormat color_format) {
   pipeline_ = build_pipeline(device_, color_format, layout_,
-                             VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+                             VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, true,
                              shaders::points_vert, shaders::points_frag);
   box_pipeline_ = build_pipeline(device_, color_format, box_layout_,
-                                 VK_PRIMITIVE_TOPOLOGY_LINE_LIST,
+                                 VK_PRIMITIVE_TOPOLOGY_LINE_LIST, false,
                                  shaders::box_vert, shaders::box_frag);
 }
 
@@ -195,7 +206,8 @@ PointRenderer::~PointRenderer() {
 
 void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
                            const glm::mat4& view_proj, VkExtent2D extent,
-                           glm::vec3 box_lo, glm::vec3 box_hi) const {
+                           glm::vec3 box_lo, glm::vec3 box_hi,
+                           float point_pixels, const PointStyle& style) const {
   const VkViewport viewport{.x = 0.0F,
                             .y = 0.0F,
                             .width = static_cast<float>(extent.width),
@@ -206,26 +218,31 @@ void PointRenderer::record(VkCommandBuffer cmd, uint32_t count,
   vkCmdSetViewport(cmd, 0, 1, &viewport);
   vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-  // Domain-wall wireframe first, then particles on top.
+  // Domain-wall wireframe (and optional floor grid) first, then particles.
   vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, box_pipeline_);
-  const BoxPush box_push{.view_proj = view_proj,
-                         .box_lo = glm::vec4(box_lo, 0.0F),
-                         .box_hi = glm::vec4(box_hi, 0.0F)};
+  const BoxPush box_push{
+      .view_proj = view_proj,
+      .box_lo = glm::vec4(box_lo, style.floor_grid ? 1.0F : 0.0F),
+      .box_hi = glm::vec4(box_hi, 0.0F)};
   vkCmdPushConstants(cmd, box_layout_, VK_SHADER_STAGE_VERTEX_BIT, 0,
                      sizeof(box_push), &box_push);
-  vkCmdDraw(cmd, kBoxVertices, 1, 0, 0);
+  vkCmdDraw(cmd, style.floor_grid ? kBoxWithFloorVertices : kBoxVertices, 1, 0,
+            0);
 
   vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
   const VkDescriptorSet set = set_.set();
   vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 0, 1,
                           &set, 0, nullptr);
-  // Half the square in NDC: NDC spans 2 units over the extent.
+  // Half the quad in NDC: NDC spans 2 units over the extent.
   const PointPush push{
       .view_proj = view_proj,
-      .half_size_ndc = {kPointPixels / static_cast<float>(extent.width),
-                        kPointPixels / static_cast<float>(extent.height)}};
-  vkCmdPushConstants(cmd, layout_, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(push),
-                     &push);
+      .color_lo = glm::vec4(style.color_lo, style.shaded_spheres ? 1.0F : 0.0F),
+      .color_hi = glm::vec4(style.color_hi, 1.0F),
+      .half_size_ndc = {point_pixels / static_cast<float>(extent.width),
+                        point_pixels / static_cast<float>(extent.height)}};
+  vkCmdPushConstants(cmd, layout_,
+                     VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                     0, sizeof(push), &push);
   vkCmdDraw(cmd, 6 * count, 1, 0, 0);
 }
 

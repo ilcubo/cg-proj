@@ -1,0 +1,15 @@
+\section{Performance Engineering}
+\label{sec:perfeng}
+
+Timestamp profiles flagged \passname{p2g} as the main target (Section~\ref{sec:passes}).
+We replaced linked-list traversal with contiguous bins and a shared-memory reduction (\Gcoop{}), tuned the workgroup width ($W=16$ for \CK{}, $W=32$ for \Q{}), % claim:WIDTH ABL-I-C32
+and added FP32 atomic scatter (\Satom{}) where the GPU supports it. % claim:ATOM
+Table~\ref{tab:perfeng} summarizes the gains, up to $4.41\times$ on \passname{p2g} and $2.69\times$ on the whole substep (\Satom{}, RTX~3050 \scenename{clustered} $128^3$ \CK{}); % claim:GAIN-R-C128-CK
+\Satom{} is about half as fast as \Glink{} on \scenename{uniform} $64^3$. % claim:GAIN-R-U64-Q GAIN-R-U64-CK
+
+Because the fastest strategy depends on scene, GPU and kernel (strongly on RTX~3050, weakly on Iris Xe where \Glink{} wins 10 of 12 cases), % claim:SELECT-I-WINS
+\code{--strategy select} chose the fastest fixed strategy in 100/100 Iris Xe runs (60/60 in the first run and 40/40 in a second run from the text console; selector time / best fixed time $0.967$--$1.039$ and $0.986$--$1.034$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
+and 55/60 RTX~3050 runs ($0.977$--$1.045$ on correct picks). % claim:SELECT-R
+How long must a run be to repay the selector? Its start-up overhead falls to 5\% of the run only after 2,021--6,452 GPU (2,544--8,177 wall) substeps on Iris Xe % claim:BREAK-I-TTY
+and 3,660--10,770 GPU (4,333--16,520 wall) substeps on RTX~3050 (excluding the \scenename{block} $32^3$ \CK{} miss); % claim:BREAK-R
+in ${\sim}0.5$\,s Iris Xe runs it costs 12\%--52\% more in total. % claim:BREAK-I-SHORT

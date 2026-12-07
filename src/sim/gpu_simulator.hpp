@@ -79,6 +79,15 @@ class GpuSimulator {
 
   void advance_counters(uint32_t substeps);
 
+  // Replaces the material and time-step parameters (E, nu, rho, gravity, cfl,
+  // dt_override) and re-uploads the uniforms; the particle state and the
+  // step counter are kept, and the simulated time continues at the new dt.
+  // Throws std::invalid_argument if anything that sizes buffers or picks
+  // pipelines differs (cells, ppc, domain, kernel, strategy, coop_width,
+  // pin_x) or the parameters are invalid. Synchronous; the caller makes sure
+  // no recorded work is still running.
+  void set_live_params(const SimParams& params);
+
   // Replaces the particle state (and the step counter / time) with `state`;
   // the particle count must not change. Synchronous.
   void upload(const ParticleState& state);
@@ -96,6 +105,9 @@ class GpuSimulator {
   [[nodiscard]] uint32_t num_particles() const { return num_particles_; }
   [[nodiscard]] const Derived& derived() const { return derived_; }
   [[nodiscard]] const SimParams& params() const { return params_; }
+  // Substeps run and simulated time (s) since the last upload().
+  [[nodiscard]] uint64_t step() const { return step_; }
+  [[nodiscard]] double time() const { return time_; }
   [[nodiscard]] VkDeviceSize gpu_memory_bytes() const {
     return gpu_memory_bytes_;
   }
@@ -110,6 +122,10 @@ class GpuSimulator {
   ScanPlan scan_plan_;
   uint64_t step_ = 0;
   double time_ = 0.0;
+  // time_ = time_base_ + (step_ - step_base_) * dt; both are 0 after upload()
+  // and move to the current step when set_live_params() changes dt.
+  uint64_t step_base_ = 0;
+  double time_base_ = 0.0;
 
   OneShot one_shot_;
   Buffer uniforms_;

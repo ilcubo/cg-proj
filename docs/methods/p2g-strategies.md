@@ -19,7 +19,7 @@ contributions reach grid nodes changes; the underlying MPM equations
 | Strategy | Flag | Pass flow (P2G portion) | Dispatch geometry | Hardware requirement |
 |---|---|---|---|---|
 | **G-link** | `--strategy glink` | `material` (linked-list insert) $\rightarrow$ `p2g` (per grid) | `nodes_per_grid` threads / grid (`local_size_x = 64`) | Vulkan 1.3 baseline |
-| **G-coop** | `--strategy gcoop` | `bins_clear` $\rightarrow$ `bins_count` $\rightarrow$ `bins_scan` $\rightarrow$ `bins_fill` $\rightarrow$ `p2g` (per grid) | `p2g`: 3D `(nx, ny, nz)` workgroups of `--coop-width` threads (default `32`) / grid | Vulkan 1.3 baseline |
+| **G-coop** | `--strategy gcoop` | `bins_clear` $\rightarrow$ `bins_count` $\rightarrow$ `bins_scan` $\rightarrow$ `bins_fill` $\rightarrow$ `p2g` (per grid) | `p2g`: 3D `(nx, ny, nz)` workgroups of `--coop-width` threads (default CK `16`, Q `32`) / grid | Vulkan 1.3 baseline |
 | **G-cser** | `--strategy gcser` | same bins as G-coop $\rightarrow$ `p2g` (per grid) | `nodes_per_grid` threads / grid (`local_size_x = 64`) | Vulkan 1.3 baseline |
 | **S-atom** | `--strategy satom` | `p2g` (single pass covering all grids) | `num_particles` threads (`local_size_x = 64`) | `VK_EXT_shader_atomic_float` (`shaderBufferFloat32AtomicAdd = VK_TRUE`) |
 
@@ -63,8 +63,8 @@ particle lists and workgroup-level cooperation:
 5. **`shaders/p2g_gcoop.glsl`** (body) **via `shaders/p2g_gcoop_w<W>.comp`**:
    dispatched in 3D as `(nodes_per_axis, nodes_per_axis, nodes_per_axis)`
    workgroups of `W` threads (`1` workgroup per grid node `ijk`). `W` is
-   `SimParams::coop_width` (`--coop-width`, 8, 16, 32, 64 or 128, default
-   `kCoopWorkgroupSize = 32`); each width is its own shader, compiled with
+   `SimParams::coop_width` (`--coop-width`, 8, 16, 32, 64 or 128; default
+   16 for CK and 32 for Q, section 6); each width is its own shader, compiled with
    `CKMPM_COOP_WIDTH = W`, and `p2g_gcoop_shader(W)` picks it. (v1.0.0
    first used a specialization constant, `local_size_x_id`; in SPIR-V 1.6 that
    is `OpExecutionModeId LocalSizeId`, which the Ubuntu 22.04 validation
@@ -186,7 +186,7 @@ G-cser and (where supported) S-atom, at:
    in `GpuSimulator::create`). The default width `kCoopWorkgroupSize = 32`
    matches the 32-thread warp/subgroup width and the neighbor-bin upper bound
    (`<= 27` for Q, `<= 8` for CK); the spec fixes no width, so it is swept
-   (section 6).
+   (section 6), and since 2026-12-06 CK defaults to 16.
 2. **`material.comp` retains G-link bin insertion on all strategies**:
    `material.comp` is owned outside this lane and continues to insert into
    `bin_head`/`bin_next` on G-coop and S-atom. This adds a small fixed cost to
@@ -231,3 +231,51 @@ if that GPU also prefers narrower widths for CK, switch the default
 keep 32 and report the best width per device instead. Headline comparisons
 already pick each kernel's best measured width (`report.md` section 3), so
 the default only matters for runs that do not sweep it.
+
+RTX 3050 result (2026-12-06,
+`docs/results/2026-12-06-rtx3050-laptop-windows-ablations/`): Q is again
+fastest at W = 32; CK's best width is 8-16 on 3 of 4 cases but W = 16 is
+within 2.5 % of W = 32 everywhere (and 2.4 % slower on `clustered@64`), and
+G-coop is never CK's best strategy on that GPU. So the RTX 3050 neither
+needs nor objects to a CK default of 16. The Iris Xe rerun on the same code
+(`docs/results/2026-12-06-intel-iris-xe-linux-rerun/`) reproduced CK's 8-16
+(W = 32 19-51 % slower than CK's best).
+
+**Default width (decision, 2026-12-06): per kernel, CK 16, Q 32**
+(`default_coop_width(Kernel)` in `src/sim/sim_params.hpp`). `--coop-width`
+still overrides it. `SimParams::coop_width` itself stays
+`kCoopWorkgroupSize = 32`; the CLI and the viewer fill in the per-kernel
+default when `--coop-width` is not given. The benchmark label `gcoop` keeps
+meaning `W = 32` (`run_bench.py` passes `--coop-width 32`), so the label
+means the same in results from before and after this change; a CK G-coop run
+without `--coop-width` is labelled `gcoop16`.
+
+## 7. Init-time selector (`--strategy select`)
+
+Spec §9 stretch: an init-time selector within 5 % of the best fixed strategy
+per scene, including its own overhead. Code: `src/sim/strategy_select.*`,
+used by `run_sim` (`--run` only; the viewer keeps a fixed strategy).
+
+- **Candidates:** G-link, G-coop at width 16 and 32, and S-atom when the device
+  has `shaderBufferFloat32AtomicAdd`. G-cser and widths 8/64/128 are left out
+  to keep the overhead down: G-cser lost to G-link in all 8 ablation cases, and
+  16 and 32 were the best widths for CK and Q on Iris Xe (§6).
+- **Schedule:** one simulator per candidate from the initial state, all alive
+  together (so selection needs that much GPU memory). Then:
+  1. warm-up, untimed for the choice: the first candidate runs batches of 8
+     substeps until 100 ms of GPU time (at most 256 substeps). Without it, the
+     first candidate probed lost: on Iris Xe the first ~10 substeps of a run
+     take 1.5–1.7 ms each on `uniform@32` Q, against 0.55 ms (G-link) later,
+     and a first version without warm-up picked G-coop there although G-link
+     is 1.6x faster over 200 steps;
+  2. 3 rounds; each round times 8 substeps of every remaining candidate in
+     turn (one submission, GPU timestamps). After round 1, candidates slower
+     than 1.5x the best are dropped;
+  3. the candidate with the lowest per-round minimum wins; its simulator is
+     reset to the initial state and used for the run, the others are freed.
+- **Overhead** = GPU time of all warm-up and probe substeps (`gpu_ms`), and wall
+  time of the whole selection including creating every candidate's pipelines
+  and buffers (`wall_ms`). Both are printed and written to the bench JSON.
+- **Limits:** the choice is made on the initial state; a scene that changes a
+  lot (particles settling into clusters) could favour another strategy later.
+  The selector does not re-check.

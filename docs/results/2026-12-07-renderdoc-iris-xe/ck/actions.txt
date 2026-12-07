@@ -1,0 +1,528 @@
+    3 => vkQueueSubmit2(1)[0]: vkBeginCommandBuffer(ResourceId::149)
+    5 batch
+      7   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+      8 clear_grid
+       13 vkCmdDispatch()  groups=(4292, 1, 1)  0.0421 ms
+       15 vkCmdEndDebugUtilsLabelEXT()
+     16   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     17 clear_grid
+       22 vkCmdDispatch()  groups=(4292, 1, 1)  0.0534 ms
+       24 vkCmdEndDebugUtilsLabelEXT()
+     25   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     26 material
+       31 vkCmdDispatch()  groups=(1024, 1, 1)  0.3356 ms
+       33 vkCmdEndDebugUtilsLabelEXT()
+     34   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     35 p2g
+       40 vkCmdDispatch()  groups=(4292, 1, 1)  0.6907 ms
+       42 vkCmdEndDebugUtilsLabelEXT()
+     43   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     44 p2g
+       49 vkCmdDispatch()  groups=(4292, 1, 1)  0.6608 ms
+       51 vkCmdEndDebugUtilsLabelEXT()
+     52   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     53 grid_update
+       58 vkCmdDispatch()  groups=(4292, 1, 1)  0.0681 ms
+       60 vkCmdEndDebugUtilsLabelEXT()
+     61   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     62 grid_update
+       67 vkCmdDispatch()  groups=(4292, 1, 1)  0.0511 ms
+       69 vkCmdEndDebugUtilsLabelEXT()
+     70   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     71 g2p
+       76 vkCmdDispatch()  groups=(1024, 1, 1)  0.2118 ms
+       78 vkCmdEndDebugUtilsLabelEXT()
+     79   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     80 clear_grid
+       85 vkCmdDispatch()  groups=(4292, 1, 1)  0.0597 ms
+       87 vkCmdEndDebugUtilsLabelEXT()
+     88   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     89 clear_grid
+       94 vkCmdDispatch()  groups=(4292, 1, 1)  0.1293 ms
+       96 vkCmdEndDebugUtilsLabelEXT()
+     97   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+     98 material
+      103 vkCmdDispatch()  groups=(1024, 1, 1)  0.3109 ms
+      105 vkCmdEndDebugUtilsLabelEXT()
+    106   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    107 p2g
+      112 vkCmdDispatch()  groups=(4292, 1, 1)  0.6714 ms
+      114 vkCmdEndDebugUtilsLabelEXT()
+    115   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    116 p2g
+      121 vkCmdDispatch()  groups=(4292, 1, 1)  0.6346 ms
+      123 vkCmdEndDebugUtilsLabelEXT()
+    124   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    125 grid_update
+      130 vkCmdDispatch()  groups=(4292, 1, 1)  0.0646 ms
+      132 vkCmdEndDebugUtilsLabelEXT()
+    133   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    134 grid_update
+      139 vkCmdDispatch()  groups=(4292, 1, 1)  0.0525 ms
+      141 vkCmdEndDebugUtilsLabelEXT()
+    142   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    143 g2p
+      148 vkCmdDispatch()  groups=(1024, 1, 1)  0.2073 ms
+      150 vkCmdEndDebugUtilsLabelEXT()
+    151   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    152 clear_grid
+      157 vkCmdDispatch()  groups=(4292, 1, 1)  0.0615 ms
+      159 vkCmdEndDebugUtilsLabelEXT()
+    160   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    161 clear_grid
+      166 vkCmdDispatch()  groups=(4292, 1, 1)  0.1249 ms
+      168 vkCmdEndDebugUtilsLabelEXT()
+    169   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    170 material
+      175 vkCmdDispatch()  groups=(1024, 1, 1)  0.2953 ms
+      177 vkCmdEndDebugUtilsLabelEXT()
+    178   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    179 p2g
+      184 vkCmdDispatch()  groups=(4292, 1, 1)  0.6779 ms
+      186 vkCmdEndDebugUtilsLabelEXT()
+    187   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    188 p2g
+      193 vkCmdDispatch()  groups=(4292, 1, 1)  0.6606 ms
+      195 vkCmdEndDebugUtilsLabelEXT()
+    196   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    197 grid_update
+      202 vkCmdDispatch()  groups=(4292, 1, 1)  0.0661 ms
+      204 vkCmdEndDebugUtilsLabelEXT()
+    205   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    206 grid_update
+      211 vkCmdDispatch()  groups=(4292, 1, 1)  0.0492 ms
+      213 vkCmdEndDebugUtilsLabelEXT()
+    214   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    215 g2p
+      220 vkCmdDispatch()  groups=(1024, 1, 1)  0.2005 ms
+      222 vkCmdEndDebugUtilsLabelEXT()
+    223   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    224 clear_grid
+      229 vkCmdDispatch()  groups=(4292, 1, 1)  0.0599 ms
+      231 vkCmdEndDebugUtilsLabelEXT()
+    232   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    233 clear_grid
+      238 vkCmdDispatch()  groups=(4292, 1, 1)  0.1250 ms
+      240 vkCmdEndDebugUtilsLabelEXT()
+    241   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    242 material
+      247 vkCmdDispatch()  groups=(1024, 1, 1)  0.3060 ms
+      249 vkCmdEndDebugUtilsLabelEXT()
+    250   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    251 p2g
+      256 vkCmdDispatch()  groups=(4292, 1, 1)  0.6552 ms
+      258 vkCmdEndDebugUtilsLabelEXT()
+    259   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    260 p2g
+      265 vkCmdDispatch()  groups=(4292, 1, 1)  0.6722 ms
+      267 vkCmdEndDebugUtilsLabelEXT()
+    268   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    269 grid_update
+      274 vkCmdDispatch()  groups=(4292, 1, 1)  0.0705 ms
+      276 vkCmdEndDebugUtilsLabelEXT()
+    277   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    278 grid_update
+      283 vkCmdDispatch()  groups=(4292, 1, 1)  0.0473 ms
+      285 vkCmdEndDebugUtilsLabelEXT()
+    286   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    287 g2p
+      292 vkCmdDispatch()  groups=(1024, 1, 1)  0.1958 ms
+      294 vkCmdEndDebugUtilsLabelEXT()
+    295   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    296 clear_grid
+      301 vkCmdDispatch()  groups=(4292, 1, 1)  0.0544 ms
+      303 vkCmdEndDebugUtilsLabelEXT()
+    304   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    305 clear_grid
+      310 vkCmdDispatch()  groups=(4292, 1, 1)  0.1152 ms
+      312 vkCmdEndDebugUtilsLabelEXT()
+    313   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    314 material
+      319 vkCmdDispatch()  groups=(1024, 1, 1)  0.2960 ms
+      321 vkCmdEndDebugUtilsLabelEXT()
+    322   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    323 p2g
+      328 vkCmdDispatch()  groups=(4292, 1, 1)  0.7045 ms
+      330 vkCmdEndDebugUtilsLabelEXT()
+    331   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    332 p2g
+      337 vkCmdDispatch()  groups=(4292, 1, 1)  0.7274 ms
+      339 vkCmdEndDebugUtilsLabelEXT()
+    340   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    341 grid_update
+      346 vkCmdDispatch()  groups=(4292, 1, 1)  0.0711 ms
+      348 vkCmdEndDebugUtilsLabelEXT()
+    349   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    350 grid_update
+      355 vkCmdDispatch()  groups=(4292, 1, 1)  0.0561 ms
+      357 vkCmdEndDebugUtilsLabelEXT()
+    358   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    359 g2p
+      364 vkCmdDispatch()  groups=(1024, 1, 1)  0.2194 ms
+      366 vkCmdEndDebugUtilsLabelEXT()
+    367   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    368 clear_grid
+      373 vkCmdDispatch()  groups=(4292, 1, 1)  0.0614 ms
+      375 vkCmdEndDebugUtilsLabelEXT()
+    376   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    377 clear_grid
+      382 vkCmdDispatch()  groups=(4292, 1, 1)  0.1306 ms
+      384 vkCmdEndDebugUtilsLabelEXT()
+    385   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    386 material
+      391 vkCmdDispatch()  groups=(1024, 1, 1)  0.3467 ms
+      393 vkCmdEndDebugUtilsLabelEXT()
+    394   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    395 p2g
+      400 vkCmdDispatch()  groups=(4292, 1, 1)  0.6366 ms
+      402 vkCmdEndDebugUtilsLabelEXT()
+    403   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    404 p2g
+      409 vkCmdDispatch()  groups=(4292, 1, 1)  0.6196 ms
+      411 vkCmdEndDebugUtilsLabelEXT()
+    412   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    413 grid_update
+      418 vkCmdDispatch()  groups=(4292, 1, 1)  0.0638 ms
+      420 vkCmdEndDebugUtilsLabelEXT()
+    421   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    422 grid_update
+      427 vkCmdDispatch()  groups=(4292, 1, 1)  0.0465 ms
+      429 vkCmdEndDebugUtilsLabelEXT()
+    430   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    431 g2p
+      436 vkCmdDispatch()  groups=(1024, 1, 1)  0.1986 ms
+      438 vkCmdEndDebugUtilsLabelEXT()
+    439   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    440 clear_grid
+      445 vkCmdDispatch()  groups=(4292, 1, 1)  0.0582 ms
+      447 vkCmdEndDebugUtilsLabelEXT()
+    448   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    449 clear_grid
+      454 vkCmdDispatch()  groups=(4292, 1, 1)  0.1216 ms
+      456 vkCmdEndDebugUtilsLabelEXT()
+    457   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    458 material
+      463 vkCmdDispatch()  groups=(1024, 1, 1)  0.3113 ms
+      465 vkCmdEndDebugUtilsLabelEXT()
+    466   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    467 p2g
+      472 vkCmdDispatch()  groups=(4292, 1, 1)  0.6139 ms
+      474 vkCmdEndDebugUtilsLabelEXT()
+    475   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    476 p2g
+      481 vkCmdDispatch()  groups=(4292, 1, 1)  0.6219 ms
+      483 vkCmdEndDebugUtilsLabelEXT()
+    484   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    485 grid_update
+      490 vkCmdDispatch()  groups=(4292, 1, 1)  0.0726 ms
+      492 vkCmdEndDebugUtilsLabelEXT()
+    493   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    494 grid_update
+      499 vkCmdDispatch()  groups=(4292, 1, 1)  0.0486 ms
+      501 vkCmdEndDebugUtilsLabelEXT()
+    502   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    503 g2p
+      508 vkCmdDispatch()  groups=(1024, 1, 1)  0.1915 ms
+      510 vkCmdEndDebugUtilsLabelEXT()
+    511   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    512 clear_grid
+      517 vkCmdDispatch()  groups=(4292, 1, 1)  0.0584 ms
+      519 vkCmdEndDebugUtilsLabelEXT()
+    520   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    521 clear_grid
+      526 vkCmdDispatch()  groups=(4292, 1, 1)  0.1273 ms
+      528 vkCmdEndDebugUtilsLabelEXT()
+    529   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    530 material
+      535 vkCmdDispatch()  groups=(1024, 1, 1)  0.2999 ms
+      537 vkCmdEndDebugUtilsLabelEXT()
+    538   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    539 p2g
+      544 vkCmdDispatch()  groups=(4292, 1, 1)  0.6314 ms
+      546 vkCmdEndDebugUtilsLabelEXT()
+    547   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    548 p2g
+      553 vkCmdDispatch()  groups=(4292, 1, 1)  0.6524 ms
+      555 vkCmdEndDebugUtilsLabelEXT()
+    556   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    557 grid_update
+      562 vkCmdDispatch()  groups=(4292, 1, 1)  0.0643 ms
+      564 vkCmdEndDebugUtilsLabelEXT()
+    565   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    566 grid_update
+      571 vkCmdDispatch()  groups=(4292, 1, 1)  0.0466 ms
+      573 vkCmdEndDebugUtilsLabelEXT()
+    574   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    575 g2p
+      580 vkCmdDispatch()  groups=(1024, 1, 1)  0.1940 ms
+      582 vkCmdEndDebugUtilsLabelEXT()
+    583   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    584 clear_grid
+      589 vkCmdDispatch()  groups=(4292, 1, 1)  0.0573 ms
+      591 vkCmdEndDebugUtilsLabelEXT()
+    592   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    593 clear_grid
+      598 vkCmdDispatch()  groups=(4292, 1, 1)  0.1231 ms
+      600 vkCmdEndDebugUtilsLabelEXT()
+    601   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    602 material
+      607 vkCmdDispatch()  groups=(1024, 1, 1)  0.3078 ms
+      609 vkCmdEndDebugUtilsLabelEXT()
+    610   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    611 p2g
+      616 vkCmdDispatch()  groups=(4292, 1, 1)  0.6225 ms
+      618 vkCmdEndDebugUtilsLabelEXT()
+    619   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    620 p2g
+      625 vkCmdDispatch()  groups=(4292, 1, 1)  0.6570 ms
+      627 vkCmdEndDebugUtilsLabelEXT()
+    628   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    629 grid_update
+      634 vkCmdDispatch()  groups=(4292, 1, 1)  0.0662 ms
+      636 vkCmdEndDebugUtilsLabelEXT()
+    637   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    638 grid_update
+      643 vkCmdDispatch()  groups=(4292, 1, 1)  0.0474 ms
+      645 vkCmdEndDebugUtilsLabelEXT()
+    646   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    647 g2p
+      652 vkCmdDispatch()  groups=(1024, 1, 1)  0.1953 ms
+      654 vkCmdEndDebugUtilsLabelEXT()
+    655   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    656 clear_grid
+      661 vkCmdDispatch()  groups=(4292, 1, 1)  0.0637 ms
+      663 vkCmdEndDebugUtilsLabelEXT()
+    664   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    665 clear_grid
+      670 vkCmdDispatch()  groups=(4292, 1, 1)  0.1186 ms
+      672 vkCmdEndDebugUtilsLabelEXT()
+    673   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    674 material
+      679 vkCmdDispatch()  groups=(1024, 1, 1)  0.2981 ms
+      681 vkCmdEndDebugUtilsLabelEXT()
+    682   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    683 p2g
+      688 vkCmdDispatch()  groups=(4292, 1, 1)  0.6119 ms
+      690 vkCmdEndDebugUtilsLabelEXT()
+    691   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    692 p2g
+      697 vkCmdDispatch()  groups=(4292, 1, 1)  0.6193 ms
+      699 vkCmdEndDebugUtilsLabelEXT()
+    700   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    701 grid_update
+      706 vkCmdDispatch()  groups=(4292, 1, 1)  0.0724 ms
+      708 vkCmdEndDebugUtilsLabelEXT()
+    709   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    710 grid_update
+      715 vkCmdDispatch()  groups=(4292, 1, 1)  0.0476 ms
+      717 vkCmdEndDebugUtilsLabelEXT()
+    718   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    719 g2p
+      724 vkCmdDispatch()  groups=(1024, 1, 1)  0.1948 ms
+      726 vkCmdEndDebugUtilsLabelEXT()
+    727   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    728 clear_grid
+      733 vkCmdDispatch()  groups=(4292, 1, 1)  0.0585 ms
+      735 vkCmdEndDebugUtilsLabelEXT()
+    736   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    737 clear_grid
+      742 vkCmdDispatch()  groups=(4292, 1, 1)  0.1175 ms
+      744 vkCmdEndDebugUtilsLabelEXT()
+    745   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    746 material
+      751 vkCmdDispatch()  groups=(1024, 1, 1)  0.3000 ms
+      753 vkCmdEndDebugUtilsLabelEXT()
+    754   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    755 p2g
+      760 vkCmdDispatch()  groups=(4292, 1, 1)  0.6534 ms
+      762 vkCmdEndDebugUtilsLabelEXT()
+    763   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    764 p2g
+      769 vkCmdDispatch()  groups=(4292, 1, 1)  0.6356 ms
+      771 vkCmdEndDebugUtilsLabelEXT()
+    772   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    773 grid_update
+      778 vkCmdDispatch()  groups=(4292, 1, 1)  0.0646 ms
+      780 vkCmdEndDebugUtilsLabelEXT()
+    781   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    782 grid_update
+      787 vkCmdDispatch()  groups=(4292, 1, 1)  0.0473 ms
+      789 vkCmdEndDebugUtilsLabelEXT()
+    790   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    791 g2p
+      796 vkCmdDispatch()  groups=(1024, 1, 1)  0.1941 ms
+      798 vkCmdEndDebugUtilsLabelEXT()
+    799   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    800 clear_grid
+      805 vkCmdDispatch()  groups=(4292, 1, 1)  0.0580 ms
+      807 vkCmdEndDebugUtilsLabelEXT()
+    808   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    809 clear_grid
+      814 vkCmdDispatch()  groups=(4292, 1, 1)  0.1201 ms
+      816 vkCmdEndDebugUtilsLabelEXT()
+    817   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    818 material
+      823 vkCmdDispatch()  groups=(1024, 1, 1)  0.2952 ms
+      825 vkCmdEndDebugUtilsLabelEXT()
+    826   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    827 p2g
+      832 vkCmdDispatch()  groups=(4292, 1, 1)  0.6219 ms
+      834 vkCmdEndDebugUtilsLabelEXT()
+    835   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    836 p2g
+      841 vkCmdDispatch()  groups=(4292, 1, 1)  0.6506 ms
+      843 vkCmdEndDebugUtilsLabelEXT()
+    844   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    845 grid_update
+      850 vkCmdDispatch()  groups=(4292, 1, 1)  0.0652 ms
+      852 vkCmdEndDebugUtilsLabelEXT()
+    853   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    854 grid_update
+      859 vkCmdDispatch()  groups=(4292, 1, 1)  0.0471 ms
+      861 vkCmdEndDebugUtilsLabelEXT()
+    862   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    863 g2p
+      868 vkCmdDispatch()  groups=(1024, 1, 1)  0.1978 ms
+      870 vkCmdEndDebugUtilsLabelEXT()
+    871   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    872 clear_grid
+      877 vkCmdDispatch()  groups=(4292, 1, 1)  0.0541 ms
+      879 vkCmdEndDebugUtilsLabelEXT()
+    880   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    881 clear_grid
+      886 vkCmdDispatch()  groups=(4292, 1, 1)  0.1164 ms
+      888 vkCmdEndDebugUtilsLabelEXT()
+    889   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    890 material
+      895 vkCmdDispatch()  groups=(1024, 1, 1)  0.2974 ms
+      897 vkCmdEndDebugUtilsLabelEXT()
+    898   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    899 p2g
+      904 vkCmdDispatch()  groups=(4292, 1, 1)  0.6380 ms
+      906 vkCmdEndDebugUtilsLabelEXT()
+    907   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    908 p2g
+      913 vkCmdDispatch()  groups=(4292, 1, 1)  0.6615 ms
+      915 vkCmdEndDebugUtilsLabelEXT()
+    916   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    917 grid_update
+      922 vkCmdDispatch()  groups=(4292, 1, 1)  0.0749 ms
+      924 vkCmdEndDebugUtilsLabelEXT()
+    925   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    926 grid_update
+      931 vkCmdDispatch()  groups=(4292, 1, 1)  0.0559 ms
+      933 vkCmdEndDebugUtilsLabelEXT()
+    934   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    935 g2p
+      940 vkCmdDispatch()  groups=(1024, 1, 1)  0.2191 ms
+      942 vkCmdEndDebugUtilsLabelEXT()
+    943   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    944 clear_grid
+      949 vkCmdDispatch()  groups=(4292, 1, 1)  0.0687 ms
+      951 vkCmdEndDebugUtilsLabelEXT()
+    952   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    953 clear_grid
+      958 vkCmdDispatch()  groups=(4292, 1, 1)  0.1268 ms
+      960 vkCmdEndDebugUtilsLabelEXT()
+    961   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    962 material
+      967 vkCmdDispatch()  groups=(1024, 1, 1)  0.3182 ms
+      969 vkCmdEndDebugUtilsLabelEXT()
+    970   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    971 p2g
+      976 vkCmdDispatch()  groups=(4292, 1, 1)  0.7287 ms
+      978 vkCmdEndDebugUtilsLabelEXT()
+    979   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    980 p2g
+      985 vkCmdDispatch()  groups=(4292, 1, 1)  0.6956 ms
+      987 vkCmdEndDebugUtilsLabelEXT()
+    988   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    989 grid_update
+      994 vkCmdDispatch()  groups=(4292, 1, 1)  0.0675 ms
+      996 vkCmdEndDebugUtilsLabelEXT()
+    997   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+    998 grid_update
+     1003 vkCmdDispatch()  groups=(4292, 1, 1)  0.0473 ms
+     1005 vkCmdEndDebugUtilsLabelEXT()
+   1006   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1007 g2p
+     1012 vkCmdDispatch()  groups=(1024, 1, 1)  0.1938 ms
+     1014 vkCmdEndDebugUtilsLabelEXT()
+   1015   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1016 clear_grid
+     1021 vkCmdDispatch()  groups=(4292, 1, 1)  0.0562 ms
+     1023 vkCmdEndDebugUtilsLabelEXT()
+   1024   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1025 clear_grid
+     1030 vkCmdDispatch()  groups=(4292, 1, 1)  0.1237 ms
+     1032 vkCmdEndDebugUtilsLabelEXT()
+   1033   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1034 material
+     1039 vkCmdDispatch()  groups=(1024, 1, 1)  0.3209 ms
+     1041 vkCmdEndDebugUtilsLabelEXT()
+   1042   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1043 p2g
+     1048 vkCmdDispatch()  groups=(4292, 1, 1)  0.6531 ms
+     1050 vkCmdEndDebugUtilsLabelEXT()
+   1051   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1052 p2g
+     1057 vkCmdDispatch()  groups=(4292, 1, 1)  0.6362 ms
+     1059 vkCmdEndDebugUtilsLabelEXT()
+   1060   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1061 grid_update
+     1066 vkCmdDispatch()  groups=(4292, 1, 1)  0.0651 ms
+     1068 vkCmdEndDebugUtilsLabelEXT()
+   1069   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1070 grid_update
+     1075 vkCmdDispatch()  groups=(4292, 1, 1)  0.0475 ms
+     1077 vkCmdEndDebugUtilsLabelEXT()
+   1078   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1079 g2p
+     1084 vkCmdDispatch()  groups=(1024, 1, 1)  0.1961 ms
+     1086 vkCmdEndDebugUtilsLabelEXT()
+   1087   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1088 clear_grid
+     1093 vkCmdDispatch()  groups=(4292, 1, 1)  0.0601 ms
+     1095 vkCmdEndDebugUtilsLabelEXT()
+   1096   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1097 clear_grid
+     1102 vkCmdDispatch()  groups=(4292, 1, 1)  0.1305 ms
+     1104 vkCmdEndDebugUtilsLabelEXT()
+   1105   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1106 material
+     1111 vkCmdDispatch()  groups=(1024, 1, 1)  0.3042 ms
+     1113 vkCmdEndDebugUtilsLabelEXT()
+   1114   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1115 p2g
+     1120 vkCmdDispatch()  groups=(4292, 1, 1)  0.6311 ms
+     1122 vkCmdEndDebugUtilsLabelEXT()
+   1123   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1124 p2g
+     1129 vkCmdDispatch()  groups=(4292, 1, 1)  0.6439 ms
+     1131 vkCmdEndDebugUtilsLabelEXT()
+   1132   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1133 grid_update
+     1138 vkCmdDispatch()  groups=(4292, 1, 1)  0.0635 ms
+     1140 vkCmdEndDebugUtilsLabelEXT()
+   1141   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1142 grid_update
+     1147 vkCmdDispatch()  groups=(4292, 1, 1)  0.0478 ms
+     1149 vkCmdEndDebugUtilsLabelEXT()
+   1150   barrier: memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+   1151 g2p
+     1156 vkCmdDispatch()  groups=(1024, 1, 1)  0.1981 ms
+     1158 vkCmdEndDebugUtilsLabelEXT()
+   1160 vkCmdEndDebugUtilsLabelEXT()
+ 1161 => vkQueueSubmit2(1)[0]: vkEndCommandBuffer(ResourceId::149)
+ 1163 End of Capture
+
+# barriers: count, source stage/access -> destination stage/access
+  128  memory COMPUTE_SHADER/SHADER_STORAGE_WRITE -> COMPUTE_SHADER/SHADER_STORAGE_READ|SHADER_STORAGE_WRITE
+
+# per label (replayed, structure only): regions, GPU ms, share
+clear_grid    32   2.8361   8.4 %
+material      16   4.9436  14.6 %
+p2g           32  20.8914  61.9 %
+grid_update   32   1.8663   5.5 %
+g2p           16   3.2079   9.5 %
+total             33.7453

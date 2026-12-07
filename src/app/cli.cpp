@@ -55,6 +55,29 @@ std::string bad_value(std::string_view name, std::string_view value,
 
 }  // namespace
 
+std::optional<std::pair<uint32_t, uint32_t>> parse_size(std::string_view text) {
+  const auto x = text.find('x');
+  if (x == std::string_view::npos) {
+    return std::nullopt;
+  }
+  const auto number = [](std::string_view part) -> std::optional<uint32_t> {
+    uint32_t n = 0;
+    const auto [end, ec] =
+        std::from_chars(part.data(), part.data() + part.size(), n);
+    if (part.empty() || ec != std::errc{} || end != part.data() + part.size() ||
+        n < 16U || n > 8192U || n % 2U != 0U) {
+      return std::nullopt;
+    }
+    return n;
+  };
+  const auto w = number(text.substr(0, x));
+  const auto h = number(text.substr(x + 1));
+  if (!w || !h) {
+    return std::nullopt;
+  }
+  return std::pair{*w, *h};
+}
+
 std::expected<Options, std::string> parse_cli(
     std::span<const std::string_view> args) {
   Options options;
@@ -65,6 +88,7 @@ std::expected<Options, std::string> parse_cli(
   bool trace_every_set = false;
   bool cells_set = false;
   bool coop_width_set = false;
+  std::optional<std::string_view> record_option;  // --record-fps/-size
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
     if (arg == "--selftest") {
@@ -93,6 +117,12 @@ std::expected<Options, std::string> parse_cli(
     } else if (arg == "--fullscreen") {
       options.fullscreen = true;
       viewer_only = viewer_only.value_or(arg);
+    } else if (arg == "--presentation") {
+      options.presentation = true;
+      viewer_only = viewer_only.value_or(arg);
+    } else if (arg == "--exercise-ui") {
+      options.exercise_ui = true;
+      viewer_only = viewer_only.value_or(arg);
     } else if (arg == "--exercise-window") {
       options.exercise_window = true;
       viewer_only = viewer_only.value_or(arg);
@@ -113,11 +143,16 @@ std::expected<Options, std::string> parse_cli(
       }
     } else if (arg == "--strategy") {
       const auto value =
-          take_value(args, i, arg, "glink, gcoop, gcser or satom");
+          take_value(args, i, arg, "glink, gcoop, gcser, satom or select");
       if (!value) {
         return Error(value.error());
       }
-      if (*value == "glink") {
+      options.select_strategy = false;
+      if (*value == "select") {
+        options.select_strategy = true;
+        options.strategy = Strategy::GLink;
+        run_only = run_only.value_or("--strategy select");
+      } else if (*value == "glink") {
         options.strategy = Strategy::GLink;
       } else if (*value == "gcoop") {
         options.strategy = Strategy::GCoop;
@@ -126,7 +161,8 @@ std::expected<Options, std::string> parse_cli(
       } else if (*value == "gcser") {
         options.strategy = Strategy::GCser;
       } else {
-        return Error(bad_value(arg, *value, "glink, gcoop, gcser or satom"));
+        return Error(
+            bad_value(arg, *value, "glink, gcoop, gcser, satom or select"));
       }
     } else if (arg == "--scene") {
       const auto value = take_value(args, i, arg, "a scene name");
@@ -220,6 +256,40 @@ std::expected<Options, std::string> parse_cli(
       }
       options.coop_width = *n;
       coop_width_set = true;
+    } else if (arg == "--record") {
+      const auto value = take_value(args, i, arg, "an output directory");
+      if (!value) {
+        return Error(value.error());
+      }
+      options.record = std::filesystem::path(std::string(*value));
+      run_only = run_only.value_or(arg);
+    } else if (arg == "--record-fps") {
+      const auto value = take_value(args, i, arg, "a positive frame rate");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "a positive frame rate");
+      if (!n) {
+        return Error(n.error());
+      }
+      options.record_fps = *n;
+      record_option = record_option.value_or(arg);
+    } else if (arg == "--record-size") {
+      const auto value = take_value(args, i, arg, "a size WxH");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto size = parse_size(*value);
+      if (!size) {
+        return Error(
+            bad_value(arg, *value, "WxH with even W and H in [16, 8192]"));
+      }
+      options.record_width = size->first;
+      options.record_height = size->second;
+      record_option = record_option.value_or(arg);
+    } else if (arg == "--renderdoc-capture") {
+      options.renderdoc_capture = true;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);
@@ -238,6 +308,9 @@ std::expected<Options, std::string> parse_cli(
   }
   if (trace_every_set && !options.trace) {
     return Error(std::string("--trace-every needs --trace"));
+  }
+  if (record_option && !options.record) {
+    return Error(std::string(*record_option) + " needs --record");
   }
   if (run_only && !options.run) {
     return Error(std::string(*run_only) + " needs --run");

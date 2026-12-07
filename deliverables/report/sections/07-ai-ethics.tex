@@ -1,0 +1,12 @@
+\section{AI Use and Ethics Statement}
+\label{sec:ai-ethics}
+
+\paragraph{AI-use log summary.}
+AI assistants supported scaffolding, Vulkan compute/viewer coding, CPU reference tooling, benchmarking scripts, claims-ledger auditing, and report writing (logged in \code{docs/ai-use-log.md}).
+Human reviewers checked equations against the paper and Python/Taichi demo, verified GPU runs with validation layers (\code{syncval_shader_accesses_heuristic}), RenderDoc captures, and every-step \code{CpuReference} checks, and fixed AI defects including missing CPU velocity zeroing, strict slip-wall inequalities on \Q{} boundary nodes, an un-warmed selector mis-pick, and SPIR-V \code{LocalSizeId} validation failures.
+
+\paragraph{Ethics statement.}
+The standalone ethics statement in \code{docs/ethics.md} covers the licenses of all third-party code and fonts (\code{THIRD_PARTY_LICENSES.md}; all MIT, zlib or Apache-2.0) and the \CK{} reference~\cite{liu2025ckmpmcode}, which we consulted but did not vendor.
+All scenes are procedural (no external assets, datasets, or human scans; local paths/usernames stripped).
+Laptop benchmarking used short paired runs ($\ge 500\,\text{ms}$ GPU/run, no power-saving runs), % claim:PROTO
+and negative or mixed results are reported openly for both laptops.

@@ -1,0 +1,280 @@
+﻿== uniform@64 q satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene uniform --kernel q --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 8.514
+gpu clear_grid ms (mean of 300): 0.2777
+gpu material ms (mean of 300): 0.5890
+gpu p2g ms (mean of 300): 6.0208
+gpu grid_update ms (mean of 300): 0.3331
+gpu g2p ms (mean of 300): 1.1632
+gpu points ms (mean of 300): 0.1052
+gpu imgui ms (mean of 300): 0.0119
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== uniform@64 ck satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene uniform --kernel ck --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 8.073
+gpu clear_grid ms (mean of 300): 0.5312
+gpu material ms (mean of 300): 0.6500
+gpu p2g ms (mean of 300): 4.2509
+gpu grid_update ms (mean of 300): 0.5960
+gpu g2p ms (mean of 300): 1.1150
+gpu points ms (mean of 300): 0.1169
+gpu imgui ms (mean of 300): 0.0126
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@64 q satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene clustered --kernel q --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 7.219
+gpu clear_grid ms (mean of 300): 0.2741
+gpu material ms (mean of 300): 0.5300
+gpu p2g ms (mean of 300): 5.1755
+gpu grid_update ms (mean of 300): 0.2164
+gpu g2p ms (mean of 300): 0.6011
+gpu points ms (mean of 300): 0.0779
+gpu imgui ms (mean of 300): 0.0118
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@64 ck satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene clustered --kernel ck --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (65536 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 6.973
+gpu clear_grid ms (mean of 300): 0.4964
+gpu material ms (mean of 300): 0.5266
+gpu p2g ms (mean of 300): 3.0827
+gpu grid_update ms (mean of 300): 0.4152
+gpu g2p ms (mean of 300): 0.5775
+gpu points ms (mean of 300): 0.0780
+gpu imgui ms (mean of 300): 0.0114
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== jelly@64 q satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene jelly --kernel q --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 6.960
+gpu clear_grid ms (mean of 300): 0.2495
+gpu material ms (mean of 300): 0.2621
+gpu p2g ms (mean of 300): 2.7605
+gpu grid_update ms (mean of 300): 0.2135
+gpu g2p ms (mean of 300): 0.2981
+gpu points ms (mean of 300): 0.0442
+gpu imgui ms (mean of 300): 0.0119
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== jelly@64 ck satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 64 --scene jelly --kernel ck --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene jelly (32768 particles, 64 cells)
+frame interval ms (mean, includes vsync waits): 6.969
+gpu clear_grid ms (mean of 300): 0.5025
+gpu material ms (mean of 300): 0.2757
+gpu p2g ms (mean of 300): 1.6446
+gpu grid_update ms (mean of 300): 0.4591
+gpu g2p ms (mean of 300): 0.3029
+gpu points ms (mean of 300): 0.0442
+gpu imgui ms (mean of 300): 0.0116
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== uniform@128 q glink
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene uniform --kernel q --strategy glink
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 44.625
+gpu clear_grid ms (mean of 300): 1.9306
+gpu material ms (mean of 300): 3.1650
+gpu p2g ms (mean of 300): 24.1037
+gpu grid_update ms (mean of 300): 2.3833
+gpu g2p ms (mean of 300): 12.7480
+gpu points ms (mean of 300): 0.3452
+gpu imgui ms (mean of 300): 0.0132
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== uniform@128 q satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene uniform --kernel q --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 113.438
+gpu clear_grid ms (mean of 300): 1.8699
+gpu material ms (mean of 300): 3.1385
+gpu p2g ms (mean of 300): 93.3132
+gpu grid_update ms (mean of 300): 2.3618
+gpu g2p ms (mean of 300): 12.4610
+gpu points ms (mean of 300): 0.3144
+gpu imgui ms (mean of 300): 0.0130
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== uniform@128 ck glink
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene uniform --kernel ck --strategy glink
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 55.948
+gpu clear_grid ms (mean of 300): 3.7937
+gpu material ms (mean of 300): 4.7906
+gpu p2g ms (mean of 300): 30.3983
+gpu grid_update ms (mean of 300): 4.5704
+gpu g2p ms (mean of 300): 12.2660
+gpu points ms (mean of 300): 0.3338
+gpu imgui ms (mean of 300): 0.0141
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== uniform@128 ck satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene uniform --kernel ck --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene uniform (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 91.552
+gpu clear_grid ms (mean of 300): 3.8022
+gpu material ms (mean of 300): 4.8031
+gpu p2g ms (mean of 300): 65.9532
+gpu grid_update ms (mean of 300): 4.5571
+gpu g2p ms (mean of 300): 12.0314
+gpu points ms (mean of 300): 0.3144
+gpu imgui ms (mean of 300): 0.0134
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@128 q glink
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene clustered --kernel q --strategy glink
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 74.283
+gpu clear_grid ms (mean of 300): 1.8829
+gpu material ms (mean of 300): 1.9449
+gpu p2g ms (mean of 300): 66.6581
+gpu grid_update ms (mean of 300): 1.4708
+gpu g2p ms (mean of 300): 2.2421
+gpu points ms (mean of 300): 0.2944
+gpu imgui ms (mean of 300): 0.0146
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@128 q satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene clustered --kernel q --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 26.610
+gpu clear_grid ms (mean of 300): 1.9628
+gpu material ms (mean of 300): 1.9357
+gpu p2g ms (mean of 300): 18.4818
+gpu grid_update ms (mean of 300): 1.6139
+gpu g2p ms (mean of 300): 2.3536
+gpu points ms (mean of 300): 0.3051
+gpu imgui ms (mean of 300): 0.0129
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@128 ck glink
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene clustered --kernel ck --strategy glink
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 58.486
+gpu clear_grid ms (mean of 300): 3.8008
+gpu material ms (mean of 300): 2.0130
+gpu p2g ms (mean of 300): 47.3329
+gpu grid_update ms (mean of 300): 2.9241
+gpu g2p ms (mean of 300): 2.2595
+gpu points ms (mean of 300): 0.2960
+gpu imgui ms (mean of 300): 0.0140
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0
+== clustered@128 ck satom
+> ckmpm.exe --adapter 3050 --fullscreen --frames 300 --cells 128 --scene clustered --kernel ck --strategy satom
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+video driver: windows
+swapchain (created): 1920x1080 FIFO (3 images; window 1920x1080 px)
+swapchain (window shown/restored/exposed): 1920x1080 FIFO (3 images; window 1920x1080 px)
+frames rendered: 300 (301 loop iterations)
+swapchain extent: 1920x1080; scene clustered (262144 particles, 128 cells)
+frame interval ms (mean, includes vsync waits): 23.180
+gpu clear_grid ms (mean of 300): 3.9711
+gpu material ms (mean of 300): 2.0496
+gpu p2g ms (mean of 300): 11.2588
+gpu grid_update ms (mean of 300): 3.1976
+gpu g2p ms (mean of 300): 2.4267
+gpu points ms (mean of 300): 0.3059
+gpu imgui ms (mean of 300): 0.0132
+validation: off, errors: 0
+ckmpm: swapchain format: VK_FORMAT_B8G8R8A8_UNORM
+exit=0

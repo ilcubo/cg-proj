@@ -18,9 +18,9 @@ using the portable baseline P2G strategy **G-link** (`Strategy::GLink`):
 | `g2p` | real: APIC `v`, `C` (Q: `4·inv_dx·B_norm`, CK: `inv_dx·B_norm·D_norm⁻¹`), `F ← (I + dt·C)F`, advect + safety clamp | `num_particles` threads |
 
 `placeholder_physics(Kernel)` (`src/sim/sim_params.hpp`) is `false` for both
-`Kernel::Quadratic` and `Kernel::Compact`. `GCoop` and `SAtom` are not yet
-implemented (`GpuSimulator::create` throws `std::invalid_argument` for other
-strategies).
+`Kernel::Quadratic` and `Kernel::Compact`. All four P2G strategies (`GLink`,
+`GCoop`, `GCser`, `SAtom`) are implemented; their extra passes and buffers are
+in `p2g-strategies.md`.
 
 `src/sim/cpu_stub.*` has been removed. Both `--check` / `--check-every <n>`
 (`src/app/run_sim.cpp`) and `selftest` (`src/gpu/selftest.cpp`) now validate
@@ -99,7 +99,9 @@ Callers:
 - `--run` (`src/app/run_sim.cpp`): one command buffer of 16 substeps,
   recorded once and resubmitted, plus one remainder buffer; an extra `batch`
   scope around each buffer gives the completed GPU ms per substep.
-- Viewer: 8 substeps per frame, then compute→vertex, then the points.
+- Viewer: 1–32 substeps per frame (panel slider, default 8), then
+  compute→vertex, then the points. Material and time-step changes from the
+  panel go through `set_live_params` (uniforms only; `viewer-ui.md`).
 - Selftest: per-kernel free-fall and 400-step contact checks against
   `CpuReference` (15³ block), plus rest, mass, 2000-step drop, pin, and NaN
   safety-clamp checks.

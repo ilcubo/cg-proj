@@ -1,6 +1,7 @@
 #include "app/run_sim.hpp"
 
 #include "gpu/context.hpp"
+#include "gpu/renderdoc.hpp"
 #include "gpu/timer.hpp"
 #include "gpu/vk_check.hpp"
 #include "sim/cpu_reference.hpp"
@@ -8,9 +9,12 @@
 #include "sim/metrics.hpp"
 #include "sim/scene.hpp"
 #include "sim/snapshot.hpp"
+#include "sim/strategy_select.hpp"
+#include "viewer/frame_recorder.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -61,6 +65,14 @@ std::string_view strategy_name(Strategy s) {
       break;
   }
   return "glink";
+}
+
+// "gcoop (width 16)" for G-coop, else the strategy name.
+std::string strategy_label(Strategy s, uint32_t coop_width) {
+  if (s == Strategy::GCoop) {
+    return std::format("gcoop (width {})", coop_width);
+  }
+  return std::string(strategy_name(s));
 }
 
 std::string json_string(std::string_view s) {
@@ -178,7 +190,7 @@ struct PoolAndFence {
 void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
                  const Options& options, const GpuSimulator& sim,
                  const PassTotals& totals, double ms_per_substep,
-                 double wall_ms) {
+                 double wall_ms, const StrategySelection* selection) {
   std::string passes;
   for (const auto& [name, ms] : totals.totals) {
     if (name == kBatchScope) {
@@ -187,6 +199,24 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
     passes += std::format(
         R"({}{}: {{"total_ms": {:.6f}, "per_substep_ms": {:.6f}}})",
         passes.empty() ? "" : ", ", json_string(name), ms, ms / options.steps);
+  }
+  // --strategy select: what the selector timed and what it cost.
+  std::string select_json = "null";
+  if (selection != nullptr) {
+    std::string probes;
+    for (const StrategyProbe& probe : selection->probes) {
+      probes += std::format(
+          R"({}{{"strategy": {}, "coop_width": {}, "ms_per_substep": {:.6f}, )"
+          R"("rounds": {}}})",
+          probes.empty() ? "" : ", ",
+          json_string(strategy_name(probe.choice.strategy)),
+          probe.choice.coop_width, probe.ms_per_substep, probe.rounds);
+    }
+    select_json = std::format(
+        R"({{"gpu_ms": {:.6f}, "wall_ms": {:.3f}, "probe_steps": {}, )"
+        R"("rounds": {}, "probes": [{}]}})",
+        selection->gpu_ms, selection->wall_ms, kSelectProbeSteps, kSelectRounds,
+        probes);
   }
   std::ofstream out(path);
   if (!out) {
@@ -201,16 +231,16 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
       "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
       "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
-      "\"placeholder_physics\": {}}}\n",
+      "\"placeholder_physics\": {}, \"selection\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
-      json_string(strategy_name(options.strategy)), sim.params().coop_width,
-      json_string(options.scene), sim.num_particles(), sim.params().cells,
-      sim.derived().dt, options.steps, options.warmup, kBatch, passes,
-      totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
-      gpu.float32_atomic_add() ? "true" : "false",
+      json_string(strategy_name(sim.params().strategy)),
+      sim.params().coop_width, json_string(options.scene), sim.num_particles(),
+      sim.params().cells, sim.derived().dt, options.steps, options.warmup,
+      kBatch, passes, totals.get(kBatchScope), ms_per_substep, wall_ms,
+      sim.gpu_memory_bytes(), gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
-      placeholder_physics(options.kernel) ? "true" : "false");
+      placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
     throw std::runtime_error(
         std::format("write to '{}' failed", path.string()));
@@ -330,7 +360,8 @@ int run(GpuContext& gpu, const Options& options) {
   params.cells = options.cells;
   params.kernel = options.kernel;
   params.strategy = options.strategy;
-  params.coop_width = options.coop_width;
+  params.coop_width =
+      options.coop_width.value_or(default_coop_width(options.kernel));
   ParticleState initial;
   try {
     apply_scene_params(params, options.scene);
@@ -340,15 +371,33 @@ int run(GpuContext& gpu, const Options& options) {
     return 2;
   }
 
-  const auto sim = GpuSimulator::create(gpu, params, initial);
+  std::optional<StrategySelection> selection;
+  std::unique_ptr<GpuSimulator> sim_owner;
+  if (options.select_strategy) {
+    selection = select_strategy(gpu, params, initial);
+    params.strategy = selection->choice.strategy;
+    params.coop_width = selection->choice.coop_width;
+    sim_owner = std::move(selection->sim);
+  } else {
+    sim_owner = GpuSimulator::create(gpu, params, initial);
+  }
+  const std::unique_ptr<GpuSimulator>& sim = sim_owner;
   std::println(
       "kernel: {}{}", kernel_name(options.kernel),
       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
-  if (options.strategy == Strategy::GCoop) {
-    std::println("strategy: gcoop (width {})", options.coop_width);
-  } else {
-    std::println("strategy: {}", strategy_name(options.strategy));
+  if (selection) {
+    for (const StrategyProbe& probe : selection->probes) {
+      std::println(
+          "select: {:<17} {:.6f} ms/substep (best of {} rounds)",
+          strategy_label(probe.choice.strategy, probe.choice.coop_width),
+          probe.ms_per_substep, probe.rounds);
+    }
+    std::println("select: overhead {:.3f} ms GPU, {:.3f} ms wall",
+                 selection->gpu_ms, selection->wall_ms);
   }
+  std::println("strategy: {}{}",
+               strategy_label(params.strategy, params.coop_width),
+               selection ? " (selected)" : "");
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 
@@ -369,12 +418,55 @@ int run(GpuContext& gpu, const Options& options) {
     sim->upload(initial);
   }
 
+  // --renderdoc-capture: one extra batch, wrapped in a RenderDoc capture, then
+  // back to the initial state (like the warm-up), so nothing below changes.
+  if (options.renderdoc_capture) {
+    auto renderdoc = RenderDocCapture::attach();
+    if (!renderdoc) {
+      std::println(stderr, "ckmpm: --renderdoc-capture: {}", renderdoc.error());
+      return 2;
+    }
+    RecordedBatch captured(gpu, pf.pool, *sim, std::min(kBatch, options.steps),
+                           true);
+    PassTotals discard;
+    renderdoc->start(gpu.instance());
+    captured.run(gpu, pf.fence, discard);
+    const auto path = renderdoc->end(gpu.instance());
+    if (!path) {
+      std::println(stderr, "ckmpm: --renderdoc-capture: {}", path.error());
+      return 2;
+    }
+    std::println("renderdoc capture: {} ({} substeps)", *path,
+                 captured.substeps());
+    sim->upload(initial);
+  }
+
   PassTotals totals;
   double wall_ms = 0.0;
   ParticleState result;
   std::optional<uint32_t> first_violation;
 
-  if (options.check_every || options.trace) {
+  // --record: one frame every `record_interval` steps, the step count closest
+  // to 1 / record_fps seconds of simulated time (at least 1).
+  uint32_t record_interval = 0;
+  std::unique_ptr<FrameRecorder> recorder;
+  uint32_t frames_written = 0;
+  if (options.record) {
+    const double steps_per_frame =
+        1.0 / (options.record_fps * sim->derived().dt);
+    record_interval = static_cast<uint32_t>(
+        std::max(1.0, std::round(std::min(steps_per_frame, 1e9))));
+    std::filesystem::create_directories(*options.record);
+    recorder = std::make_unique<FrameRecorder>(gpu, *sim, options.record_width,
+                                               options.record_height);
+  }
+  const auto write_frame = [&] {
+    recorder->capture(*options.record /
+                      std::format("frame_{:05}.ppm", frames_written));
+    ++frames_written;
+  };
+
+  if (options.check_every || options.trace || options.record) {
     const uint32_t check_interval = options.check_every.value_or(0U);
     const uint32_t trace_interval = options.trace ? options.trace_every : 0U;
     const auto due = [](uint32_t step, uint32_t interval) {
@@ -382,7 +474,8 @@ int run(GpuContext& gpu, const Options& options) {
     };
     const auto next_stop = [&](uint32_t done) {
       uint64_t next = options.steps;
-      for (const uint32_t interval : {check_interval, trace_interval}) {
+      for (const uint32_t interval :
+           {check_interval, trace_interval, record_interval}) {
         if (interval != 0U) {
           next = std::min<uint64_t>(
               next, ((uint64_t{done} / interval) + 1U) * interval);
@@ -391,7 +484,8 @@ int run(GpuContext& gpu, const Options& options) {
       return static_cast<uint32_t>(next);
     };
     uint32_t batch_size = std::min(kBatch, options.steps);
-    for (const uint32_t interval : {check_interval, trace_interval}) {
+    for (const uint32_t interval :
+         {check_interval, trace_interval, record_interval}) {
       if (interval != 0U) {
         batch_size = std::min(batch_size, interval);
       }
@@ -442,6 +536,9 @@ int run(GpuContext& gpu, const Options& options) {
                     cpu.has_value());
       trace->row(initial, cpu ? &reference : nullptr, {});
     }
+    if (recorder) {
+      write_frame();
+    }
     uint32_t done = 0;
     while (done < options.steps) {
       const uint32_t seg = next_stop(done) - done;
@@ -461,6 +558,9 @@ int run(GpuContext& gpu, const Options& options) {
       if (trace && (due(done, trace_interval) || last)) {
         const std::vector<glm::vec4> grid = sim->download_grid();
         trace->row(result, cpu ? &reference : nullptr, grid);
+      }
+      if (recorder && due(done, record_interval)) {
+        write_frame();
       }
     }
   } else {
@@ -520,13 +620,21 @@ int run(GpuContext& gpu, const Options& options) {
   if (options.trace) {
     std::println("trace: {}", options.trace->string());
   }
+  if (options.record) {
+    const double frame_s = record_interval * sim->derived().dt;
+    std::println(
+        "record: {} frames ({}x{}) in {}, one every {} steps ({:.4f} s "
+        "simulated, {:.2f} fps at real-time playback)",
+        frames_written, options.record_width, options.record_height,
+        options.record->string(), record_interval, frame_s, 1.0 / frame_s);
+  }
   if (options.dump) {
     save_snapshot(*options.dump, result, snapshot_info(params));
     std::println("snapshot: {}", options.dump->string());
   }
   if (options.bench) {
     write_bench(*options.bench, gpu, options, *sim, totals, ms_per_substep,
-                wall_ms);
+                wall_ms, selection ? &*selection : nullptr);
     std::println("bench: {}", options.bench->string());
   }
   return ok ? 0 : 1;

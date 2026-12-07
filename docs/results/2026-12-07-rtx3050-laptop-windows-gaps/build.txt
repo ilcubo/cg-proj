@@ -1,0 +1,1130 @@
+﻿> cmake --preset debug
+> cmake --preset debug
+-- Checking for module 'libusb-1.0>=1.0.16'
+--   Package 'libusb-1.0', required by 'virtual:world', not found
+-- Could NOT find LibUSB (missing: LibUSB_LIBRARY LibUSB_INCLUDE_PATH) (found version "LibUSB_VERSION-NOTFOUND")
+--
+-- SDL3 was configured with the following options:
+--
+-- Platform: Windows-10.0.26300
+-- 64-bit:   TRUE
+-- Compiler: C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe
+-- Revision: SDL-3.4.22-release-3.4.22
+-- Vendor:
+--
+-- Subsystems:
+--   Audio:    ON
+--   Video:    ON
+--   GPU:      ON
+--   Render:   ON
+--   Camera:   ON
+--   Joystick: ON
+--   Haptic:   ON
+--   Hidapi:   ON
+--   Power:    ON
+--   Sensor:   ON
+--   Dialog:   ON
+--   Tray:     ON
+--
+-- Options:
+--   SDL_ALSA                    (Wanted: OFF): OFF
+--   SDL_ALSA_SHARED             (Wanted: OFF): OFF
+--   SDL_ALTIVEC                 (Wanted: OFF): OFF
+--   SDL_ARMNEON                 (Wanted: OFF): OFF
+--   SDL_ASAN                    (Wanted: OFF): OFF
+--   SDL_ASSEMBLY                (Wanted: ON): ON
+--   SDL_ASSERTIONS              (Wanted: auto): auto
+--   SDL_AVX                     (Wanted: ON): ON
+--   SDL_AVX2                    (Wanted: ON): ON
+--   SDL_AVX512F                 (Wanted: ON): ON
+--   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_CCACHE                  (Wanted: OFF): OFF
+--   SDL_CLANG_TIDY              (Wanted: OFF): OFF
+--   SDL_CLOCK_GETTIME           (Wanted: OFF): OFF
+--   SDL_COCOA                   (Wanted: OFF): OFF
+--   SDL_DBUS                    (Wanted: OFF): OFF
+--   SDL_DEPS_SHARED             (Wanted: ON): OFF
+--   SDL_DIRECTX                 (Wanted: ON): ON
+--   SDL_DISKAUDIO               (Wanted: ON): ON
+--   SDL_DLOPEN_NOTES            (Wanted: OFF): OFF
+--   SDL_DUMMYAUDIO              (Wanted: ON): ON
+--   SDL_DUMMYCAMERA             (Wanted: ON): ON
+--   SDL_DUMMYVIDEO              (Wanted: ON): ON
+--   SDL_EXAMPLES                (Wanted: OFF): OFF
+--   SDL_EXAMPLES_LINK_SHARED    (Wanted: OFF): OFF
+--   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_FRIBIDI                 (Wanted: OFF): OFF
+--   SDL_FRIBIDI_SHARED          (Wanted: OFF): OFF
+--   SDL_GCC_ATOMICS             (Wanted: OFF): OFF
+--   SDL_HIDAPI                  (Wanted: ON): ON
+--   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB           (Wanted: ON): OFF
+--   SDL_HIDAPI_LIBUSB_SHARED    (Wanted: ON): OFF
+--   SDL_IBUS                    (Wanted: OFF): OFF
+--   SDL_INSTALL                 (Wanted: OFF): OFF
+--   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+--   SDL_JACK                    (Wanted: OFF): OFF
+--   SDL_JACK_SHARED             (Wanted: OFF): OFF
+--   SDL_KMSDRM                  (Wanted: OFF): OFF
+--   SDL_KMSDRM_SHARED           (Wanted: OFF): OFF
+--   SDL_LASX                    (Wanted: OFF): OFF
+--   SDL_LIBC                    (Wanted: ON): ON
+--   SDL_LIBICONV                (Wanted: OFF): OFF
+--   SDL_LIBTHAI                 (Wanted: OFF): OFF
+--   SDL_LIBTHAI_SHARED          (Wanted: OFF): OFF
+--   SDL_LIBUDEV                 (Wanted: ON): OFF
+--   SDL_LIBURING                (Wanted: OFF): OFF
+--   SDL_LSX                     (Wanted: OFF): OFF
+--   SDL_METAL                   (Wanted: OFF): OFF
+--   SDL_MMX                     (Wanted: ON): OFF
+--   SDL_OFFSCREEN               (Wanted: ON): ON
+--   SDL_OPENGL                  (Wanted: ON): ON
+--   SDL_OPENGLES                (Wanted: ON): ON
+--   SDL_OPENVR                  (Wanted: OFF): OFF
+--   SDL_OSS                     (Wanted: OFF): OFF
+--   SDL_PIPEWIRE                (Wanted: OFF): OFF
+--   SDL_PIPEWIRE_SHARED         (Wanted: OFF): OFF
+--   SDL_PTHREADS                (Wanted: OFF): OFF
+--   SDL_PTHREADS_SEM            (Wanted: OFF): OFF
+--   SDL_PULSEAUDIO              (Wanted: OFF): OFF
+--   SDL_PULSEAUDIO_SHARED       (Wanted: OFF): OFF
+--   SDL_RENDER_D3D              (Wanted: ON): ON
+--   SDL_RENDER_D3D11            (Wanted: ON): ON
+--   SDL_RENDER_D3D12            (Wanted: ON): ON
+--   SDL_RENDER_GPU              (Wanted: ON): ON
+--   SDL_RENDER_METAL            (Wanted: OFF): OFF
+--   SDL_RENDER_VULKAN           (Wanted: ON): ON
+--   SDL_ROCKCHIP                (Wanted: OFF): OFF
+--   SDL_RPATH                   (Wanted: OFF): OFF
+--   SDL_RPI                     (Wanted: OFF): OFF
+--   SDL_SNDIO                   (Wanted: OFF): OFF
+--   SDL_SNDIO_SHARED            (Wanted: OFF): OFF
+--   SDL_SSE                     (Wanted: ON): ON
+--   SDL_SSE2                    (Wanted: ON): ON
+--   SDL_SSE3                    (Wanted: ON): ON
+--   SDL_SSE4_1                  (Wanted: ON): ON
+--   SDL_SSE4_2                  (Wanted: ON): ON
+--   SDL_SYSTEM_ICONV            (Wanted: OFF): OFF
+--   SDL_TESTS                   (Wanted: OFF): OFF
+--   SDL_TESTS_LINK_SHARED       (Wanted: OFF): OFF
+--   SDL_UNINSTALL               (Wanted: OFF): OFF
+--   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+--   SDL_VIVANTE                 (Wanted: OFF): OFF
+--   SDL_VULKAN                  (Wanted: ON): ON
+--   SDL_WASAPI                  (Wanted: ON): ON
+--   SDL_WAYLAND                 (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR        (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: OFF): OFF
+--   SDL_WAYLAND_SHARED          (Wanted: OFF): OFF
+--   SDL_X11                     (Wanted: OFF): OFF
+--   SDL_X11_SHARED              (Wanted: OFF): OFF
+--   SDL_X11_XCURSOR             (Wanted: OFF): OFF
+--   SDL_X11_XDBE                (Wanted: OFF): OFF
+--   SDL_X11_XFIXES              (Wanted: OFF): OFF
+--   SDL_X11_XINPUT              (Wanted: OFF): OFF
+--   SDL_X11_XRANDR              (Wanted: OFF): OFF
+--   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
+--   SDL_X11_XSHAPE              (Wanted: OFF): OFF
+--   SDL_X11_XSYNC               (Wanted: OFF): OFF
+--   SDL_X11_XTEST               (Wanted: OFF): OFF
+--   SDL_XINPUT                  (Wanted: ON): ON
+--
+--  Build Shared Library: OFF
+--  Build Static Library: ON
+--
+-- Enabled backends:
+--   Video drivers: dummy offscreen windows
+--   Render drivers: d3d d3d11 d3d12 gpu ogl ogl_es2 vulkan
+--   GPU drivers: d3d12 vulkan
+--   Audio drivers: disk dsound dummy wasapi
+--   Joystick drivers: dinput gameinput hidapi rawinput virtual wgi xinput
+--   Camera drivers: dummy mediafoundation
+--
+-- GLM: Version 1.0.3
+-- GLM: Build with C++ features auto detection
+-- ckmpm: shader compiler: C:/VulkanSDK/1.4.357.0/Bin/glslc.exe
+-- Configuring done (6.9s)
+-- Generating done (0.2s)
+-- Build files have been written to: W:/Coding/cg-proj/build/debug
+exit=0
+> cmake --build --preset debug
+[0/2] Re-checking globbed directories...
+[1/391] Building C object _deps\volk-build\CMakeFiles\volk.dir\volk.c.obj
+[2/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\backends\imgui_impl_vulkan.cpp.obj
+[3/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_tables.cpp.obj
+[4/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_demo.cpp.obj
+[5/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dynapi\SDL_dynapi.c.obj
+[6/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\cmake_pch.c.obj
+[7/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_draw.cpp.obj
+[8/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\backends\imgui_impl_sdl3.cpp.obj
+[9/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_widgets.cpp.obj
+[10/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\cmake_pch.cxx.obj
+[11/391] Linking C static library _deps\volk-build\volk.lib
+[12/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_error.c.obj
+[13/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_hashtable.c.obj
+[14/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_guid.c.obj
+[15/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_hints.c.obj
+[16/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_list.c.obj
+[17/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\atomic\SDL_atomic.c.obj
+[18/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_utils.c.obj
+[19/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_properties.c.obj
+[20/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiocvt.c.obj
+[21/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_assert.c.obj
+[22/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audioqueue.c.obj
+[23/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL.c.obj
+[24/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_log.c.obj
+[25/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audioresample.c.obj
+[26/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui.cpp.obj
+[27/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiodev.c.obj
+[28/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_mixer.c.obj
+[29/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiotypecvt.c.obj
+[30/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\atomic\SDL_spinlock.c.obj
+[31/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\SDL_core_unsupported.c.obj
+[32/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_wave.c.obj
+[33/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_clipboardevents.c.obj
+[34/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_categories.c.obj
+[35/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audio.c.obj
+[36/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_eventwatch.c.obj
+[37/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_displayevents.c.obj
+[38/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_dropevents.c.obj
+[39/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keysym_to_keycode.c.obj
+[40/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keysym_to_scancode.c.obj
+[41/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keyboard.c.obj
+[42/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keymap.c.obj
+[43/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_scancode_tables.c.obj
+[44/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_pen.c.obj
+[45/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\imKStoUCS.c.obj
+[46/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_quit.c.obj
+[47/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_touch.c.obj
+[48/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_windowevents.c.obj
+[49/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\cpuinfo\SDL_cpuinfo.c.obj
+[50/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\SDL_filesystem.c.obj
+[51/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\SDL_haptic.c.obj
+[52/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\SDL_camera.c.obj
+[53/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\SDL_gpu.c.obj
+[54/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_events.c.obj
+[55/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\generic\SDL_asyncio_generic.c.obj
+[56/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\SDL_asyncio.c.obj
+[57/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_mouse.c.obj
+[58/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\SDL_runapp.c.obj
+[59/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\controller_type.c.obj
+[60/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\locale\SDL_locale.c.obj
+[61/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\SDL_libusb.c.obj
+[62/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\SDL_main_callbacks.c.obj
+[63/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_render_unsupported.c.obj
+[64/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\SDL_iostream.c.obj
+[65/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_steam_virtual_gamepad.c.obj
+[66/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\SDL_url.c.obj
+[67/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\power\SDL_power.c.obj
+[68/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_yuv_sw.c.obj
+[69/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_gamepad.c.obj
+[70/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_joystick.c.obj
+[71/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\hidapi\SDL_hidapi.c.obj
+[72/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_render.c.obj
+[73/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_pipeline_gpu.c.obj
+[74/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_render_gpu.c.obj
+[75/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\ngage\SDL_render_ngage.c.obj
+[76/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_shaders_gpu.c.obj
+[77/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d\SDL_shaders_d3d.c.obj
+[78/391] Building CXX object _deps\doctest-build\CMakeFiles\doctest_with_main.dir\doctest\doctest.cpp.obj
+[79/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengl\SDL_render_gl.c.obj
+[80/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengles2\SDL_shaders_gles2.c.obj
+[81/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengles2\SDL_render_gles2.c.obj
+[82/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\psp\SDL_render_psp.c.obj
+[83/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d\SDL_render_d3d.c.obj
+[84/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\ps2\SDL_render_ps2.c.obj
+[85/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d11\SDL_shaders_d3d11.c.obj
+[86/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendfillrect.c.obj
+[87/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendpoint.c.obj
+[88/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d11\SDL_render_d3d11.c.obj
+[89/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d12\SDL_shaders_d3d12.c.obj
+[90/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d12\SDL_render_d3d12.c.obj
+[91/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_drawline.c.obj
+[92/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_drawpoint.c.obj
+[93/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendline.c.obj
+[94/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_triangle.c.obj
+[95/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm.c.obj
+[96/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm_memory.c.obj
+[97/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm_tools.c.obj
+[98/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_crc16.c.obj
+[99/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vulkan\SDL_shaders_vulkan.c.obj
+[100/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\sensor\SDL_sensor.c.obj
+[101/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_render_sw.c.obj
+[102/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_malloc.c.obj
+[103/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_iconv.c.obj
+[104/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_crc32.c.obj
+[105/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memmove.c.obj
+[106/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memcpy.c.obj
+[107/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengl\SDL_shaders_gl.c.obj
+[108/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_mslibc.c.obj
+[109/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memset.c.obj
+[110/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_qsort.c.obj
+[111/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_murmur3.c.obj
+[112/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_strtokr.c.obj
+[113/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_random.c.obj
+[114/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_string.c.obj
+[115/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_stdlib.c.obj
+[116/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\SDL_storage.c.obj
+[117/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\time\SDL_time.c.obj
+[118/391] Building CXX object _deps\glm-build\glm\CMakeFiles\glm.dir\detail\glm.cpp.obj
+[119/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit.c.obj
+[120/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_getenv.c.obj
+[121/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_0.c.obj
+[122/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_RLEaccel.c.obj
+[123/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_N.c.obj
+[124/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vulkan\SDL_render_vulkan.c.obj
+[125/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_copy.c.obj
+[126/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_1.c.obj
+[127/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_A.c.obj
+[128/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_bmp.c.obj
+[129/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_slow.c.obj
+[130/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_clipboard.c.obj
+[131/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\SDL_thread.c.obj
+[132/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_auto.c.obj
+[133/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_fillrect.c.obj
+[134/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_rotate.c.obj
+[135/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_stretch.c.obj
+[136/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_rect.c.obj
+[137/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_pixels.c.obj
+[138/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_stb.c.obj
+[139/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_surface.c.obj
+[140/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_video_unsupported.c.obj
+[141/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_lsx.c.obj
+[142/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\timer\SDL_timer.c.obj
+[143/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_fmod.c.obj
+[144/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_atan2.c.obj
+[145/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_exp.c.obj
+[146/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_log.c.obj
+[147/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_yuv.c.obj
+[148/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_std.c.obj
+[149/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_pow.c.obj
+[150/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_log10.c.obj
+[151/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_rem_pio2.c.obj
+[152/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_sse.c.obj
+[153/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_tan.c.obj
+[154/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_sqrt.c.obj
+[155/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_sin.c.obj
+[156/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_cos.c.obj
+[157/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_rem_pio2.c.obj
+[158/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_atan.c.obj
+[159/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_egl.c.obj
+[160/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_cos.c.obj
+[161/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_copysign.c.obj
+[162/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_fabs.c.obj
+[163/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_floor.c.obj
+[164/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isnanf.c.obj
+[165/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_sin.c.obj
+[166/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isinf.c.obj
+[167/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isnan.c.obj
+[168/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isinff.c.obj
+[169/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_modf.c.obj
+[170/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_scalbn.c.obj
+[171/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_vulkan_utils.c.obj
+[172/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_video.c.obj
+[173/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_tan.c.obj
+[174/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\disk\SDL_diskaudio.c.obj
+[175/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\dummy\SDL_dummyaudio.c.obj
+[176/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\dummy\SDL_camera_dummy.c.obj
+[177/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullevents.c.obj
+[178/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullframebuffer.c.obj
+[179/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullvideo.c.obj
+[180/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\virtual\SDL_virtualjoystick.c.obj
+[181/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\pch.c.obj
+[182/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\windows\SDL_asyncio_windows_ioring.c.obj
+[183/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\pch_cpp.cpp.obj
+[184/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_hid.c.obj
+[185/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_xinput.c.obj
+[186/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\windows\SDL_sysmain_runapp.c.obj
+[187/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\windows\SDL_sysurl.c.obj
+[188/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_immdevice.c.obj
+[189/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_windows.c.obj
+[190/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\wasapi\SDL_wasapi.c.obj
+[191/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\directsound\SDL_directsound.c.obj
+[192/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsclipboard.c.obj
+[193/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_gameinput.cpp.obj
+[194/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsframebuffer.c.obj
+[195/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsevents.c.obj
+[196/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowskeyboard.c.obj
+[197/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmessagebox.c.obj
+[198/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmodes.c.obj
+[199/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsopengl.c.obj
+[200/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmouse.c.obj
+[201/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsopengles.c.obj
+[202/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsshape.c.obj
+[203/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\generic\SDL_syscond.c.obj
+[204/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsrawinput.c.obj
+[205/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsgameinput.cpp.obj
+[206/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\generic\SDL_sysrwlock.c.obj
+[207/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_syscond_cv.c.obj
+[208/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_sysrwlock_srw.c.obj
+[209/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_sysmutex.c.obj
+[210/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsvideo.c.obj
+[211/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_systhread.c.obj
+[212/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\power\windows\SDL_syspower.c.obj
+[213/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_syssem.c.obj
+[214/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_systls.c.obj
+[215/391] Building CXX object _deps\vk-bootstrap-build\CMakeFiles\vk-bootstrap.dir\src\VkBootstrap.cpp.obj
+[216/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\steam\SDL_steamstorage.c.obj
+[217/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\generic\SDL_genericstorage.c.obj
+[218/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsvulkan.c.obj
+[219/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_combined.c.obj
+[220/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_8bitdo.c.obj
+[221/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_gamecube.c.obj
+[222/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_flydigi.c.obj
+[223/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\locale\windows\SDL_syslocale.c.obj
+[224/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\sensor\windows\SDL_windowssensor.c.obj
+[225/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_lg4ff.c.obj
+[226/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\windows\SDL_sysfsops.c.obj
+[227/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_gip.c.obj
+[228/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\time\windows\SDL_systime.c.obj
+[229/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\timer\windows\SDL_systimer.c.obj
+[230/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\loadso\windows\SDL_sysloadso.c.obj
+[231/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\tray\windows\SDL_tray.c.obj
+[232/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowswindow.c.obj
+[233/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_luna.c.obj
+[234/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_shield.c.obj
+[235/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_stadia.c.obj
+[236/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps4.c.obj
+[237/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps5.c.obj
+[238/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_sinput.c.obj
+[239/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps3.c.obj
+[240/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_switch2.c.obj
+[241/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steamdeck.c.obj
+[242/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam_hori.c.obj
+[243/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam.c.obj
+[244/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_switch.c.obj
+[245/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam_triton.c.obj
+[246/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xbox360.c.obj
+[247/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xbox360w.c.obj
+[248/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_zuiki.c.obj
+[249/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xboxone.c.obj
+[250/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_wii.c.obj
+[251/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_rumble.c.obj
+[252/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_report_descriptor.c.obj
+[253/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\hidapi\SDL_hidapihaptic_lg4ff.c.obj
+[254/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\hidapi\SDL_hidapihaptic.c.obj
+[255/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\windows\SDL_sysfilesystem.c.obj
+[256/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\SDL_dialog.c.obj
+[257/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapijoystick.c.obj
+[258/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\process\SDL_process.c.obj
+[259/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\SDL_dialog_utils.c.obj
+[260/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_xinputjoystick.c.obj
+[261/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_windowsjoystick.c.obj
+[262/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\windows\SDL_windowshaptic.c.obj
+[263/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenevents.c.obj
+[264/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\windows\SDL_dinputhaptic.c.obj
+[265/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_dinputjoystick.c.obj
+[266/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenframebuffer.c.obj
+[267/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\mediafoundation\SDL_camera_mediafoundation.c.obj
+[268/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\process\windows\SDL_windowsprocess.c.obj
+[269/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\tray\SDL_tray_utils.c.obj
+[270/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\generic\SDL_sysmain_callbacks.c.obj
+[271/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\gdk\SDL_gameinputjoystick.cpp.obj
+[272/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenopengles.c.obj
+[273/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenvideo.c.obj
+[274/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\vulkan\SDL_gpu_vulkan.c.obj
+[275/391] Linking CXX static library _deps\vk-bootstrap-build\vk-bootstrap.lib
+[276/391] Linking CXX static library _deps\doctest-build\doctest_with_main.lib
+[277/391] Linking CXX static library _deps\glm-build\glm\glm.lib
+[278/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenwindow.c.obj
+[279/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\windows\SDL_windowsdialog.c.obj
+[280/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenvulkan.c.obj
+[281/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\d3d12\SDL_gpu_d3d12.c.obj
+[282/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_rawinputjoystick.c.obj
+[283/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_windows_gaming_input.c.obj
+[284/391] Linking CXX static library _deps\sdl3-build\SDL3-static.lib
+[285/391] Linking CXX static library imgui.lib
+[286/391] Compiling shader p2g.comp
+[287/391] Compiling shader clear_grid.comp
+[288/391] Compiling shader material.comp
+[289/391] Compiling shader selftest.comp
+[290/391] Compiling shader p2g_gcoop_w32.comp
+[291/391] Compiling shader p2g_gcoop_w8.comp
+[292/391] Compiling shader p2g_gcoop_w16.comp
+[293/391] Compiling shader p2g_gcser.comp
+[294/391] Compiling shader p2g_gcoop_w64.comp
+[295/391] Compiling shader p2g_gcoop_w128.comp
+[296/391] Compiling shader bins_count.comp
+[297/391] Compiling shader bins_clear.comp
+[298/391] Compiling shader p2g_satom.comp
+[299/391] Compiling shader bins_scan_block.comp
+[300/391] Embedding shader selftest.comp
+[301/391] Embedding shader clear_grid.comp
+[302/391] Embedding shader material.comp
+[303/391] Embedding shader p2g.comp
+[304/391] Compiling shader bins_scan_add.comp
+[305/391] Compiling shader bins_fill.comp
+[306/391] Embedding shader p2g_gcoop_w8.comp
+[307/391] Compiling shader g2p.comp
+[308/391] Compiling shader points.vert
+[309/391] Compiling shader grid_update.comp
+[310/391] Embedding shader p2g_gcoop_w16.comp
+[311/391] Embedding shader p2g_gcoop_w64.comp
+[312/391] Embedding shader bins_count.comp
+[313/391] Embedding shader p2g_gcoop_w32.comp
+[314/391] Compiling shader points.frag
+[315/391] Embedding shader bins_scan_block.comp
+[316/391] Compiling shader box.vert
+[317/391] Embedding shader bins_scan_add.comp
+[318/391] Embedding shader p2g_gcser.comp
+[319/391] Embedding shader bins_fill.comp
+[320/391] Embedding shader p2g_gcoop_w128.comp
+[321/391] Compiling shader box.frag
+[322/391] Embedding shader grid_update.comp
+[323/391] Embedding shader p2g_satom.comp
+[324/391] Embedding shader bins_clear.comp
+[325/391] Embedding shader points.vert
+[326/391] Embedding shader points.frag
+[327/391] Embedding shader g2p.comp
+[328/391] Embedding shader box.vert
+[329/391] Embedding shader box.frag
+[330/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\cpu_reference.cpp.obj
+[331/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\vma.cpp.obj
+[332/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\commands.cpp.obj
+[333/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\timer.cpp.obj
+[334/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\buffer.cpp.obj
+[335/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\metrics.cpp.obj
+[336/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\scene.cpp.obj
+[337/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\compute.cpp.obj
+[338/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\selftest_strategies.cpp.obj
+[339/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\gpu_simulator.cpp.obj
+[340/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\app\cli.cpp.obj
+[341/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\sim_params.cpp.obj
+[342/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\selftest_comp.cpp.obj
+[343/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\material_comp.cpp.obj
+[344/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\clear_grid_comp.cpp.obj
+[345/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\context.cpp.obj
+[346/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\selftest.cpp.obj
+[347/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_comp.cpp.obj
+[348/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\imgui_layer.cpp.obj
+[349/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcoop_w16_comp.cpp.obj
+[350/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcoop_w8_comp.cpp.obj
+[351/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcoop_w32_comp.cpp.obj
+[352/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcoop_w64_comp.cpp.obj
+[353/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcoop_w128_comp.cpp.obj
+[354/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_gcser_comp.cpp.obj
+[355/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\p2g_satom_comp.cpp.obj
+[356/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\point_renderer.cpp.obj
+[357/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\bins_clear_comp.cpp.obj
+[358/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\app\run_sim.cpp.obj
+[359/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\strategy_select.cpp.obj
+[360/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\bins_count_comp.cpp.obj
+[361/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\bins_scan_block_comp.cpp.obj
+[362/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\bins_scan_add_comp.cpp.obj
+[363/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\bins_fill_comp.cpp.obj
+[364/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\grid_update_comp.cpp.obj
+[365/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\points_frag.cpp.obj
+[366/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\g2p_comp.cpp.obj
+[367/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\box_vert.cpp.obj
+[368/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\snapshot.cpp.obj
+[369/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\points_vert.cpp.obj
+[370/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\swapchain.cpp.obj
+[371/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Debug\box_frag.cpp.obj
+[372/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\frame_recorder.cpp.obj
+[373/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_shaders.cpp.obj
+[374/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_gpu_math.cpp.obj
+[375/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_metrics.cpp.obj
+[376/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_strategy_select.cpp.obj
+[377/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\viewer.cpp.obj
+[378/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_authors_crosscheck.cpp.obj
+[379/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_p2g_strategies.cpp.obj
+[380/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_scene.cpp.obj
+[381/391] Linking CXX static library ckmpm_core.lib
+[382/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_sim_params.cpp.obj
+[383/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_timer_math.cpp.obj
+[384/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_cpu_reference.cpp.obj
+[385/391] Building CXX object CMakeFiles\ckmpm.dir\src\app\main.cpp.obj
+[386/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_cli.cpp.obj
+[387/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_main.cpp.obj
+[388/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_snapshot.cpp.obj
+[389/391] Linking CXX executable ckmpm.exe
+[390/391] Linking CXX executable ckmpm_tests.exe
+exit=0
+> cmake --preset release
+-- The C compiler identification is MSVC 19.51.36257.0
+-- The CXX compiler identification is MSVC 19.51.36257.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found PkgConfig: C:/msys64/mingw64/bin/pkg-config.exe (found version "1.8.0")
+-- Detecting Target CPU Architecture
+-- Detecting Target CPU Architecture - X64
+-- Performing Test CAN_PRESEED
+-- Performing Test CAN_PRESEED - Success
+-- Performing Test COMPILER_SUPPORTS_MMX
+-- Performing Test COMPILER_SUPPORTS_MMX - Failed
+-- Performing Test COMPILER_SUPPORTS_SSE
+-- Performing Test COMPILER_SUPPORTS_SSE - Success
+-- Performing Test COMPILER_SUPPORTS_SSE2
+-- Performing Test COMPILER_SUPPORTS_SSE2 - Success
+-- Performing Test COMPILER_SUPPORTS_SSE3
+-- Performing Test COMPILER_SUPPORTS_SSE3 - Success
+-- Performing Test COMPILER_SUPPORTS_SSE4_1
+-- Performing Test COMPILER_SUPPORTS_SSE4_1 - Success
+-- Performing Test COMPILER_SUPPORTS_SSE4_2
+-- Performing Test COMPILER_SUPPORTS_SSE4_2 - Success
+-- Performing Test COMPILER_SUPPORTS_AVX
+-- Performing Test COMPILER_SUPPORTS_AVX - Success
+-- Performing Test COMPILER_SUPPORTS_AVX2
+-- Performing Test COMPILER_SUPPORTS_AVX2 - Success
+-- Performing Test COMPILER_SUPPORTS_AVX512F
+-- Performing Test COMPILER_SUPPORTS_AVX512F - Success
+-- Looking for _copysign
+-- Looking for _copysign - found
+-- Looking for _fseeki64
+-- Looking for _fseeki64 - found
+-- Performing Test HAVE_GAMEINPUT_H
+-- Performing Test HAVE_GAMEINPUT_H - Success
+-- Looking for dxgi1_5.h
+-- Looking for dxgi1_5.h - found
+-- Looking for dxgi1_6.h
+-- Looking for dxgi1_6.h - found
+-- Performing Test HAVE_MFAPI_H
+-- Performing Test HAVE_MFAPI_H - Success
+-- Checking for module 'libusb-1.0>=1.0.16'
+--   Package 'libusb-1.0', required by 'virtual:world', not found
+-- Could NOT find LibUSB (missing: LibUSB_LIBRARY LibUSB_INCLUDE_PATH) (found version "LibUSB_VERSION-NOTFOUND")
+--
+-- SDL3 was configured with the following options:
+--
+-- Platform: Windows-10.0.26300
+-- 64-bit:   TRUE
+-- Compiler: C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe
+-- Revision: SDL-3.4.22-release-3.4.22
+-- Vendor:
+--
+-- Subsystems:
+--   Audio:    ON
+--   Video:    ON
+--   GPU:      ON
+--   Render:   ON
+--   Camera:   ON
+--   Joystick: ON
+--   Haptic:   ON
+--   Hidapi:   ON
+--   Power:    ON
+--   Sensor:   ON
+--   Dialog:   ON
+--   Tray:     ON
+--
+-- Options:
+--   SDL_ALSA                    (Wanted: OFF): OFF
+--   SDL_ALSA_SHARED             (Wanted: OFF): OFF
+--   SDL_ALTIVEC                 (Wanted: OFF): OFF
+--   SDL_ARMNEON                 (Wanted: OFF): OFF
+--   SDL_ASAN                    (Wanted: OFF): OFF
+--   SDL_ASSEMBLY                (Wanted: ON): ON
+--   SDL_ASSERTIONS              (Wanted: auto): auto
+--   SDL_AVX                     (Wanted: ON): ON
+--   SDL_AVX2                    (Wanted: ON): ON
+--   SDL_AVX512F                 (Wanted: ON): ON
+--   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_CCACHE                  (Wanted: OFF): OFF
+--   SDL_CLANG_TIDY              (Wanted: OFF): OFF
+--   SDL_CLOCK_GETTIME           (Wanted: OFF): OFF
+--   SDL_COCOA                   (Wanted: OFF): OFF
+--   SDL_DBUS                    (Wanted: OFF): OFF
+--   SDL_DEPS_SHARED             (Wanted: ON): OFF
+--   SDL_DIRECTX                 (Wanted: ON): ON
+--   SDL_DISKAUDIO               (Wanted: ON): ON
+--   SDL_DLOPEN_NOTES            (Wanted: OFF): OFF
+--   SDL_DUMMYAUDIO              (Wanted: ON): ON
+--   SDL_DUMMYCAMERA             (Wanted: ON): ON
+--   SDL_DUMMYVIDEO              (Wanted: ON): ON
+--   SDL_EXAMPLES                (Wanted: OFF): OFF
+--   SDL_EXAMPLES_LINK_SHARED    (Wanted: OFF): OFF
+--   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_FRIBIDI                 (Wanted: OFF): OFF
+--   SDL_FRIBIDI_SHARED          (Wanted: OFF): OFF
+--   SDL_GCC_ATOMICS             (Wanted: OFF): OFF
+--   SDL_HIDAPI                  (Wanted: ON): ON
+--   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB           (Wanted: ON): OFF
+--   SDL_HIDAPI_LIBUSB_SHARED    (Wanted: ON): OFF
+--   SDL_IBUS                    (Wanted: OFF): OFF
+--   SDL_INSTALL                 (Wanted: OFF): OFF
+--   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+--   SDL_JACK                    (Wanted: OFF): OFF
+--   SDL_JACK_SHARED             (Wanted: OFF): OFF
+--   SDL_KMSDRM                  (Wanted: OFF): OFF
+--   SDL_KMSDRM_SHARED           (Wanted: OFF): OFF
+--   SDL_LASX                    (Wanted: OFF): OFF
+--   SDL_LIBC                    (Wanted: ON): ON
+--   SDL_LIBICONV                (Wanted: OFF): OFF
+--   SDL_LIBTHAI                 (Wanted: OFF): OFF
+--   SDL_LIBTHAI_SHARED          (Wanted: OFF): OFF
+--   SDL_LIBUDEV                 (Wanted: ON): OFF
+--   SDL_LIBURING                (Wanted: OFF): OFF
+--   SDL_LSX                     (Wanted: OFF): OFF
+--   SDL_METAL                   (Wanted: OFF): OFF
+--   SDL_MMX                     (Wanted: ON): OFF
+--   SDL_OFFSCREEN               (Wanted: ON): ON
+--   SDL_OPENGL                  (Wanted: ON): ON
+--   SDL_OPENGLES                (Wanted: ON): ON
+--   SDL_OPENVR                  (Wanted: OFF): OFF
+--   SDL_OSS                     (Wanted: OFF): OFF
+--   SDL_PIPEWIRE                (Wanted: OFF): OFF
+--   SDL_PIPEWIRE_SHARED         (Wanted: OFF): OFF
+--   SDL_PTHREADS                (Wanted: OFF): OFF
+--   SDL_PTHREADS_SEM            (Wanted: OFF): OFF
+--   SDL_PULSEAUDIO              (Wanted: OFF): OFF
+--   SDL_PULSEAUDIO_SHARED       (Wanted: OFF): OFF
+--   SDL_RENDER_D3D              (Wanted: ON): ON
+--   SDL_RENDER_D3D11            (Wanted: ON): ON
+--   SDL_RENDER_D3D12            (Wanted: ON): ON
+--   SDL_RENDER_GPU              (Wanted: ON): ON
+--   SDL_RENDER_METAL            (Wanted: OFF): OFF
+--   SDL_RENDER_VULKAN           (Wanted: ON): ON
+--   SDL_ROCKCHIP                (Wanted: OFF): OFF
+--   SDL_RPATH                   (Wanted: OFF): OFF
+--   SDL_RPI                     (Wanted: OFF): OFF
+--   SDL_SNDIO                   (Wanted: OFF): OFF
+--   SDL_SNDIO_SHARED            (Wanted: OFF): OFF
+--   SDL_SSE                     (Wanted: ON): ON
+--   SDL_SSE2                    (Wanted: ON): ON
+--   SDL_SSE3                    (Wanted: ON): ON
+--   SDL_SSE4_1                  (Wanted: ON): ON
+--   SDL_SSE4_2                  (Wanted: ON): ON
+--   SDL_SYSTEM_ICONV            (Wanted: OFF): OFF
+--   SDL_TESTS                   (Wanted: OFF): OFF
+--   SDL_TESTS_LINK_SHARED       (Wanted: OFF): OFF
+--   SDL_UNINSTALL               (Wanted: OFF): OFF
+--   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+--   SDL_VIVANTE                 (Wanted: OFF): OFF
+--   SDL_VULKAN                  (Wanted: ON): ON
+--   SDL_WASAPI                  (Wanted: ON): ON
+--   SDL_WAYLAND                 (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR        (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: OFF): OFF
+--   SDL_WAYLAND_SHARED          (Wanted: OFF): OFF
+--   SDL_X11                     (Wanted: OFF): OFF
+--   SDL_X11_SHARED              (Wanted: OFF): OFF
+--   SDL_X11_XCURSOR             (Wanted: OFF): OFF
+--   SDL_X11_XDBE                (Wanted: OFF): OFF
+--   SDL_X11_XFIXES              (Wanted: OFF): OFF
+--   SDL_X11_XINPUT              (Wanted: OFF): OFF
+--   SDL_X11_XRANDR              (Wanted: OFF): OFF
+--   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
+--   SDL_X11_XSHAPE              (Wanted: OFF): OFF
+--   SDL_X11_XSYNC               (Wanted: OFF): OFF
+--   SDL_X11_XTEST               (Wanted: OFF): OFF
+--   SDL_XINPUT                  (Wanted: ON): ON
+--
+--  Build Shared Library: OFF
+--  Build Static Library: ON
+--
+-- Enabled backends:
+--   Video drivers: dummy offscreen windows
+--   Render drivers: d3d d3d11 d3d12 gpu ogl ogl_es2 vulkan
+--   GPU drivers: d3d12 vulkan
+--   Audio drivers: disk dsound dummy wasapi
+--   Joystick drivers: dinput gameinput hidapi rawinput virtual wgi xinput
+--   Camera drivers: dummy mediafoundation
+--
+-- GLM: Version 1.0.3
+-- GLM: Build with C++ features auto detection
+-- ckmpm: shader compiler: C:/VulkanSDK/1.4.357.0/Bin/glslc.exe
+-- Configuring done (421.7s)
+-- Generating done (0.2s)
+-- Build files have been written to: W:/Coding/cg-proj/build/release
+exit=0
+> cmake --build --preset release
+[0/2] Re-checking globbed directories...
+[1/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\cmake_pch.c.obj
+[2/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\cmake_pch.cxx.obj
+[3/391] Building C object _deps\volk-build\CMakeFiles\volk.dir\volk.c.obj
+[4/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\backends\imgui_impl_vulkan.cpp.obj
+[5/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL.c.obj
+[6/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\backends\imgui_impl_sdl3.cpp.obj
+[7/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_assert.c.obj
+[8/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_guid.c.obj
+[9/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_error.c.obj
+[10/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_hashtable.c.obj
+[11/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_hints.c.obj
+[12/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_properties.c.obj
+[13/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_list.c.obj
+[14/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_log.c.obj
+[15/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\SDL_utils.c.obj
+[16/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_tables.cpp.obj
+[17/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\atomic\SDL_atomic.c.obj
+[18/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_draw.cpp.obj
+[19/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiodev.c.obj
+[20/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\atomic\SDL_spinlock.c.obj
+[21/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_demo.cpp.obj
+[22/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dynapi\SDL_dynapi.c.obj
+[23/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audioresample.c.obj
+[24/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audioqueue.c.obj
+[25/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiocvt.c.obj
+[26/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audio.c.obj
+[27/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_audiotypecvt.c.obj
+[28/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_mixer.c.obj
+[29/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\SDL_core_unsupported.c.obj
+[30/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_clipboardevents.c.obj
+[31/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_displayevents.c.obj
+[32/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_categories.c.obj
+[33/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_dropevents.c.obj
+[34/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\SDL_wave.c.obj
+[35/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\cpuinfo\SDL_cpuinfo.c.obj
+[36/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\SDL_camera.c.obj
+[37/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_eventwatch.c.obj
+[38/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keysym_to_keycode.c.obj
+[39/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keysym_to_scancode.c.obj
+[40/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keymap.c.obj
+[41/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_keyboard.c.obj
+[42/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_pen.c.obj
+[43/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_scancode_tables.c.obj
+[44/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_quit.c.obj
+[45/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_mouse.c.obj
+[46/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_windowevents.c.obj
+[47/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\imKStoUCS.c.obj
+[48/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_touch.c.obj
+[49/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\events\SDL_events.c.obj
+[50/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\SDL_haptic.c.obj
+[51/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui_widgets.cpp.obj
+[52/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\SDL_filesystem.c.obj
+[53/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\SDL_gpu.c.obj
+[54/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\generic\SDL_asyncio_generic.c.obj
+[55/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\locale\SDL_locale.c.obj
+[56/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\controller_type.c.obj
+[57/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\SDL_asyncio.c.obj
+[58/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_steam_virtual_gamepad.c.obj
+[59/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\SDL_runapp.c.obj
+[60/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\SDL_libusb.c.obj
+[61/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_gamepad.c.obj
+[62/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\SDL_iostream.c.obj
+[63/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\SDL_joystick.c.obj
+[64/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\SDL_main_callbacks.c.obj
+[65/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_render_unsupported.c.obj
+[66/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\power\SDL_power.c.obj
+[67/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\SDL_url.c.obj
+[68/391] Building CXX object _deps\glm-build\glm\CMakeFiles\glm.dir\detail\glm.cpp.obj
+[69/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_yuv_sw.c.obj
+[70/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\hidapi\SDL_hidapi.c.obj
+[71/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d\SDL_shaders_d3d.c.obj
+[72/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_render_gpu.c.obj
+[73/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d\SDL_render_d3d.c.obj
+[74/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_shaders_gpu.c.obj
+[75/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d11\SDL_shaders_d3d11.c.obj
+[76/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\ngage\SDL_render_ngage.c.obj
+[77/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d11\SDL_render_d3d11.c.obj
+[78/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\SDL_render.c.obj
+[79/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\gpu\SDL_pipeline_gpu.c.obj
+[80/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\psp\SDL_render_psp.c.obj
+[81/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d12\SDL_render_d3d12.c.obj
+[82/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\ps2\SDL_render_ps2.c.obj
+[83/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengles2\SDL_shaders_gles2.c.obj
+[84/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengl\SDL_shaders_gl.c.obj
+[85/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengles2\SDL_render_gles2.c.obj
+[86/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\direct3d12\SDL_shaders_d3d12.c.obj
+[87/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_drawpoint.c.obj
+[88/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_drawline.c.obj
+[89/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm.c.obj
+[90/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\opengl\SDL_render_gl.c.obj
+[91/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm_memory.c.obj
+[92/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendpoint.c.obj
+[93/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vitagxm\SDL_render_vita_gxm_tools.c.obj
+[94/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_render_sw.c.obj
+[95/391] Building CXX object _deps\doctest-build\CMakeFiles\doctest_with_main.dir\doctest\doctest.cpp.obj
+[96/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vulkan\SDL_shaders_vulkan.c.obj
+[97/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_malloc.c.obj
+[98/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_crc16.c.obj
+[99/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\sensor\SDL_sensor.c.obj
+[100/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_triangle.c.obj
+[101/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_crc32.c.obj
+[102/391] Building CXX object CMakeFiles\imgui.dir\_deps\imgui-src\imgui.cpp.obj
+[103/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memmove.c.obj
+[104/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memcpy.c.obj
+[105/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_murmur3.c.obj
+[106/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_getenv.c.obj
+[107/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_iconv.c.obj
+[108/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_memset.c.obj
+[109/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_qsort.c.obj
+[110/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_mslibc.c.obj
+[111/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendfillrect.c.obj
+[112/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_random.c.obj
+[113/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_strtokr.c.obj
+[114/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\SDL_storage.c.obj
+[115/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\vulkan\SDL_render_vulkan.c.obj
+[116/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\time\SDL_time.c.obj
+[117/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_stdlib.c.obj
+[118/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\stdlib\SDL_string.c.obj
+[119/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\SDL_thread.c.obj
+[120/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit.c.obj
+[121/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_copy.c.obj
+[122/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\timer\SDL_timer.c.obj
+[123/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\render\software\SDL_blendline.c.obj
+[124/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_clipboard.c.obj
+[125/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_0.c.obj
+[126/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_bmp.c.obj
+[127/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_N.c.obj
+[128/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_slow.c.obj
+[129/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_1.c.obj
+[130/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_fillrect.c.obj
+[131/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_rect.c.obj
+[132/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_egl.c.obj
+[133/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_pixels.c.obj
+[134/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_rotate.c.obj
+[135/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_RLEaccel.c.obj
+[136/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_stretch.c.obj
+[137/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_A.c.obj
+[138/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_lsx.c.obj
+[139/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_video_unsupported.c.obj
+[140/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_surface.c.obj
+[141/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_vulkan_utils.c.obj
+[142/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_std.c.obj
+[143/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_atan2.c.obj
+[144/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_exp.c.obj
+[145/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_log.c.obj
+[146/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\yuv2rgb\yuv_rgb_sse.c.obj
+[147/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_log10.c.obj
+[148/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_fmod.c.obj
+[149/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_blit_auto.c.obj
+[150/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_video.c.obj
+[151/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_rem_pio2.c.obj
+[152/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_cos.c.obj
+[153/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_sqrt.c.obj
+[154/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_tan.c.obj
+[155/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_sin.c.obj
+[156/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\e_pow.c.obj
+[157/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_atan.c.obj
+[158/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_copysign.c.obj
+[159/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_cos.c.obj
+[160/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_fabs.c.obj
+[161/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_floor.c.obj
+[162/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isinff.c.obj
+[163/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\k_rem_pio2.c.obj
+[164/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isnanf.c.obj
+[165/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isinf.c.obj
+[166/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_modf.c.obj
+[167/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_scalbn.c.obj
+[168/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_tan.c.obj
+[169/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_stb.c.obj
+[170/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_isnan.c.obj
+[171/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\disk\SDL_diskaudio.c.obj
+[172/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\libm\s_sin.c.obj
+[173/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullevents.c.obj
+[174/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullframebuffer.c.obj
+[175/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\dummy\SDL_dummyaudio.c.obj
+[176/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\virtual\SDL_virtualjoystick.c.obj
+[177/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\dummy\SDL_nullvideo.c.obj
+[178/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\pch.c.obj
+[179/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\dummy\SDL_camera_dummy.c.obj
+[180/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\pch_cpp.cpp.obj
+[181/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\SDL_yuv.c.obj
+[182/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_hid.c.obj
+[183/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\io\windows\SDL_asyncio_windows_ioring.c.obj
+[184/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_xinput.c.obj
+[185/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_immdevice.c.obj
+[186/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\misc\windows\SDL_sysurl.c.obj
+[187/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_windows.c.obj
+[188/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\windows\SDL_sysmain_runapp.c.obj
+[189/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\core\windows\SDL_gameinput.cpp.obj
+[190/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\directsound\SDL_directsound.c.obj
+[191/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\audio\wasapi\SDL_wasapi.c.obj
+[192/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsframebuffer.c.obj
+[193/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmodes.c.obj
+[194/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowskeyboard.c.obj
+[195/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsclipboard.c.obj
+[196/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmessagebox.c.obj
+[197/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsevents.c.obj
+[198/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsmouse.c.obj
+[199/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\generic\SDL_syscond.c.obj
+[200/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsgameinput.cpp.obj
+[201/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\generic\SDL_sysrwlock.c.obj
+[202/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsopengl.c.obj
+[203/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsshape.c.obj
+[204/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsopengles.c.obj
+[205/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsrawinput.c.obj
+[206/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsvulkan.c.obj
+[207/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_sysmutex.c.obj
+[208/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_systhread.c.obj
+[209/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_sysrwlock_srw.c.obj
+[210/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_systls.c.obj
+[211/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_syssem.c.obj
+[212/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowsvideo.c.obj
+[213/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\thread\windows\SDL_syscond_cv.c.obj
+[214/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\power\windows\SDL_syspower.c.obj
+[215/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\windows\SDL_windowswindow.c.obj
+[216/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\generic\SDL_genericstorage.c.obj
+[217/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\locale\windows\SDL_syslocale.c.obj
+[218/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\windows\SDL_sysfsops.c.obj
+[219/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\storage\steam\SDL_steamstorage.c.obj
+[220/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\sensor\windows\SDL_windowssensor.c.obj
+[221/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\timer\windows\SDL_systimer.c.obj
+[222/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\time\windows\SDL_systime.c.obj
+[223/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_combined.c.obj
+[224/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\loadso\windows\SDL_sysloadso.c.obj
+[225/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_8bitdo.c.obj
+[226/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\tray\windows\SDL_tray.c.obj
+[227/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_gamecube.c.obj
+[228/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_luna.c.obj
+[229/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_flydigi.c.obj
+[230/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps3.c.obj
+[231/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_lg4ff.c.obj
+[232/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps4.c.obj
+[233/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\filesystem\windows\SDL_sysfilesystem.c.obj
+[234/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_ps5.c.obj
+[235/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_sinput.c.obj
+[236/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_shield.c.obj
+[237/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_stadia.c.obj
+[238/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam_hori.c.obj
+[239/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam.c.obj
+[240/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_gip.c.obj
+[241/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steam_triton.c.obj
+[242/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_switch2.c.obj
+[243/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_steamdeck.c.obj
+[244/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xbox360.c.obj
+[245/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_switch.c.obj
+[246/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xbox360w.c.obj
+[247/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_rumble.c.obj
+[248/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_wii.c.obj
+[249/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_zuiki.c.obj
+[250/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_report_descriptor.c.obj
+[251/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\hidapi\SDL_hidapihaptic.c.obj
+[252/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapi_xboxone.c.obj
+[253/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\hidapi\SDL_hidapihaptic_lg4ff.c.obj
+[254/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\hidapi\SDL_hidapijoystick.c.obj
+[255/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\SDL_dialog.c.obj
+[256/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_dinputjoystick.c.obj
+[257/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_windowsjoystick.c.obj
+[258/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_xinputjoystick.c.obj
+[259/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\windows\SDL_windowshaptic.c.obj
+[260/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\SDL_dialog_utils.c.obj
+[261/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\process\SDL_process.c.obj
+[262/391] Building CXX object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\gdk\SDL_gameinputjoystick.cpp.obj
+[263/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenevents.c.obj
+[264/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\haptic\windows\SDL_dinputhaptic.c.obj
+[265/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenframebuffer.c.obj
+[266/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\camera\mediafoundation\SDL_camera_mediafoundation.c.obj
+[267/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\tray\SDL_tray_utils.c.obj
+[268/391] Building CXX object _deps\vk-bootstrap-build\CMakeFiles\vk-bootstrap.dir\src\VkBootstrap.cpp.obj
+[269/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\process\windows\SDL_windowsprocess.c.obj
+[270/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenopengles.c.obj
+[271/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\main\generic\SDL_sysmain_callbacks.c.obj
+[272/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\dialog\windows\SDL_windowsdialog.c.obj
+[273/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenvideo.c.obj
+[274/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenvulkan.c.obj
+[275/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\video\offscreen\SDL_offscreenwindow.c.obj
+[276/391] Linking C static library _deps\volk-build\volk.lib
+[277/391] Linking CXX static library _deps\glm-build\glm\glm.lib
+[278/391] Linking CXX static library _deps\vk-bootstrap-build\vk-bootstrap.lib
+[279/391] Linking CXX static library _deps\doctest-build\doctest_with_main.lib
+[280/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_windows_gaming_input.c.obj
+[281/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\joystick\windows\SDL_rawinputjoystick.c.obj
+[282/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\vulkan\SDL_gpu_vulkan.c.obj
+[283/391] Building C object _deps\sdl3-build\CMakeFiles\SDL3-static.dir\src\gpu\d3d12\SDL_gpu_d3d12.c.obj
+[284/391] Linking CXX static library _deps\sdl3-build\SDL3-static.lib
+[285/391] Linking CXX static library imgui.lib
+[286/391] Compiling shader material.comp
+[287/391] Compiling shader selftest.comp
+[288/391] Compiling shader p2g_gcoop_w8.comp
+[289/391] Compiling shader p2g.comp
+[290/391] Compiling shader clear_grid.comp
+[291/391] Compiling shader p2g_gcoop_w16.comp
+[292/391] Compiling shader p2g_gcoop_w32.comp
+[293/391] Compiling shader p2g_gcoop_w64.comp
+[294/391] Compiling shader p2g_gcser.comp
+[295/391] Compiling shader bins_count.comp
+[296/391] Compiling shader bins_scan_block.comp
+[297/391] Compiling shader bins_clear.comp
+[298/391] Compiling shader p2g_satom.comp
+[299/391] Compiling shader p2g_gcoop_w128.comp
+[300/391] Embedding shader clear_grid.comp
+[301/391] Embedding shader selftest.comp
+[302/391] Embedding shader p2g_gcoop_w16.comp
+[303/391] Embedding shader material.comp
+[304/391] Embedding shader p2g_gcoop_w8.comp
+[305/391] Embedding shader p2g.comp
+[306/391] Embedding shader p2g_gcoop_w32.comp
+[307/391] Compiling shader bins_scan_add.comp
+[308/391] Embedding shader p2g_gcoop_w64.comp
+[309/391] Compiling shader grid_update.comp
+[310/391] Compiling shader points.frag
+[311/391] Compiling shader g2p.comp
+[312/391] Compiling shader bins_fill.comp
+[313/391] Embedding shader p2g_gcser.comp
+[314/391] Embedding shader grid_update.comp
+[315/391] Embedding shader p2g_satom.comp
+[316/391] Compiling shader box.vert
+[317/391] Compiling shader points.vert
+[318/391] Embedding shader p2g_gcoop_w128.comp
+[319/391] Embedding shader bins_clear.comp
+[320/391] Embedding shader bins_count.comp
+[321/391] Embedding shader points.frag
+[322/391] Compiling shader box.frag
+[323/391] Embedding shader bins_scan_block.comp
+[324/391] Embedding shader g2p.comp
+[325/391] Embedding shader bins_scan_add.comp
+[326/391] Embedding shader bins_fill.comp
+[327/391] Embedding shader box.vert
+[328/391] Embedding shader points.vert
+[329/391] Embedding shader box.frag
+[330/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\metrics.cpp.obj
+[331/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\cpu_reference.cpp.obj
+[332/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\vma.cpp.obj
+[333/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\buffer.cpp.obj
+[334/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\timer.cpp.obj
+[335/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\commands.cpp.obj
+[336/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\sim_params.cpp.obj
+[337/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\scene.cpp.obj
+[338/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\gpu_simulator.cpp.obj
+[339/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\selftest_strategies.cpp.obj
+[340/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\compute.cpp.obj
+[341/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\context.cpp.obj
+[342/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\app\cli.cpp.obj
+[343/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\selftest_comp.cpp.obj
+[344/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\material_comp.cpp.obj
+[345/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\clear_grid_comp.cpp.obj
+[346/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_comp.cpp.obj
+[347/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\imgui_layer.cpp.obj
+[348/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcoop_w8_comp.cpp.obj
+[349/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\gpu\selftest.cpp.obj
+[350/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcoop_w16_comp.cpp.obj
+[351/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\strategy_select.cpp.obj
+[352/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcoop_w64_comp.cpp.obj
+[353/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcoop_w32_comp.cpp.obj
+[354/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcoop_w128_comp.cpp.obj
+[355/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_gcser_comp.cpp.obj
+[356/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\bins_clear_comp.cpp.obj
+[357/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\p2g_satom_comp.cpp.obj
+[358/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\bins_count_comp.cpp.obj
+[359/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\bins_fill_comp.cpp.obj
+[360/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\point_renderer.cpp.obj
+[361/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\app\run_sim.cpp.obj
+[362/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\bins_scan_add_comp.cpp.obj
+[363/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\bins_scan_block_comp.cpp.obj
+[364/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\grid_update_comp.cpp.obj
+[365/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\g2p_comp.cpp.obj
+[366/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\swapchain.cpp.obj
+[367/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\points_vert.cpp.obj
+[368/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\box_vert.cpp.obj
+[369/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\points_frag.cpp.obj
+[370/391] Building CXX object CMakeFiles\ckmpm_core.dir\generated\shaders\Release\box_frag.cpp.obj
+[371/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\frame_recorder.cpp.obj
+[372/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\sim\snapshot.cpp.obj
+[373/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_gpu_math.cpp.obj
+[374/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_shaders.cpp.obj
+[375/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_strategy_select.cpp.obj
+[376/391] Building CXX object CMakeFiles\ckmpm_core.dir\src\viewer\viewer.cpp.obj
+[377/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_scene.cpp.obj
+[378/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_metrics.cpp.obj
+[379/391] Linking CXX static library ckmpm_core.lib
+[380/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_authors_crosscheck.cpp.obj
+[381/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_sim_params.cpp.obj
+[382/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_p2g_strategies.cpp.obj
+[383/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_timer_math.cpp.obj
+[384/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_cli.cpp.obj
+[385/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_cpu_reference.cpp.obj
+[386/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_snapshot.cpp.obj
+[387/391] Building CXX object CMakeFiles\ckmpm.dir\src\app\main.cpp.obj
+[388/391] Building CXX object CMakeFiles\ckmpm_tests.dir\tests\test_main.cpp.obj
+[389/391] Linking CXX executable ckmpm.exe
+[390/391] Linking CXX executable ckmpm_tests.exe
+exit=0

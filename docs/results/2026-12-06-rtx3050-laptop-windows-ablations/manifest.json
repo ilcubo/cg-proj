@@ -1,0 +1,1982 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06T10:14:22.904834+00:00",
+  "status_label": "validated",
+  "git": {
+    "commit": "1f63fcc1dfbc1b9eba707b52f8015b187b418ad0",
+    "dirty": true
+  },
+  "os": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64"
+  },
+  "power_mode": "unknown",
+  "host_hash": "0be336c047fb",
+  "device_meta": {
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "driver": "NVIDIA 610.91 (Vulkan 1.4.341)",
+    "os": "windows",
+    "float32_atomic_add": true,
+    "placeholder_physics": false
+  },
+  "binary": "W:\\Coding\\cg-proj\\ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe",
+  "command": "scripts/bench/run_bench.py --binary W:\\Coding\\cg-proj\\ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe --adapter 3050 --out-dir rtx3050-windows/ablations --blocks 5 --warmup 32 --min-gpu-ms 500 --cases uniform:32 clustered:32 uniform:64 clustered:64 --strategies glink gcser gcoop8 gcoop16 gcoop gcoop64 gcoop128 satom",
+  "blocks": 5,
+  "seed": 42,
+  "warmup_steps": 32,
+  "min_gpu_ms": 500.0,
+  "steps_by_case": {
+    "uniform:32": 2688,
+    "clustered:32": 2080,
+    "uniform:64": 432,
+    "clustered:64": 688
+  },
+  "kernels": [
+    "q",
+    "ck"
+  ],
+  "supported_strategies": [
+    "glink",
+    "gcser",
+    "gcoop8",
+    "gcoop16",
+    "gcoop",
+    "gcoop64",
+    "gcoop128",
+    "satom"
+  ],
+  "skipped_strategies": {},
+  "block_orders": [
+    [
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      }
+    ],
+    [
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "glink"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcser"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "uniform",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "ck",
+        "strategy": "satom"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop64"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop8"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "ck",
+        "strategy": "gcoop16"
+      },
+      {
+        "scene": "clustered",
+        "cells": 32,
+        "kernel": "q",
+        "strategy": "gcoop128"
+      },
+      {
+        "scene": "clustered",
+        "cells": 64,
+        "kernel": "q",
+        "strategy": "satom"
+      }
+    ]
+  ]
+}

@@ -25,3 +25,10 @@
 *.hdr  binary
 *.ttf  binary
 *.otf  binary
+*.xz   binary
+
+# Collapse raw benchmark dumps and generated SVGs in GitHub diffs and exclude from language stats.
+docs/results/*/raw/*        linguist-generated=true
+docs/results/*/*/raw/*      linguist-generated=true
+docs/results/*/traces/*     linguist-generated=true
+deliverables/figures/*.svg  linguist-generated=true

@@ -56,12 +56,11 @@ clang-tidy hook only skips (exit 0) without a database. It then runs
 - The viewer (`ckmpm --frames N`) needs a display and is not run.
 - The release archives are built by the separate release workflow on tags (see
   `docs/methods/release.md`), not by CI; `make package` builds them locally.
-- Not yet verified on a real runner: the workflow was checked with actionlint
-  and by running the same commands locally, but first run is on GitHub. The
-  lint job in particular was tested locally against GCC 16's libstdc++, not
-  libstdc++ 14 as on the runner, so clang-tidy may report something new there. If
-  lavapipe turns out to lack a feature the selftest needs, record it here and
-  relax only that job's requirement.
+- The workflow was first written and checked locally (actionlint, the same
+  commands); it now runs on GitHub's runners for every push and pull request
+  (all four jobs green on PRs #25–#27, 2026-12-06). clang-tidy in the lint job
+  uses the runner's libstdc++ 14, while local hooks may use a newer one, so
+  the two can report different findings.
 
 ## Shader compiler
 Linux installs `glslang-tools` (`glslangValidator`), so glslang is not built

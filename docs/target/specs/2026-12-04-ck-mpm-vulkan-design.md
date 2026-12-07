@@ -1,4 +1,4 @@
-# Design: CK-MPM vs Quadratic MPM on Vulkan (laptop GPUs)
+# Design: CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy
 
 Date: 2026-12-04 · Status: draft for approval
 Course: 2110479 Computer Graphics term project (5 weeks, team ≤4; template 2026)
@@ -13,17 +13,31 @@ doi:10.1145/3731155; code: github.com/Simulation-Intelligence/CK-MPM, Apache-2.0
 > A C²-continuous compact kernel on two staggered grids gives faster runtime and
 > less numerical diffusion than quadratic B-spline MPM.
 
-The one research question:
+The research question (one question; its second sentence is a sub-question
+that serves the first):
 
 > **On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does
 > CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost
-> or gain in accuracy?**
+> or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy
+> changes with scene, GPU and kernel, we also ask how close a selector that
+> briefly times each strategy at start-up comes to the best fixed strategy, and
+> how long a run must be to repay its cost.**
 
 Why this framing (decided with the user): the course requires a 2024–2026
 SIGGRAPH/TOG anchor that the project clearly follows, and warns against
 promising several large techniques. The earlier "workload-aware transfer
 selector" had no recent anchor; it becomes the performance-engineering vehicle
 and a stretch goal, not the headline.
+
+**Update 2026-12-07 (user decision, before v1.1.0):** the research
+question and title now also name the P2G strategy choice. This sub-question
+supports the CK-vs-Q comparison, whose headline uses each kernel at its best
+strategy, and the best strategy changes with scene, GPU and kernel. It does
+not replace the anchor: CK-MPM stays the research anchor, and §4's rejection
+of option B stands. The selector that was built times each candidate strategy
+at start-up (`docs/methods/p2g-strategies.md` §7); it is not the
+statistics-based rule of the original proposal. The success criteria in §9
+are unchanged: the selector's within-5 % target stays a stretch target.
 
 ## 2. Goals, non-goals, anti-goals
 
