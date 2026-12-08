@@ -33,8 +33,38 @@ const uint kFxMaxRounds = 8u;
 const float kFxContributionLimit = 1073741824.0;
 
 int to_fixed(float v) {
-  return int(floor(clamp(v * sim.material.w, -kFxContributionLimit,
-                         kFxContributionLimit) + 0.5));
+  precise const float t = clamp(v * sim.material.w, -kFxContributionLimit,
+                                kFxContributionLimit) +
+                          0.5;
+  return int(floor(t));
+}
+
+// Every float operation that feeds a rounded value is `precise`, here and
+// below: without it a driver may contract a multiply and an add into a fused
+// multiply-add in one shader variant and not the other, and a one-ulp
+// difference can round to another integer (seen on NVIDIA: merged and direct
+// Q runs differed after a few hundred steps). These are precise copies of
+// q_base, q_weight_1d, ck_base and k1_weight from sim_shared.h.
+ivec3 fx_q_base(vec3 x_p) {
+  precise const vec3 t = x_p * sim.h.y - 0.5;
+  return clamp_base_node(ivec3(floor(t)), 3);
+}
+
+precise float fx_q_weight_1d(float u, int off) {
+  precise const float t = off == 0 ? 1.5 - u : (off == 1 ? u - 1.0 : u - 0.5);
+  precise const float w = off == 1 ? 0.75 - t * t : 0.5 * t * t;
+  return w;
+}
+
+ivec3 fx_ck_base(vec3 x_p, uint g) {
+  precise const vec3 t = x_p * sim.h.y - sim.grid_offset[g].xyz;
+  return clamp_base_node(ivec3(floor(t)), 2);
+}
+
+precise vec3 fx_k1_weight(vec3 u) {
+  precise const vec3 r = clamp(abs(u), vec3(0.0), vec3(1.0));
+  precise const vec3 w = (1.0 - r) + sin(kTwoPi * r) * kInvTwoPi;
+  return w;
 }
 
 void add_node(uint idx, ivec4 c) {
@@ -166,19 +196,19 @@ void main() {
   const vec3 x_p = px[pp].xyz;
   const vec3 v_p = pv[pp].xyz;
   // S-atom deposits w * (m_p v_p + A_p d); here divided by m_p.
-  const mat3 A_units = load_A(pp) * (1.0 / sim.h.z);
+  precise const mat3 A_units = load_A(pp) * (1.0 / sim.h.z);
   const float inv_dx = sim.h.y;
 
   if (sim.counts.z == kKernelQuadratic) {
     Stencil s;
     s.g = 0u;
-    s.base = q_base(x_p);
+    s.base = fx_q_base(x_p);
     s.n = 3;
     s.g_off = vec3(0.0);
-    const vec3 u = x_p * inv_dx - vec3(s.base);
+    precise const vec3 u = x_p * inv_dx - vec3(s.base);
     for (int o = 0; o < 3; ++o) {
-      s.W[o] = vec3(q_weight_1d(u.x, o), q_weight_1d(u.y, o),
-                    q_weight_1d(u.z, o));
+      s.W[o] = vec3(fx_q_weight_1d(u.x, o), fx_q_weight_1d(u.y, o),
+                    fx_q_weight_1d(u.z, o));
     }
     exact_mass(s);
     scatter(live, s, x_p, v_p, A_units);
@@ -186,12 +216,14 @@ void main() {
     for (uint g = 0u; g < 2u; ++g) {
       Stencil s;
       s.g = g;
-      s.base = ck_base(x_p, g);
+      s.base = fx_ck_base(x_p, g);
       s.n = 2;
       s.g_off = sim.grid_offset[g].xyz;
-      const vec3 w0 = k1_weight(x_p * inv_dx - (vec3(s.base) + s.g_off));
+      precise const vec3 u = x_p * inv_dx - (vec3(s.base) + s.g_off);
+      precise const vec3 w0 = fx_k1_weight(u);
+      precise const vec3 w1 = 1.0 - w0;
       s.W[0] = w0;
-      s.W[1] = 1.0 - w0;
+      s.W[1] = w1;
       s.W[2] = vec3(0.0);
       exact_mass(s);
       scatter(live, s, x_p, v_p, A_units);

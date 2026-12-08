@@ -119,8 +119,16 @@ integers.
   the grid.
 - **Reproducible:** integer addition is associative, so node sums do not
   depend on thread order: a run gives the same bytes every time (G-link and
-  float S-atom do not). The contribution maths is `precise`, so the two shader
-  variants below compute the same floats and round them to the same integers.
+  float S-atom do not). Every float operation that feeds a rounded value is
+  `precise` (base node, weights, `d_ip`, momentum, the scaling in `to_fixed`;
+  the shader uses precise copies of the `sim_shared.h` weight helpers), so no
+  driver may contract a multiply and an add into a fused multiply-add in one
+  shader variant and not the other: a one-ulp difference can round to another
+  integer. With only the contribution maths `precise`, the RTX 3050 (NVIDIA
+  610.91) gave different Q bytes merged vs direct after 300 steps (`clustered`
+  32^3; 100 steps still matched); the SPIR-V then still had 8 multiply-add
+  pairs without `NoContraction`, now 0. Cost: within noise on Iris Xe (paired
+  old/new runs at 32^3 and 128^3, ratios 0.93-1.06).
 - **Exact mass:** rounding each weight separately lost mass (many Q weights
   are tiny products that round to 0; selftest grid-mass error 3.8e-6 after 200
   steps). Each particle gives `S - sum(rounded weights)` to its heaviest node,
