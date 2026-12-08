@@ -65,6 +65,9 @@ struct Options {
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;
+  // --fuse-grids: one dispatch over every grid for the per-grid passes
+  // (SimParams::fuse_grids; only changes CK, which has two grids).
+  bool fuse_grids = false;
   // --renderdoc-capture: under RenderDoc, capture one extra batch of substeps
   // (pass timers on, so every pass carries its debug label) after warm-up,
   // then restore the initial state; the measured run is unchanged.

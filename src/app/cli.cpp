@@ -308,6 +308,9 @@ std::expected<Options, std::string> parse_cli(
     } else if (arg == "--renderdoc-capture") {
       options.renderdoc_capture = true;
       run_only = run_only.value_or(arg);
+    } else if (arg == "--fuse-grids") {
+      options.fuse_grids = true;
+      run_only = run_only.value_or(arg);
     } else if (arg == "--no-pass-timers") {
       options.pass_timers = false;
       run_only = run_only.value_or(arg);

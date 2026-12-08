@@ -26,6 +26,7 @@ median ms/substep (`scripts/bench/run_bench.py`, tables by
 | [2026-12-05-intel-iris-xe-linux-128](2026-12-05-intel-iris-xe-linux-128/) | Iris Xe | 128^3 |
 | [2026-12-05-p2g-ablations-iris-xe](2026-12-05-p2g-ablations-iris-xe/) | Iris Xe | G-cser and G-coop widths; recheck after the width became compile-time |
 | [2026-12-06-strategy-select-iris-xe](2026-12-06-strategy-select-iris-xe/) | Iris Xe | Init-time selector vs fixed strategies, overhead and break-even |
+| [2026-12-08-fused-grids-iris-xe](2026-12-08-fused-grids-iris-xe/) | Iris Xe | `--fuse-grids` before/after: CK G-link 27.7 % faster on `clustered` 32^3, no change at 128^3 or with G-coop; Q control; RenderDoc capture (80 dispatches) |
 | [2026-12-05-intel-iris-xe-linux](2026-12-05-intel-iris-xe-linux/) | Iris Xe | Preliminary run before the physics fixes; superseded, do not quote |
 
 ## Correctness and accuracy

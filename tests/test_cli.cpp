@@ -196,6 +196,7 @@ TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
         std::vector<std::string_view>{"--check-every", "50"},
         std::vector<std::string_view>{"--trace", "t.csv"},
         std::vector<std::string_view>{"--no-pass-timers"},
+        std::vector<std::string_view>{"--fuse-grids"},
         std::vector<std::string_view>{"--renderdoc-capture"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
@@ -230,6 +231,13 @@ TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
   const auto r = parse({"--run", "--no-pass-timers"});
   REQUIRE(r.has_value());
   CHECK_FALSE(r->pass_timers);
+}
+
+TEST_CASE("parse_cli: --fuse-grids is off by default, on with --run") {
+  CHECK_FALSE(parse({"--run"})->fuse_grids);
+  const auto r = parse({"--run", "--fuse-grids"});
+  REQUIRE(r.has_value());
+  CHECK(r->fuse_grids);
 }
 
 TEST_CASE("parse_cli: --renderdoc-capture is off by default, on with --run") {

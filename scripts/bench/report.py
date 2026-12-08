@@ -53,16 +53,18 @@ def strategy_label(rec: dict[str, Any]) -> str:
   """Bench-record strategy label: G-coop at a non-default width becomes
   `gcoop<W>` (matches run_bench.strategy_args); records without
   `coop_width` predate the width option and ran at 32; runs with
-  `--strategy select` are `select` whatever they picked."""
+  `--strategy select` are `select` whatever they picked; runs with
+  `--fuse-grids` get a `+fused` suffix."""
+  suffix = "+fused" if rec.get("fuse_grids") else ""
   if rec.get("selection"):
-    return "select"
+    return "select" + suffix
   strategy = str(rec["strategy"])
   width = int(rec.get("coop_width", 32))
   if strategy == "gcoop" and width != 32:
-    return f"gcoop{width}"
+    return f"gcoop{width}" + suffix
   if strategy == "satomfx" and rec.get("fx_subgroup") is False:
-    return "satomfx-direct"
-  return strategy
+    return "satomfx-direct" + suffix
+  return strategy + suffix
 
 
 def load_directories(

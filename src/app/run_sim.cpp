@@ -242,6 +242,7 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
       "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
       "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
+      "\"fuse_grids\": {}, "
       "\"placeholder_physics\": {}, \"selection\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
@@ -252,6 +253,7 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
       gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
+      sim.params().fuse_grids ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
     throw std::runtime_error(
@@ -374,6 +376,7 @@ int run(GpuContext& gpu, const Options& options) {
   params.strategy = options.strategy;
   params.coop_width =
       options.coop_width.value_or(default_coop_width(options.kernel));
+  params.fuse_grids = options.fuse_grids;
   params.fx_scale_log2 = options.fx_scale_log2;
   params.fx_subgroup = options.fx_subgroup;
   ParticleState initial;
@@ -410,13 +413,14 @@ int run(GpuContext& gpu, const Options& options) {
                  selection->gpu_ms, selection->wall_ms);
   }
   std::println(
-      "strategy: {}{}{}", strategy_label(params.strategy, params.coop_width),
+      "strategy: {}{}{}{}", strategy_label(params.strategy, params.coop_width),
       params.strategy == Strategy::SAtomFx
           ? std::format(
                 " (fixed-point scale 2^{}, {})", params.fx_scale_log2,
                 params.fx_subgroup ? "subgroup merge" : "direct atomics")
           : std::string(),
-      selection ? " (selected)" : "");
+      selection ? " (selected)" : "",
+      params.fuse_grids ? ", fused grid dispatch" : "");
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 

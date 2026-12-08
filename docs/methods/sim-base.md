@@ -95,6 +95,56 @@ name; CK passes that run once per grid get two scopes with the same name.
 `kMaxScopesPerSubstep = 8`. `record` never resets the timer and never touches
 the step counter: callers call `advance_counters(n)` after the submission.
 
+### Fused grid dispatch (`--fuse-grids`, off by default)
+
+The two dispatches of a CK per-grid pass work on disjoint halves of the grid
+buffers, yet the barrier before every pass also orders grid 1 after grid 0. A
+RenderDoc capture showed this as 3 of CK's 8 barriers per substep with G-link
+(`docs/results/2026-12-07-renderdoc-iris-xe/`). With
+`SimParams::fuse_grids` (`--run --fuse-grids`), `clear_grid`, `p2g` (G-link,
+G-cser and G-coop) and `grid_update` are each one dispatch over every grid:
+the shaders take the grid as `push.grid + gl_WorkGroupID.y` (G-coop, which
+already uses a 3D dispatch with one workgroup per node, stacks the grids along
+z: `z = g * dims.z + k`), and the recorder dispatches `num_grids` groups in y
+with `push.grid = 0`. Without the flag the recorder dispatches once per grid
+with `y = 1`, so the shaders behave as before. Each fused pass has one timer
+scope instead of two. Q has one grid and records the same commands either way.
+
+Not fused:
+- The G-coop scan (`bins_scan_block`, `bins_scan_add`): its upper levels
+  (`bin_scan_l1`, `bin_scan_l2`) are one scratch buffer shared by the grids, so
+  the per-grid scans must stay ordered.
+- S-atom's `p2g` already scatters into both grids in one particle dispatch.
+
+Why not just drop the barrier between the two dispatches: synchronization
+validation treats a dispatch as touching the whole bound buffer, so two writes
+to the same buffer without a barrier would be reported as a hazard even though
+the ranges do not overlap. One dispatch has no such hazard; the debug selftest
+and runs with `--require-validation` report 0 errors.
+
+Checks (Iris Xe, debug build): the selftest's `fused_grids` checks compare
+fused and per-grid CK runs on `block` for G-link, G-coop 16 and G-cser (and
+S-atom where supported). After 1 step they are identical; after 200 steps they
+differ by as much as two per-grid runs differ from each other (position RMSE
+about 4e-8 of the domain), since the atomic bin fill changes the summation
+order between runs anyway. `--run --check-every 100 --fuse-grids` passes
+against `CpuReference` for `jelly` at 32^3 (G-link, G-coop, `select`). A
+headless RenderDoc capture of CK `clustered` at 64^3 with G-link shows 80
+dispatches and 80 barriers per 16 substeps instead of 128 and 128, with the
+fused passes dispatched as `(4292, 2, 1)`.
+
+Measured on Iris Xe in
+[`docs/results/2026-12-08-fused-grids-iris-xe/`](../results/2026-12-08-fused-grids-iris-xe/):
+CK G-link 27.7 % faster on `clustered` 32^3, 13.8 % on `block` 32^3, 9.1 % on
+`clustered` 64^3, no measurable change on `uniform` 64^3, at 128^3 or with
+G-coop; the time saved is in `p2g`, not in the barriers themselves.
+`scripts/bench/fused_pairs.py` prints the paired tables.
+
+Benchmark it with `scripts/bench/run_bench.py --strategies glink glink+fused
+gcoop16 gcoop16+fused ...`: the `+fused` label adds `--fuse-grids`, and pairing
+it with the plain label in the same randomized blocks gives the before/after.
+Q runs make a control (same commands, so no difference is expected).
+
 Callers:
 - `--run` (`src/app/run_sim.cpp`): one command buffer of 16 substeps,
   recorded once and resubmitted, plus one remainder buffer; an extra `batch`

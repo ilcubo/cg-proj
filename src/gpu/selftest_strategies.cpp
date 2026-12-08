@@ -161,6 +161,45 @@ bool check_3level_scan(GpuContext& ctx, Kernel kernel) {
          derived.nodes_per_grid > 65'536U;
 }
 
+// Fused grid dispatch does the same arithmetic per node as one dispatch per
+// grid (CK: two grids). Runs are not bitwise reproducible even without it:
+// the bins are filled with atomics, so the summation order changes between
+// runs. So the fused run is checked with the strategy tolerances, and the
+// run-to-run noise of the per-grid recording is printed next to it.
+bool check_fused_grids(GpuContext& ctx, Strategy strategy) {
+  SimParams params{};
+  params.kernel = Kernel::Compact;
+  params.strategy = strategy;
+  params.coop_width = default_coop_width(Kernel::Compact);
+  SimParams fused_params = params;
+  fused_params.fuse_grids = true;
+  const ParticleState initial = make_scene(params, "block");
+  const Derived derived = derive(params);
+  const double v_scale = velocity_scale(params, derived);
+
+  constexpr Errors kTol1Step{
+      .pos_rmse_norm = 1e-6, .vel_rel_l2 = 1e-5, .F_rel_fro = 1e-5};
+  constexpr Errors kTol200Steps{
+      .pos_rmse_norm = 1e-5, .vel_rel_l2 = 1e-4, .F_rel_fro = 1e-4};
+  bool ok = true;
+  for (const auto& [steps, tol] :
+       {std::pair{1U, kTol1Step}, std::pair{200U, kTol200Steps}}) {
+    const RunOutput per_grid = run_strategy(ctx, params, initial, steps);
+    const RunOutput again = run_strategy(ctx, params, initial, steps);
+    const RunOutput fused = run_strategy(ctx, fused_params, initial, steps);
+    const Errors noise =
+        compare(again.state, per_grid.state, params.domain, v_scale);
+    std::println(
+        "fused_grids_noise[ck,{}]: {} steps per-grid vs per-grid "
+        "pos={:.3e} vel={:.3e} F={:.3e}",
+        strategy_label(strategy), steps, noise.pos_rmse_norm, noise.vel_rel_l2,
+        noise.F_rel_fro);
+    ok &= check_match(std::format("fused_grids_{}step", steps), fused_params,
+                      fused.state, per_grid.state, fused.max_mass_rel_err, tol);
+  }
+  return ok;
+}
+
 bool same_bits(const ParticleState& a, const ParticleState& b) {
   return a.x == b.x && a.v == b.v && a.F == b.F && a.C == b.C;
 }
@@ -188,6 +227,30 @@ bool check_fx_bitwise(GpuContext& ctx, Kernel kernel) {
       kernel_label(kernel), kSteps, repeat ? "identical" : "DIFFER",
       merge ? "identical" : "DIFFER", a.fx_overflow + c.fx_overflow,
       ok ? "PASS" : "FAIL");
+  return ok;
+}
+
+// Fused grid dispatch changes how clear_grid and grid_update are grouped into
+// dispatches, not what any node computes, and S-atom-fx's p2g is one
+// dispatch either way: with integer sums, CK fused and per-grid must agree
+// bit for bit (the gather strategies can only be compared with tolerances,
+// check_fused_grids).
+bool check_fx_fused_bitwise(GpuContext& ctx) {
+  SimParams params{};
+  params.kernel = Kernel::Compact;
+  params.strategy = Strategy::SAtomFx;
+  const ParticleState initial = make_scene(params, "clustered");
+  constexpr uint32_t kSteps = 100;
+  const RunOutput per_grid = run_strategy(ctx, params, initial, kSteps);
+  SimParams fused = params;
+  fused.fuse_grids = true;
+  const RunOutput out = run_strategy(ctx, fused, initial, kSteps);
+  const bool same = same_bits(per_grid.state, out.state);
+  const bool ok = same && out.fx_overflow == 0;
+  std::println(
+      "satomfx_fused_bitwise[ck]: clustered {} steps, fused vs per-grid {} "
+      "({})",
+      kSteps, same ? "identical" : "DIFFER", ok ? "PASS" : "FAIL");
   return ok;
 }
 
@@ -283,7 +346,18 @@ bool run_strategy_checks(GpuContext& ctx) {
       all_ok &= check_fx_bitwise(ctx, kernel);
     }
   }
+
+  for (const Strategy strategy :
+       {Strategy::GLink, Strategy::GCoop, Strategy::GCser}) {
+    all_ok &= check_fused_grids(ctx, strategy);
+  }
+  if (has_satom) {
+    all_ok &= check_fused_grids(ctx, Strategy::SAtom);
+  }
   all_ok &= check_fx_overflow_detected(ctx);
+  if (ctx.subgroup_merge()) {
+    all_ok &= check_fx_fused_bitwise(ctx);
+  }
   return all_ok;
 }
 
