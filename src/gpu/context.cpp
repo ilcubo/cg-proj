@@ -332,12 +332,22 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   volkLoadDevice(ctx->device_);
   vkGetDeviceQueue(ctx->device_, ctx->queue_family_, 0, &ctx->queue_);
 
+  VkPhysicalDeviceSubgroupProperties subgroup{};
+  subgroup.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES;
   VkPhysicalDeviceDriverProperties driver{};
   driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+  driver.pNext = &subgroup;
   VkPhysicalDeviceProperties2 props{};
   props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
   props.pNext = &driver;
   vkGetPhysicalDeviceProperties2(ctx->physical_device_, &props);
+  constexpr VkSubgroupFeatureFlags kMergeOps =
+      VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_BALLOT_BIT |
+      VK_SUBGROUP_FEATURE_ARITHMETIC_BIT |
+      VK_SUBGROUP_FEATURE_SHUFFLE_RELATIVE_BIT;
+  ctx->subgroup_merge_ =
+      (subgroup.supportedStages & VK_SHADER_STAGE_COMPUTE_BIT) != 0U &&
+      (subgroup.supportedOperations & kMergeOps) == kMergeOps;
   ctx->device_name_ = props.properties.deviceName;
   ctx->driver_info_ = std::format(
       "{} {} (Vulkan {}.{}.{})", driver.driverName, driver.driverInfo,

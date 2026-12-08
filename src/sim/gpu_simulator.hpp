@@ -24,6 +24,9 @@ class GpuTimer;
 struct SimCounters {
   uint32_t invalid_j = 0;  // particles with det(F) <= 0 in material pass
   uint32_t clamps = 0;     // particles clamped to domain walls in g2p pass
+  // S-atom-fx: node updates whose int32 sums came within 2x of the int32
+  // range or wrapped (grid_update.comp).
+  uint32_t fx_overflow = 0;
 };
 
 // Block counts for the 3-level Blelloch exclusive prefix scan over

@@ -29,6 +29,13 @@ ALL_STRATEGIES = ("glink", "gcoop", "satom")
 # blocks it is the before/after of dropping the barrier between the grids.
 FUSED_SUFFIX = "+fused"
 COOP_WIDTHS = (8, 16, 32, 64, 128)
+# `satomfx`: S-atom with fixed-point int32 atomics and subgroup merging (runs
+# without float atomics, e.g. on Iris Xe); `satomfx-direct` the same without
+# merging (ablation; identical results).
+FX_LABELS = {
+    "satomfx": ["--strategy", "satomfx"],
+    "satomfx-direct": ["--strategy", "satomfx", "--fx-no-subgroup"],
+}
 
 
 def strategy_args(label: str) -> list[str]:
@@ -40,6 +47,8 @@ def strategy_args(label: str) -> list[str]:
     if FUSED_SUFFIX in base:
       raise ValueError(f"'{label}': at most one '{FUSED_SUFFIX}' suffix")
     return strategy_args(base) + ["--fuse-grids"]
+  if label in FX_LABELS:
+    return list(FX_LABELS[label])
   if label == "gcoop":
     return ["--strategy", "gcoop", "--coop-width", "32"]
   if label.startswith("gcoop") and label != "gcoop":

@@ -72,11 +72,21 @@ CKMPM_CONST_U32 kStrategyGLink = 0;
 CKMPM_CONST_U32 kStrategyGCoop = 1;
 CKMPM_CONST_U32 kStrategySAtom = 2;
 CKMPM_CONST_U32 kStrategyGCser = 3;
+// S-atom with fixed-point integer atomics (docs/methods/p2g-strategies.md,
+// "S-atom-fx"): runs where float atomic add is missing.
+CKMPM_CONST_U32 kStrategySAtomFx = 4;
+
+// counters[] slots: 0 invalid det(F) (material), 1 G2P clamps (g2p),
+// 2 S-atom-fx node updates whose int32 sums came within 2x of the int32
+// range or wrapped (grid_update).
+CKMPM_CONST_U32 kCounterInvalidJ = 0;
+CKMPM_CONST_U32 kCounterClamps = 1;
+CKMPM_CONST_U32 kCounterFxOverflow = 2;
 
 // std140; vec4/uvec4 members only, so the C++ and GLSL layouts coincide.
 //   gravity_dt  xyz gravity, w dt
 //   h           x dx, y inv_dx, z particle mass, w particle volume
-//   material    x mu, y lambda, z rho
+//   material    x mu, y lambda, z rho, w S-atom-fx scale S (0 otherwise)
 //   grid_dims   xyz nodes per axis, w nodes per grid
 //   counts      x particles, y grids, z kernel, w strategy
 //   grid_offset xyz offset of grid g in units of dx

@@ -1,0 +1,9 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_KHR_shader_subgroup_shuffle_relative : require
+// S-atom-fx with subgroup merging (default); body in p2g_satom_fx.glsl.
+#define FX_SUBGROUP 1
+#include "p2g_satom_fx.glsl"

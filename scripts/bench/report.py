@@ -35,6 +35,8 @@ STRATEGY_ORDER = (
     "gcoop64",
     "gcoop128",
     "satom",
+    "satomfx-direct",
+    "satomfx",
     "select",
 )
 KERNEL_ORDER = ("q", "ck")
@@ -60,6 +62,8 @@ def strategy_label(rec: dict[str, Any]) -> str:
   width = int(rec.get("coop_width", 32))
   if strategy == "gcoop" and width != 32:
     return f"gcoop{width}" + suffix
+  if strategy == "satomfx" and rec.get("fx_subgroup") is False:
+    return "satomfx-direct" + suffix
   return strategy + suffix
 
 

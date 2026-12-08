@@ -21,7 +21,7 @@ void main() {
     const float lambda = sim.material.y;
     tau = mu * (F * transpose(F) - mat3(1.0)) + mat3(lambda * log(J));
   } else {
-    atomicAdd(counters[0], 1u);
+    atomicAdd(counters[kCounterInvalidJ], 1u);
   }
 
   const float dt = sim.gravity_dt.w;

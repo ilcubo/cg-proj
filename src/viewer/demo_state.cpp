@@ -218,6 +218,8 @@ const char* strategy_label(Strategy strategy) {
       return "G-cser";
     case Strategy::SAtom:
       return "S-atom";
+    case Strategy::SAtomFx:
+      return "S-atom-fx";
   }
   return "?";
 }
@@ -232,6 +234,8 @@ const char* strategy_display(Strategy strategy) {
       return "G-cser \u2014 gather, contiguous serial";
     case Strategy::SAtom:
       return "S-atom \u2014 scatter, float atomics";
+    case Strategy::SAtomFx:
+      return "S-atom-fx \u2014 scatter, fixed-point int atomics";
   }
   return "?";
 }
@@ -248,6 +252,9 @@ const char* strategy_help(Strategy strategy) {
       return "Gather: G-coop's contiguous bins, one thread per node (ablation)";
     case Strategy::SAtom:
       return "Scatter: one thread per particle, float atomic adds to the grid";
+    case Strategy::SAtomFx:
+      return "Scatter: S-atom with fixed-point integer atomics (any GPU; "
+             "reproducible sums)";
   }
   return "";
 }
