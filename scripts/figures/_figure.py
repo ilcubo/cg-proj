@@ -103,4 +103,4 @@ def save(figure, name):
         OUTPUT / f"{name}.pdf",
         metadata={"CreationDate": None, "ModDate": None},
     )
-    figure.savefig(OUTPUT / f"{name}.png", dpi=144)
+    figure.savefig(OUTPUT / f"{name}.png", dpi=300)
