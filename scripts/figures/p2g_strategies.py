@@ -15,14 +15,26 @@ from matplotlib.ticker import NullFormatter
 
 def main():
     setup_plot()
-    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.25), sharey=True, layout="constrained")
-    markers = {"glink": "o", "gcoop": "s", "satom": "^"}
-    marker_offsets = {"glink": 0.08, "gcoop": -0.08, "satom": 0}
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.5), sharey=True, layout="constrained")
+    markers = {
+        "glink": "o",
+        "gcoop": "s",
+        "satom": "^",
+        "satomfx": "P",
+        "satomfx-direct": "v",
+    }
+    marker_offsets = {
+        "glink": 0.08,
+        "gcoop": -0.08,
+        "satom": 0.04,
+        "satomfx": 0.0,
+        "satomfx-direct": -0.04,
+    }
     cases = list(reversed(STRATEGY_CASES))
     for gpu, ax in zip(GPUS, axes):
         ax.set_title(gpu, fontsize=8)
         ax.set_xscale("log")
-        ax.set_xlim(0.19, 45)
+        ax.set_xlim(0.15, 42)
         ax.set_xticks((0.25, 1, 4, 16), ("0.25", "1", "4", "16"))
         ax.xaxis.set_minor_formatter(NullFormatter())
         ax.tick_params(axis="x", which="minor", bottom=False)
@@ -35,7 +47,7 @@ def main():
         for y, case in enumerate(cases):
             ax.axhline(y, color="#e3eaf0", linewidth=0.75)
             directory = benchmark_dir(gpu, case[1])
-            for kernel, offset in zip(LABELS, (0.15, -0.15)):
+            for kernel, offset in zip(LABELS, (0.17, -0.17)):
                 values = {
                     strategy: completed_time(directory, case, kernel, strategy)
                     for strategy in STRATEGIES
@@ -45,11 +57,12 @@ def main():
                 ax.plot(
                     [values[strategy] for strategy in ordered],
                     [y + offset + marker_offsets[strategy] for strategy in ordered],
-                    color=COLORS[kernel], alpha=0.5, linewidth=1,
+                    color=COLORS[kernel], alpha=0.45, linewidth=0.9,
                 )
                 for strategy, value in values.items():
                     ax.scatter(
-                        value, y + offset + marker_offsets[strategy], marker=markers[strategy],
+                        value, y + offset + marker_offsets[strategy],
+                        marker=markers[strategy],
                         color=COLORS[kernel], s=22, zorder=3,
                     )
 
@@ -61,11 +74,11 @@ def main():
     ]
     handles.extend(
         plt.Line2D([], [], linestyle="none", color="#52687b",
-                   marker=markers[strategy], label=label)
+                   marker=markers[strategy], markersize=5, label=label)
         for strategy, label in STRATEGIES.items()
     )
-    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False,
-               handlelength=1.4, columnspacing=1.0)
+    fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False,
+               handlelength=1.4, columnspacing=0.9, fontsize=7)
     save(fig, "p2g-strategies")
 
 
