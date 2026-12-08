@@ -1,5 +1,12 @@
 # RTX 3050 Laptop (Windows): validation, every-step beam check, selector, viewer
 
+> **Superseded (selector and timings):** grid placement bias — see
+> [`2026-12-08-rtx3050-laptop-windows-final`](../2026-12-08-rtx3050-laptop-windows-final/)
+> and [`docs/methods/gpu-memory.md`](../../methods/gpu-memory.md). Correctness
+> checks (validation layers, ctest, selftest, GPU-vs-CPU beam checks) remain
+> valid; viewer fps were measured before the grid-placement fix and are
+> conservative lower bounds.
+
 Closes the RTX 3050 gaps left by the
 [2026-12-06 run](../2026-12-06-rtx3050-laptop-windows/): debug runs with the
 validation layers on, the GPU-vs-CPU beam check at every step, the init-time

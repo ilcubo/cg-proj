@@ -1,5 +1,9 @@
 # RTX 3050 Laptop (Windows): P2G ablations (G-cser, G-coop width)
 
+> **Superseded (timings):** grid placement bias — see
+> [`2026-12-08-rtx3050-laptop-windows-final`](../2026-12-08-rtx3050-laptop-windows-final/)
+> and [`docs/methods/gpu-memory.md`](../../methods/gpu-memory.md).
+
 The Iris Xe ablation
 ([`../2026-12-05-p2g-ablations-iris-xe/`](../2026-12-05-p2g-ablations-iris-xe/))
 repeated on the RTX 3050, plus S-atom, which Iris Xe lacks. It answers the

@@ -16,10 +16,14 @@ median ms/substep (`scripts/bench/run_bench.py`, tables by
 
 | Directory | GPU | What |
 |---|---|---|
-| [2026-12-06-rtx3050-laptop-windows](2026-12-06-rtx3050-laptop-windows/) | RTX 3050 | Main benchmark (6 cases, G-link/G-coop/S-atom), machine info, selftest and GPU-vs-CPU checks |
-| [2026-12-06-rtx3050-laptop-windows-128](2026-12-06-rtx3050-laptop-windows-128/) | RTX 3050 | 128^3 (262,144 particles) |
-| [2026-12-06-rtx3050-laptop-windows-ablations](2026-12-06-rtx3050-laptop-windows-ablations/) | RTX 3050 | G-cser and G-coop widths 8–128, S-atom |
-| [2026-12-07-rtx3050-laptop-windows-gaps](2026-12-07-rtx3050-laptop-windows-gaps/) | RTX 3050 | Debug runs with validation (0 errors), every-step beam check, selector (55/60 right), viewer with S-atom and 262,144 particles |
+| [2026-12-08-rtx3050-laptop-windows-final](2026-12-08-rtx3050-laptop-windows-final/) | RTX 3050 | **Final** full campaign (8 cases × Q/CK, all strategies incl. S-atom, S-atom-fx, `+fused`, and updated 6-candidate selector) with dedicated grid memory (`grid memory: dedicated`); supersedes all earlier RTX timing runs |
+| [2026-12-08-intel-iris-xe-linux-campaign](2026-12-08-intel-iris-xe-linux-campaign/) | Iris Xe | **Final** full campaign (8 cases × Q/CK, incl. S-atom-fx and `+fused`, bitwise and overflow checks); supersedes earlier Iris runs for strategy comparisons (do not quote its old-candidate `select` rows) |
+| [2026-12-08-strategy-select-iris-xe](2026-12-08-strategy-select-iris-xe/) | Iris Xe | **Final** Iris Xe selector evaluation with S-atom-fx candidates (6 cases × Q/CK, 10/12 within 5%) |
+| [2026-12-08-rtx3050-grid-placement](2026-12-08-rtx3050-grid-placement/) | RTX 3050 | Root-cause diagnosis of VMA 32 MiB grid-placement slowdown (block-size sweep, per-buffer isolation, before/after A/B for PR #51) |
+| [2026-12-06-rtx3050-laptop-windows](2026-12-06-rtx3050-laptop-windows/) | RTX 3050 | Main benchmark (6 cases, G-link/G-coop/S-atom), machine info, selftest and GPU-vs-CPU checks (**timings superseded** by 2026-12-08 final run due to grid-placement bias; correctness checks valid) |
+| [2026-12-06-rtx3050-laptop-windows-128](2026-12-06-rtx3050-laptop-windows-128/) | RTX 3050 | 128^3 (262,144 particles) (**timings superseded** by 2026-12-08 final run due to grid-placement bias) |
+| [2026-12-06-rtx3050-laptop-windows-ablations](2026-12-06-rtx3050-laptop-windows-ablations/) | RTX 3050 | G-cser and G-coop widths 8–128, S-atom (**timings superseded** due to grid-placement bias) |
+| [2026-12-07-rtx3050-laptop-windows-gaps](2026-12-07-rtx3050-laptop-windows-gaps/) | RTX 3050 | Debug runs with validation (0 errors), every-step beam check, selector, viewer with S-atom and 262,144 particles (**selector/timings superseded** by 2026-12-08 final run; correctness valid; viewer fps are pre-fix lower bounds) |
 | [2026-12-06-intel-iris-xe-linux-rerun](2026-12-06-intel-iris-xe-linux-rerun/) | Iris Xe | Full rerun on the same simulation code as the RTX 3050 run: tests, checks, benchmark, 128^3, ablation, viewer |
 | [2026-12-07-intel-iris-xe-linux-tty](2026-12-07-intel-iris-xe-linux-tty/) | Iris Xe | Controlled rerun from a text console (no desktop), incl. selector; matches the 2026-12-06 rerun within 0.3–0.7 % median |
 | [2026-12-05-intel-iris-xe-linux-validated](2026-12-05-intel-iris-xe-linux-validated/) | Iris Xe | Main benchmark after the physics was validated; same-strategy addendum |

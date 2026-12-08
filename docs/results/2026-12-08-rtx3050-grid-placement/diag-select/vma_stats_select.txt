@@ -1,0 +1,403 @@
+build\release\ckmpm.exe : alloc size 160 mem 000001DC2E047850 offset 0 (0x0) type 1
+At line:1 char:786
++ ... _fixed.txt; build\release\ckmpm.exe --run --adapter 3050 --scene unif ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (alloc size 160 ... 0 (0x0) type 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+alloc size 1048576 mem 000001DC2E047850 offset 192 (0xc0) type 1
+alloc size 1048576 mem 000001DC2E047850 offset 1048768 (0x1000c0) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 2097344 (0x2000c0) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 5243072 (0x5000c0) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 8388800 (0x8000c0) type 1
+alloc size 4394000 mem 000001DC2E047850 offset 11534528 (0xb000c0) type 1
+alloc size 1098500 mem 000001DC2E047850 offset 15928528 (0xf30cd0) type 1
+alloc size 262144 mem 000001DC2E047850 offset 17027040 (0x103cfe0) type 1
+alloc size 16 mem 000001DC2E047850 offset 17289184 (0x107cfe0) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289200 (0x107cff0) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289216 (0x107d000) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289232 (0x107d010) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289248 (0x107d020) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289264 (0x107d030) type 1
+alloc size 4 mem 000001DC2E047850 offset 17289280 (0x107d040) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 160 mem 000001DC2E047850 offset 17289344 (0x107d080) type 1
+alloc size 1048576 mem 000001DC2E047850 offset 17289536 (0x107d140) type 1
+alloc size 1048576 mem 000001DC2E047850 offset 18338112 (0x117d140) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 19386688 (0x127d140) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 22532416 (0x157d140) type 1
+alloc size 3145728 mem 000001DC2E047850 offset 25678144 (0x187d140) type 1
+alloc size 4394000 mem 000001DC2E047850 offset 28823872 (0x1b7d140) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 0 (0x0) type 1
+alloc size 262144 mem 000001DC2E047850 offset 33217872 (0x1fadd50) type 1
+alloc size 16 mem 000001DC2E047850 offset 33480016 (0x1fedd50) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 1098512 (0x10c310) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 2197024 (0x218620) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 3295536 (0x324930) type 1
+alloc size 262144 mem 000001DC2E048050 offset 4394048 (0x430c40) type 1
+alloc size 4292 mem 000001DC2E047850 offset 33480032 (0x1fedd60) type 1
+alloc size 20 mem 000001DC2E047850 offset 33484336 (0x1feee30) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 160 mem 000001DC2E047850 offset 33484416 (0x1feee80) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 4656192 (0x470c40) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 5704768 (0x570c40) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 6753344 (0x670c40) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 9899072 (0x970c40) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 13044800 (0xc70c40) type 1
+alloc size 4394000 mem 000001DC2E048050 offset 16190528 (0xf70c40) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 20584528 (0x13a1850) type 1
+alloc size 262144 mem 000001DC2E048050 offset 21683040 (0x14adb60) type 1
+alloc size 16 mem 000001DC2E047850 offset 33484608 (0x1feef40) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 21945184 (0x14edb60) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 23043696 (0x15f9e70) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 24142208 (0x1706180) type 1
+alloc size 262144 mem 000001DC2E048050 offset 25240720 (0x1812490) type 1
+alloc size 4292 mem 000001DC2E047850 offset 33484624 (0x1feef50) type 1
+alloc size 20 mem 000001DC2E047850 offset 33488928 (0x1ff0020) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 160 mem 000001DC2E047850 offset 33488960 (0x1ff0040) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 25502864 (0x1852490) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 26551440 (0x1952490) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 27600016 (0x1a52490) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 30745744 (0x1d52490) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 33891472 (0x2052490) type 1
+alloc size 4394000 mem 000001DC2E048050 offset 37037200 (0x2352490) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 41431200 (0x27830a0) type 1
+alloc size 262144 mem 000001DC2E048050 offset 42529712 (0x288f3b0) type 1
+alloc size 16 mem 000001DC2E047850 offset 33489152 (0x1ff0100) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489168 (0x1ff0110) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489184 (0x1ff0120) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489200 (0x1ff0130) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489216 (0x1ff0140) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489232 (0x1ff0150) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489248 (0x1ff0160) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 160 mem 000001DC2E047850 offset 33489280 (0x1ff0180) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 42791856 (0x28cf3b0) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 43840432 (0x29cf3b0) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 44889008 (0x2acf3b0) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 48034736 (0x2dcf3b0) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 51180464 (0x30cf3b0) type 1
+alloc size 4394000 mem 000001DC2E048050 offset 54326192 (0x33cf3b0) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 58720192 (0x37fffc0) type 1
+alloc size 262144 mem 000001DC2E048050 offset 59818704 (0x390c2d0) type 1
+alloc size 16 mem 000001DC2E047850 offset 33489472 (0x1ff0240) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489488 (0x1ff0250) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489504 (0x1ff0260) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489520 (0x1ff0270) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489536 (0x1ff0280) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489552 (0x1ff0290) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489568 (0x1ff02a0) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 160 mem 000001DC2E047850 offset 33489600 (0x1ff02c0) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 60080848 (0x394c2d0) type 1
+alloc size 1048576 mem 000001DC2E048050 offset 61129424 (0x3a4c2d0) type 1
+alloc size 3145728 mem 000001DC2E048050 offset 62178000 (0x3b4c2d0) type 1
+alloc size 3145728 mem 000001DC2E049050 offset 0 (0x0) type 1
+alloc size 3145728 mem 000001DC2E049050 offset 3145728 (0x300000) type 1
+alloc size 4394000 mem 000001DC2E049050 offset 6291456 (0x600000) type 1
+alloc size 1098500 mem 000001DC2E048050 offset 65323728 (0x3e4c2d0) type 1
+alloc size 262144 mem 000001DC2E048050 offset 66422240 (0x3f585e0) type 1
+alloc size 16 mem 000001DC2E047850 offset 33489792 (0x1ff0380) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489808 (0x1ff0390) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489824 (0x1ff03a0) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489840 (0x1ff03b0) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489856 (0x1ff03c0) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489872 (0x1ff03d0) type 1
+alloc size 4 mem 000001DC2E047850 offset 33489888 (0x1ff03e0) type 1
+alloc size 160 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+{
+  "General": {
+    "API": "Vulkan",
+    "apiVersion": "1.4.341",
+    "GPU": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "deviceType": 2,
+    "maxMemoryAllocationCount": 4294967295,
+    "bufferImageGranularity": 1024,
+    "nonCoherentAtomSize": 64,
+    "memoryHeapCount": 2,
+    "memoryTypeCount": 6
+  },
+  "Total": {
+    "BlockCount": 4,
+    "BlockBytes": 268435456,
+    "AllocationCount": 16,
+    "AllocationBytes": 17289296,
+    "UnusedRangeCount": 6,
+    "AllocationSizeMin": 16,
+    "AllocationSizeMax": 4394000,
+    "UnusedRangeSizeMin": 64528,
+    "UnusedRangeSizeMax": 123532272
+  },
+  "MemoryInfo": {
+    "Heap 0": {
+      "Flags": ["DEVICE_LOCAL"],
+      "Size": 4154458112,
+      "Budget": {
+        "BudgetBytes": 3323566489,
+        "UsageBytes": 234881024
+      },
+      "Stats": {
+        "BlockCount": 3,
+        "BlockBytes": 234881024,
+        "AllocationCount": 16,
+        "AllocationBytes": 17289296,
+        "UnusedRangeCount": 5,
+        "AllocationSizeMin": 16,
+        "AllocationSizeMax": 4394000,
+        "UnusedRangeSizeMin": 64528,
+        "UnusedRangeSizeMax": 123532272
+      },
+      "MemoryPools": {
+        "Type 1": {
+          "Flags": ["DEVICE_LOCAL"],
+          "Stats": {
+            "BlockCount": 3,
+            "BlockBytes": 234881024,
+            "AllocationCount": 16,
+            "AllocationBytes": 17289296,
+            "UnusedRangeCount": 5,
+            "AllocationSizeMin": 16,
+            "AllocationSizeMax": 4394000,
+            "UnusedRangeSizeMin": 64528,
+            "UnusedRangeSizeMax": 123532272
+          }
+        },
+        "Type 2": {
+          "Flags": ["DEVICE_LOCAL"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 5": {
+          "Flags": ["DEVICE_LOCAL", "HOST_VISIBLE", "HOST_COHERENT"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        }
+      }
+    },
+    "Heap 1": {
+      "Flags": [],
+      "Size": 8452988928,
+      "Budget": {
+        "BudgetBytes": 6762391142,
+        "UsageBytes": 33554432
+      },
+      "Stats": {
+        "BlockCount": 1,
+        "BlockBytes": 33554432,
+        "AllocationCount": 0,
+        "AllocationBytes": 0,
+        "UnusedRangeCount": 1
+      },
+      "MemoryPools": {
+        "Type 0": {
+          "Flags": [],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 3": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 4": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT", "HOST_CACHED"],
+          "Stats": {
+            "BlockCount": 1,
+            "BlockBytes": 33554432,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 1
+          }
+        }
+      }
+    }
+  },
+  "DefaultPools": {
+    "Type 0": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 1": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+        "0": {
+          "MapRefCount": 0,
+          "TotalBytes": 33554432,
+          "UnusedBytes": 33554128,
+          "Allocations": 8,
+          "UnusedRanges": 2,
+          "Suballocations": [
+            {"Offset": 0, "Type": "FREE", "Size": 33489600},
+            {"Offset": 33489600, "Type": "BUFFER", "Size": 192, "Usage": 19},
+            {"Offset": 33489792, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489808, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489824, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489840, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489856, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489872, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489888, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 33489904, "Type": "FREE", "Size": 64528}
+          ]
+        },
+        "1": {
+          "MapRefCount": 0,
+          "TotalBytes": 67108864,
+          "UnusedBytes": 60505328,
+          "Allocations": 5,
+          "UnusedRanges": 2,
+          "Suballocations": [
+            {"Offset": 0, "Type": "FREE", "Size": 60080848},
+            {"Offset": 60080848, "Type": "BUFFER", "Size": 1048576, "Usage": 35},
+            {"Offset": 61129424, "Type": "BUFFER", "Size": 1048576, "Usage": 35},
+            {"Offset": 62178000, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 65323728, "Type": "BUFFER", "Size": 1098512, "Usage": 35},
+            {"Offset": 66422240, "Type": "BUFFER", "Size": 262144, "Usage": 35},
+            {"Offset": 66684384, "Type": "FREE", "Size": 424480}
+          ]
+        },
+        "2": {
+          "MapRefCount": 0,
+          "TotalBytes": 134217728,
+          "UnusedBytes": 123532272,
+          "Allocations": 3,
+          "UnusedRanges": 1,
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 3145728, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 6291456, "Type": "BUFFER", "Size": 4394000, "Usage": 35},
+            {"Offset": 10685456, "Type": "FREE", "Size": 123532272}
+          ]
+        }
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 2": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 3": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 4": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+        "0": {
+          "MapRefCount": 0,
+          "TotalBytes": 33554432,
+          "UnusedBytes": 33554432,
+          "Allocations": 0,
+          "UnusedRanges": 1,
+          "Suballocations": [
+            {"Offset": 0, "Type": "FREE", "Size": 33554432}
+          ]
+        }
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 5": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    }
+  },
+  "CustomPools": {
+  }
+}
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000001DC2E047A50 offset 0 (0x0) type 4
+alloc size 16 mem 000001DC2E047A50 offset 0 (0x0) type 4
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+select: glink             1.484432 ms/substep (best of 1 rounds)
+select: gcoop (width 16)  4.808884 ms/substep (best of 1 rounds)
+select: gcoop (width 32)  3.584300 ms/substep (best of 1 rounds)
+select: satom             1.306304 ms/substep (best of 1 rounds)
+select: satomfx (direct)  0.601920 ms/substep (best of 3 rounds)
+select: satomfx (merged)  0.582804 ms/substep (best of 3 rounds)
+select: overhead 228.884 ms GPU, 291.152 ms wall
+strategy: satomfx (fixed-point scale 2^18, subgroup merge) (selected)
+scene: uniform (65536 particles, 64 cells, dt 0.000404 s)
+pass             total ms       ms/substep
+clear_grid         0.4877         0.030480
+material           1.1122         0.069510
+p2g                5.4456         0.340352
+grid_update        0.7393         0.046208
+g2p                2.5385         0.158656
+ms/substep (GPU, whole batch): 0.646592
+wall ms (submit + wait, 16 substeps): 10.665
+simulated: 16 steps, 0.006464 s
+fx_overflow: 0 node updates
+validation errors: 0

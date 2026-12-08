@@ -1,0 +1,9 @@
+> ctest --preset debug --output-on-failure
+Test project W:/Coding/cg-proj/build/debug
+    Start 1: ckmpm_tests
+1/1 Test #1: ckmpm_tests ......................   Passed   15.93 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  15.95 sec
+exit=0

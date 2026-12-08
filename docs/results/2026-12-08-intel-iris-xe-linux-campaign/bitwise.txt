@@ -1,0 +1,6 @@
+q satomfx (run 1, run 2, direct): 0dc695f22d6e3802 0dc695f22d6e3802 0dc695f22d6e3802
+  identical
+q glink run twice (contrast, float order): 4ba9dc26ef3a06dd 6e66f5c4f525fff4
+ck satomfx (run 1, run 2, direct, fused): 23e71be9a2b7f92b 23e71be9a2b7f92b 23e71be9a2b7f92b 23e71be9a2b7f92b
+  identical
+ck glink run twice (contrast, float order): a7e2c2b6865db717 72360a7f6f98a105

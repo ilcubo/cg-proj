@@ -1,0 +1,18 @@
+> ckmpm.exe --run --adapter 3050 --steps 1
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+grid memory: dedicated (docs/methods/gpu-memory.md)
+kernel: q
+strategy: glink
+scene: block (6480 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.0077         0.007744
+material           0.0061         0.006144
+p2g                0.1423         0.142336
+grid_update        0.0051         0.005120
+g2p                0.0123         0.012288
+ms/substep (GPU, whole batch): 0.174880
+wall ms (submit + wait, 1 substeps): 0.287
+simulated: 1 steps, 0.000808 s
+validation errors: 0
+exit=0

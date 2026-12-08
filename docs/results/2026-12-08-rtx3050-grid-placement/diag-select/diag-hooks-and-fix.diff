@@ -1,0 +1,196 @@
+diff --git a/src/app/run_sim.cpp b/src/app/run_sim.cpp
+index 7f2266e..4f0a386 100644
+--- a/src/app/run_sim.cpp
++++ b/src/app/run_sim.cpp
+@@ -1,5 +1,6 @@
+ #include "app/run_sim.hpp"
+
++#include "gpu/buffer.hpp"
+ #include "gpu/context.hpp"
+ #include "gpu/renderdoc.hpp"
+ #include "gpu/timer.hpp"
+@@ -17,6 +18,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
++#include <cstdlib>
+ #include <exception>
+ #include <filesystem>
+ #include <format>
+@@ -402,6 +404,14 @@ int run(GpuContext& gpu, const Options& options) {
+     return 2;
+   }
+
++  std::vector<std::unique_ptr<GpuSimulator>> dummies;  // diag/select-speed
++  // diag/select-speed: CKMPM_DIAG_PAD=<bytes> allocates (and keeps) one
++  // buffer before any simulator.
++  std::optional<Buffer> pad;
++  if (const char* n = std::getenv("CKMPM_DIAG_PAD"); n != nullptr) {
++    pad.emplace(Buffer::device_local(gpu, std::strtoull(n, nullptr, 0),
++                                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
++  }
+   std::optional<StrategySelection> selection;
+   std::unique_ptr<GpuSimulator> sim_owner;
+   if (options.select_strategy) {
+@@ -411,9 +421,25 @@ int run(GpuContext& gpu, const Options& options) {
+     params.fx_subgroup = selection->choice.fx_subgroup;
+     sim_owner = std::move(selection->sim);
+   } else {
++    // diag/select-speed: CKMPM_DIAG_DUMMIES=N creates N simulators first;
++    // CKMPM_DIAG_KEEP keeps them alive for the run, else they are freed.
++    if (const char* n = std::getenv("CKMPM_DIAG_DUMMIES"); n != nullptr) {
++      for (int i = 0; i < std::atoi(n); ++i) {
++        dummies.push_back(GpuSimulator::create(gpu, params, initial));
++      }
++    }
+     sim_owner = GpuSimulator::create(gpu, params, initial);
++    if (std::getenv("CKMPM_DIAG_KEEP") == nullptr) {
++      dummies.clear();
++    }
+   }
+   const std::unique_ptr<GpuSimulator>& sim = sim_owner;
++  if (std::getenv("CKMPM_DIAG_ALLOC") != nullptr) {
++    char* stats = nullptr;
++    vmaBuildStatsString(gpu.allocator(), &stats, VK_TRUE);
++    std::fprintf(stderr, "%s\n", stats);
++    vmaFreeStatsString(gpu.allocator(), stats);
++  }
+   std::println(
+       "kernel: {}{}", kernel_name(options.kernel),
+       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
+diff --git a/src/gpu/buffer.cpp b/src/gpu/buffer.cpp
+index bce93c8..5cb0296 100644
+--- a/src/gpu/buffer.cpp
++++ b/src/gpu/buffer.cpp
+@@ -3,6 +3,8 @@
+ #include "gpu/context.hpp"
+ #include "gpu/vk_check.hpp"
+
++#include <cstdio>
++#include <cstdlib>
+ #include <utility>
+
+ namespace ckmpm {
+@@ -17,24 +19,60 @@ Buffer Buffer::create(GpuContext& context, VkDeviceSize size,
+   VmaAllocationCreateInfo alloc_info{};
+   alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
+   alloc_info.flags = flags;
++  // diag/select-speed: CKMPM_DIAG_NOFIX undoes the dedicated grid.
++  if (std::getenv("CKMPM_DIAG_NOFIX") != nullptr) {
++    alloc_info.flags &= ~VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
++  }
++  // diag/select-speed: CKMPM_DIAG_DEDICATED gives each buffer its own
++  // VkDeviceMemory; CKMPM_DIAG_ALIGN=<bytes> forces a minimum alignment.
++  // CKMPM_DIAG_FIRST_DEDICATED: only the process's first buffer is dedicated.
++  static bool first = true;
++  const bool first_dedicated =
++      first && std::getenv("CKMPM_DIAG_FIRST_DEDICATED") != nullptr;
++  first = false;
++  // CKMPM_DIAG_DED_SIZES=a,b,...: dedicated only for buffers of these sizes.
++  bool size_dedicated = false;
++  if (const char* list = std::getenv("CKMPM_DIAG_DED_SIZES"); list != nullptr) {
++    for (char* p = const_cast<char*>(list); *p != 0;) {
++      char* end = nullptr;
++      size_dedicated |= std::strtoull(p, &end, 0) == size;
++      p = *end == ',' ? end + 1 : end;
++    }
++  }
++  if (first_dedicated || size_dedicated ||
++      std::getenv("CKMPM_DIAG_DEDICATED") != nullptr) {
++    alloc_info.flags |= VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
++  }
++  const char* align_env = std::getenv("CKMPM_DIAG_ALIGN");
++  const VkDeviceSize min_align =
++      align_env != nullptr ? std::strtoull(align_env, nullptr, 0) : 0;
+
+   Buffer buffer;
+   buffer.allocator_ = context.allocator();
+   buffer.size_ = size;
+   VmaAllocationInfo info{};
+-  vk_check(vmaCreateBuffer(buffer.allocator_, &buffer_info, &alloc_info,
+-                           &buffer.buffer_, &buffer.allocation_, &info),
++  vk_check(vmaCreateBufferWithAlignment(buffer.allocator_, &buffer_info,
++                                        &alloc_info, min_align, &buffer.buffer_,
++                                        &buffer.allocation_, &info),
+            "vmaCreateBuffer");
+   buffer.mapped_ = info.pMappedData;
++  // diag/select-speed: log VMA placement.
++  if (std::getenv("CKMPM_DIAG_ALLOC") != nullptr) {
++    std::fprintf(stderr, "alloc size %llu mem %p offset %llu (0x%llx) type %u\n",
++                 static_cast<unsigned long long>(size),
++                 static_cast<void*>(info.deviceMemory),
++                 static_cast<unsigned long long>(info.offset),
++                 static_cast<unsigned long long>(info.offset), info.memoryType);
++  }
+   return buffer;
+ }
+
+ Buffer Buffer::device_local(GpuContext& context, VkDeviceSize size,
+-                            VkBufferUsageFlags usage) {
++                            VkBufferUsageFlags usage, bool dedicated) {
+   return create(context, size,
+                 usage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT |
+                     VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+-                0);
++                dedicated ? VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT : 0);
+ }
+
+ Buffer Buffer::host_visible(GpuContext& context, VkDeviceSize size,
+diff --git a/src/gpu/buffer.hpp b/src/gpu/buffer.hpp
+index 1ae5939..94eed20 100644
+--- a/src/gpu/buffer.hpp
++++ b/src/gpu/buffer.hpp
+@@ -12,8 +12,10 @@ class GpuContext;
+ class Buffer {
+  public:
+   // GPU-only memory; TRANSFER_SRC and TRANSFER_DST are added to `usage`.
++  // `dedicated` gives the buffer its own VkDeviceMemory instead of a
++  // suballocation in a shared VMA block.
+   static Buffer device_local(GpuContext& context, VkDeviceSize size,
+-                             VkBufferUsageFlags usage);
++                             VkBufferUsageFlags usage, bool dedicated = false);
+   // Persistently mapped, host random access (staging and readback); `usage` is
+   // used as given.
+   static Buffer host_visible(GpuContext& context, VkDeviceSize size,
+diff --git a/src/gpu/context.cpp b/src/gpu/context.cpp
+index ab0e9eb..48c845b 100644
+--- a/src/gpu/context.cpp
++++ b/src/gpu/context.cpp
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <cctype>
+ #include <cstdio>
++#include <cstdlib>
+ #include <format>
+ #include <print>
+ #include <vector>
+@@ -382,6 +383,11 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
+         "vmaImportVulkanFunctionsFromVolk failed ({})", vk_result_name(r)));
+   }
+   allocator_info.pVulkanFunctions = &functions;
++  // diag/select-speed: CKMPM_DIAG_BLOCK=<bytes> sets VMA's preferred block
++  // size (its first block is 1/8 of it).
++  if (const char* b = std::getenv("CKMPM_DIAG_BLOCK"); b != nullptr) {
++    allocator_info.preferredLargeHeapBlockSize = std::strtoull(b, nullptr, 0);
++  }
+   if (const VkResult r = vmaCreateAllocator(&allocator_info, &ctx->allocator_);
+       r != VK_SUCCESS) {
+     return std::unexpected(
+diff --git a/src/sim/gpu_simulator.cpp b/src/sim/gpu_simulator.cpp
+index d7b37b8..094f734 100644
+--- a/src/sim/gpu_simulator.cpp
++++ b/src/sim/gpu_simulator.cpp
+@@ -256,10 +256,12 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
+                               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+       affine_(Buffer::device_local(context, 3 * kVec4 * num_particles,
+                                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
++      // Own VkDeviceMemory: suballocated in a small VMA block, p2g and g2p
++      // ran ~2x slower on an RTX 3050 (docs/methods/gpu-memory.md).
+       grid_(Buffer::device_local(
+           context,
+           kVec4 * VkDeviceSize{derived_.num_grids} * derived_.nodes_per_grid,
+-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
++          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, /*dedicated=*/true)),
+       bin_head_(Buffer::device_local(context,
+                                      sizeof(uint32_t) *
+                                          VkDeviceSize{derived_.num_grids} *

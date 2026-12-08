@@ -1,0 +1,17 @@
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+strategy: satomfx (fixed-point scale 2^18, subgroup merge)
+scene: uniform (65536 particles, 64 cells, dt 0.000404 s)
+pass             total ms       ms/substep
+clear_grid        22.9696         0.030545
+material          51.8966         0.069011
+p2g              370.8815         0.493194
+grid_update       34.8911         0.046398
+g2p              110.2056         0.146550
+ms/substep (GPU, whole batch): 0.786798
+wall ms (submit + wait, 752 substeps): 600.999
+simulated: 752 steps, 0.303817 s
+fx_overflow: 0 node updates
+bench: diag-select/passes/fix_2.json
+validation errors: 0
