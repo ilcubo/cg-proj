@@ -49,7 +49,10 @@ def main() -> int:
 
   keys = {(s, c, k, lab) for (_, s, c, k, lab, _) in data}
   cases = sorted({(s, c) for s, c, _, _ in keys}, key=lambda x: (x[1], x[0]))
-  bases = sorted({lab for *_, lab in keys if not lab.endswith(SUFFIX)})
+  labels = {lab for *_, lab in keys}
+  # Only strategies run both plain and fused (a plain-only label has no pair).
+  bases = sorted(lab for lab in labels
+                 if not lab.endswith(SUFFIX) and lab + SUFFIX in labels)
   blocks = sorted({b for *_, b in data})
 
   print("### Completed time (`--no-pass-timers`), plain vs fused\n")
