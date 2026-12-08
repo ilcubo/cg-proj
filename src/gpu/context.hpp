@@ -76,6 +76,9 @@ class GpuContext {
   // Compute shaders have the subgroup basic, ballot, arithmetic and
   // shuffle-relative operations (S-atom-fx subgroup merge).
   [[nodiscard]] bool subgroup_merge() const { return subgroup_merge_; }
+  // Give the simulation grid its own VkDeviceMemory (NVIDIA only; measured
+  // both ways in docs/methods/gpu-memory.md).
+  [[nodiscard]] bool dedicated_grid() const { return dedicated_grid_; }
   [[nodiscard]] const std::string& device_name() const { return device_name_; }
   [[nodiscard]] const std::string& driver_info() const { return driver_info_; }
   [[nodiscard]] bool validation_enabled() const { return validation_enabled_; }
@@ -107,6 +110,7 @@ class GpuContext {
   std::array<uint32_t, 3> max_compute_groups_{0, 0, 0};
   bool float32_atomic_add_ = false;
   bool subgroup_merge_ = false;
+  bool dedicated_grid_ = false;
   std::string device_name_;
   std::string driver_info_;
   bool validation_enabled_ = false;

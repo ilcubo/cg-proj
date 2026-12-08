@@ -30,11 +30,11 @@ Buffer Buffer::create(GpuContext& context, VkDeviceSize size,
 }
 
 Buffer Buffer::device_local(GpuContext& context, VkDeviceSize size,
-                            VkBufferUsageFlags usage) {
+                            VkBufferUsageFlags usage, bool dedicated) {
   return create(context, size,
                 usage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT |
                     VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                0);
+                dedicated ? VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT : 0);
 }
 
 Buffer Buffer::host_visible(GpuContext& context, VkDeviceSize size,

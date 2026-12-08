@@ -242,7 +242,7 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
       "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
       "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
-      "\"fuse_grids\": {}, "
+      "\"fuse_grids\": {}, \"dedicated_grid\": {}, "
       "\"placeholder_physics\": {}, \"selection\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
@@ -254,6 +254,7 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
       sim.params().fuse_grids ? "true" : "false",
+      gpu.dedicated_grid() ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
     throw std::runtime_error(
@@ -692,6 +693,9 @@ int run_sim(const Options& options) {
   GpuContext& gpu = **ctx;
   std::println("device: {}", gpu.device_name());
   std::println("driver: {}", gpu.driver_info());
+  std::println("grid memory: {}", gpu.dedicated_grid()
+                                      ? "dedicated (docs/methods/gpu-memory.md)"
+                                      : "suballocated");
 
   int code = 1;
   try {
