@@ -7,6 +7,16 @@ and added FP32 atomic scatter (\Satom{}) where the GPU supports it. % claim:ATOM
 Table~\ref{tab:perfeng} summarizes the gains, up to $4.41\times$ on \passname{p2g} and $2.69\times$ on the whole substep (\Satom{}, RTX~3050 \scenename{clustered} $128^3$ \CK{}); % claim:GAIN-R-C128-CK
 \Satom{} is about half as fast as \Glink{} on \scenename{uniform} $64^3$. % claim:GAIN-R-U64-Q GAIN-R-U64-CK
 
+\paragraph{Fusing \CK{}'s grid passes.}
+The capture in Section~\ref{sec:pipeline} showed \CK{}'s two staggered grids processed one after the other, with a barrier between them in every grid pass.
+With \code{--fuse-grids}, \passname{clear_grid}, \passname{p2g} and \passname{grid_update} each dispatch once over both grids (grid index from the workgroup ID), so \CK{} issues 80 dispatches and 80 barriers per 16 substeps like \Q{} instead of 128, % claim:RDC-CK-FUSED
+and validation stays clean because no barrier is skipped inside a dispatch.
+On Iris Xe with \Glink{} (plain and fused paired in the same 5 blocks) this cuts \CK{}'s substep time by 27.7\% on \scenename{clustered} $32^3$ (every block 26.7--29.0\%), 13.8\% on \scenename{block} $32^3$ and 9.1\% on \scenename{clustered} $64^3$, % claim:FUSE-I-C32 FUSE-I-B32 FUSE-I-C64
+widening Q/CK there from $1.53\times$ to $2.11\times$. % claim:FUSE-I-QCK
+On \scenename{uniform} $64^3$, at $128^3$ and with \Gcoop{} the change stays within the noise of the \Q{} control, whose commands are identical (medians $-3.1\%$ to $+2.1\%$). % claim:FUSE-I-NULL FUSE-I-NOISE
+The time saved is in \Glink{} \passname{p2g} (0.574 to 0.381\,ms), while \Gcoop{}, which loses the same barriers, gains nothing; % claim:FUSE-I-P2G
+so the barrier itself costs little, and we read the gain as the second grid's gather filling the GPU while the first grid's few particle-dense nodes finish (not tested directly). The RTX~3050 was not measured.
+
 Because the fastest strategy depends on scene, GPU and kernel (strongly on RTX~3050, weakly on Iris Xe where \Glink{} wins 10 of 12 cases), % claim:SELECT-I-WINS
 \code{--strategy select} chose the fastest fixed strategy in 100/100 Iris Xe runs (60/60 in the first run and 40/40 in a second run from the text console; selector time / best fixed time $0.967$--$1.039$ and $0.986$--$1.034$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
 and 55/60 RTX~3050 runs ($0.977$--$1.045$ on correct picks). % claim:SELECT-R

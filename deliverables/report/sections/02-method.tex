@@ -55,7 +55,7 @@ timing benchmarks pass \code{--no-pass-timers} so only whole batches are timed. 
 
 Headless RenderDoc captures on Iris Xe (\scenename{clustered} $64^3$, 65,536 particles, $65^3$ nodes/grid, 16 substeps) confirm 80 dispatches and 80 barriers for \Q{} (4,292 grid / 1,024 particle workgroups) % claim:RDC-Q
 and 128 dispatches and 128 barriers for \CK{}. % claim:RDC-CK
-Every dispatch is preceded by a conservative global compute barrier (storage write $\to$ storage read/write), serializing even \CK{}'s independent staggered-grid pairs (\passname{clear_grid}, \passname{p2g}, \passname{grid_update}); the viewer adds a compute-to-vertex barrier before drawing sphere impostors from \passname{px[]}. % claim:PIPE RDC-CK
+Every dispatch is preceded by a conservative global compute barrier (storage write $\to$ storage read/write), serializing even \CK{}'s independent staggered-grid pairs (\passname{clear_grid}, \passname{p2g}, \passname{grid_update}; an opt-in fused recording removes these, Section~\ref{sec:perfeng}); the viewer adds a compute-to-vertex barrier before drawing sphere impostors from \passname{px[]}. % claim:PIPE RDC-CK
 Because default sync validation ignores shader storage-buffer accesses, we additionally verified with \code{syncval_shader_accesses_heuristic} enabled and cross-checked every pass against the CPU reference.
 
 \subsection{P2G Transfer Strategies and Selector}

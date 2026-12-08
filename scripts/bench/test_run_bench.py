@@ -29,8 +29,18 @@ class StrategyArgs(unittest.TestCase):
     )
     self.assertEqual(run_bench.strategy_args("gcoop128")[-1], "128")
 
+  def test_fused_labels(self) -> None:
+    self.assertEqual(
+        run_bench.strategy_args("glink+fused"),
+        ["--strategy", "glink", "--fuse-grids"],
+    )
+    self.assertEqual(
+        run_bench.strategy_args("gcoop16+fused"),
+        ["--strategy", "gcoop", "--coop-width", "16", "--fuse-grids"],
+    )
+
   def test_bad_labels(self) -> None:
-    for label in ("gcoop24", "gcoopx", "fast"):
+    for label in ("gcoop24", "gcoopx", "fast", "glink+fused+fused", "+fused"):
       with self.assertRaises(ValueError):
         run_bench.strategy_args(label)
 
@@ -49,6 +59,19 @@ class StrategyLabel(unittest.TestCase):
     )
     self.assertEqual(
         report.strategy_label({"strategy": "glink", "selection": None}), "glink"
+    )
+    self.assertEqual(
+        report.strategy_label({"strategy": "glink", "fuse_grids": True}),
+        "glink+fused",
+    )
+    self.assertEqual(
+        report.strategy_label(
+            {"strategy": "gcoop", "coop_width": 16, "fuse_grids": True}
+        ),
+        "gcoop16+fused",
+    )
+    self.assertEqual(
+        report.strategy_label({"strategy": "glink", "fuse_grids": False}), "glink"
     )
     for label in report.STRATEGY_ORDER:
       run_bench.strategy_args(label)  # every reported label is runnable

@@ -277,13 +277,14 @@ ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-windo
 ckmpm --selftest [--adapter <name>] [--require-validation]
 ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
-            [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers] [--renderdoc-capture]
+            [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers] [--fuse-grids]
+            [--renderdoc-capture]
             [--trace <file.csv> [--trace-every <n>]]
             [--record <dir> [--record-fps <n>] [--record-size WxH]]
 ```
 
 `--steps`, `--warmup`, `--check`, `--check-every`, `--dump`, `--bench`,
-`--trace`, `--trace-every`, `--record`, `--no-pass-timers` and
+`--trace`, `--trace-every`, `--record`, `--no-pass-timers`, `--fuse-grids` and
 `--renderdoc-capture` need `--run`
 (`--record-fps` and `--record-size` need `--record`); `--frames`,
 `--exercise-window`, `--exercise-ui`, `--fullscreen` and `--presentation` are viewer-only; `--cells` works for
@@ -312,6 +313,7 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--bench <file.json>` | write device, driver, settings and per-pass timings as JSON |
 | `--renderdoc-capture` | when started under RenderDoc (`renderdoccmd capture ...`), capture one extra batch of 16 substeps after warm-up through RenderDoc's in-app API, every pass labelled, then reset to the initial state (the measured run is unchanged). Needs no window. Exits 2 if RenderDoc is not loaded. See `docs/methods/gpu-validation.md` |
 | `--no-pass-timers` | time only whole batches: no timestamps between passes, so `ms/substep` is not inflated by them (per-pass times are then not reported; JSON `"pass_timers": false`) |
+| `--fuse-grids` | record CK's per-grid passes (`clear_grid`, gather `p2g`, `grid_update`) as one dispatch over both grids instead of one per grid, dropping the barrier between them; no effect on Q (one grid). Off by default; JSON `"fuse_grids"`. See `docs/methods/sim-base.md` |
 | `--adapter <name>` | use the GPU whose name contains `<name>` (case-insensitive), e.g. `--adapter nvidia`, `--adapter iris`. Default: discrete over integrated over software |
 | `--require-validation` | turn on the Vulkan validation layers (also in Release builds) and fail if they or `VK_EXT_debug_utils` are missing. Debug builds enable validation anyway when it is installed |
 | `--frames <n>` | viewer: render `n` frames, then exit (for scripted checks); prints the swapchain size, scene, frame interval and mean GPU ms per scope |
