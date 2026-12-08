@@ -105,37 +105,44 @@
     plate.appendChild(ul);
   }
 
-  /* Figure 3: CK / Q time ratio per case */
+  /* Figure 3: CK / Q time ratio per case (same strategy G-link vs each at best plain) */
   function timeRatio(fig) {
-    var m = mount(fig, 1, 380);
+    var m = mount(fig, 2, 360);
     var d = D.timeRatio;
     var shapes = ['circle', 'rectRot'];
+    var panels = [
+      { title: 'Same strategy (G-link)', key: 'gpus' },
+      { title: 'Each kernel at its best plain strategy', key: 'best' }
+    ];
     function draw() {
       var t = theme();
-      var ds = [{
-        label: 'Q parity', data: d.cases.map(function () { return 1; }),
-        borderColor: t.q, borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false
-      }];
-      D.gpus.forEach(function (gpu, i) {
-        ds.push({
-          label: gpu, data: d.gpus[gpu], showLine: false, pointStyle: shapes[i],
-          pointRadius: 6, pointHoverRadius: 8, borderWidth: 1.5,
-          backgroundColor: i ? t.paper : t.ck, borderColor: t.ck
+      return panels.map(function (panel, pi) {
+        var ds = [{
+          label: 'Q parity', data: d.cases.map(function () { return 1; }),
+          borderColor: t.q, borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false
+        }];
+        D.gpus.forEach(function (gpu, i) {
+          ds.push({
+            label: gpu, data: d[panel.key][gpu], showLine: false, pointStyle: shapes[i],
+            pointRadius: 5.5, pointHoverRadius: 7.5, borderWidth: 1.5,
+            backgroundColor: i ? t.paper : t.ck, borderColor: t.ck
+          });
         });
-      });
-      return new Chart(m.canvases[0], {
-        type: 'line',
-        data: { labels: d.cases, datasets: ds },
-        options: base(t, {
-          scales: {
-            x: axis(t, 'Scene and grid size'),
-            y: axis(t, 'CK / Q completed GPU time (ratio)', { min: 0.45, max: 1.12 })
-          },
-          plugins: {
-            legend: { position: 'bottom', labels: { color: t.ink, usePointStyle: true, boxWidth: 8 } },
-            tooltip: tip(t, { label: function (c) { return c.dataset.label + ': ' + c.parsed.y.toFixed(4) + '×'; } })
-          }
-        })
+        return new Chart(m.canvases[pi], {
+          type: 'line',
+          data: { labels: d.cases, datasets: ds },
+          options: base(t, {
+            scales: {
+              x: axis(t, 'Scene and grid size'),
+              y: axis(t, pi ? '' : 'CK / Q completed GPU time (<1: CK faster)', { min: 0.45, max: 1.68 })
+            },
+            plugins: {
+              title: { display: true, text: panel.title, color: t.ink, font: { size: 13, weight: '600' } },
+              legend: { position: 'bottom', labels: { color: t.ink, usePointStyle: true, boxWidth: 8 } },
+              tooltip: tip(t, { label: function (c) { return c.dataset.label + ': ' + c.parsed.y.toFixed(4) + '×'; } })
+            }
+          })
+        });
       });
     }
     made.push({ draw: draw });
@@ -274,10 +281,10 @@
   function strategies(fig) {
     var m = mount(fig, 2, 340);
     var d = D.strategies;
-    var STRAT = ['glink', 'gcoop', 'satom'];
-    var SHAPE = { glink: 'circle', gcoop: 'rect', satom: 'triangle' };
-    var DY = { glink: 0.08, gcoop: -0.08, satom: 0 };
-    var KY = { q: 0.15, ck: -0.15 };
+    var STRAT = ['glink', 'gcoop', 'satom', 'satomfx', 'satomfx-direct'];
+    var SHAPE = { glink: 'circle', gcoop: 'rect', satom: 'triangle', satomfx: 'crossRot', 'satomfx-direct': 'rectRot' };
+    var DY = { glink: 0.08, gcoop: -0.08, satom: 0.04, satomfx: 0, 'satomfx-direct': -0.04 };
+    var KY = { q: 0.17, ck: -0.17 };
     function draw() {
       var t = theme();
       return D.gpus.map(function (gpu, gi) {
@@ -322,7 +329,7 @@
           options: base(t, {
             scales: {
               x: axis(t, 'GPU time (ms/substep)', {
-                type: 'logarithmic', min: 0.19, max: 45,
+                type: 'logarithmic', min: 0.15, max: 45,
                 afterBuildTicks: function (s) { s.ticks = [0.25, 1, 4, 16].map(function (v) { return { value: v }; }); },
                 ticks: { color: t.ink, callback: function (v) { return String(v); } }
               }),
@@ -353,7 +360,9 @@
         { text: 'CK', cls: 'line dashed', style: 'border-color:' + t.ck },
         { text: 'G-link', cls: 'shape circle' },
         { text: 'G-coop (W=32)', cls: 'shape square' },
-        { text: 'S-atom', cls: 'shape triangle' }
+        { text: 'S-atom', cls: 'shape triangle' },
+        { text: 'S-atom-fx (merged)', cls: 'shape cross' },
+        { text: 'S-atom-fx (direct)', cls: 'shape diamond' }
       ]);
     } });
   }

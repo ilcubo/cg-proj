@@ -175,4 +175,9 @@ tbody th { font-weight: 600; }
 .chart-legend .shape { width: 0.7rem; height: 0.7rem; background: var(--muted); }
 .chart-legend .shape.circle { border-radius: 50%; }
 .chart-legend .shape.triangle { background: none; width: 0; height: 0; border-left: 0.4rem solid transparent; border-right: 0.4rem solid transparent; border-bottom: 0.7rem solid var(--muted); }
+.chart-legend .shape.diamond { width: 0.55rem; height: 0.55rem; transform: rotate(45deg); }
+.chart-legend .shape.cross { background: none; position: relative; }
+.chart-legend .shape.cross::before, .chart-legend .shape.cross::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; background: var(--muted); }
+.chart-legend .shape.cross::before { transform: translateX(-50%) rotate(45deg); }
+.chart-legend .shape.cross::after { transform: translateX(-50%) rotate(-45deg); }
 @media print { .chart-set { break-inside: avoid; } }

@@ -11,8 +11,8 @@ import sys
 sys.dont_write_bytecode = True
 
 from _figure import (
-    CASES, GPUS, GRID_64_CASES, LABELS, PASSES, ROOT, STRATEGIES, STRATEGY_CASES,
-    benchmark_dir, completed_time, pass_times,
+    CASES, GPUS, GRID_64_CASES, LABELS, PASSES, PLAIN_STRATEGIES, ROOT,
+    STRATEGIES, STRATEGY_CASES, benchmark_dir, completed_time, pass_times,
 )
 from cantilever_error import CELLS, errors
 
@@ -21,6 +21,14 @@ OUT = ROOT / "page" / "assets" / "chart-data.js"
 
 def r(value):
     return round(value, 6)
+
+
+def best_plain(gpu, case, kernel):
+    directory = benchmark_dir(gpu, case[1])
+    return min(
+        completed_time(directory, case, kernel, strategy)
+        for strategy in PLAIN_STRATEGIES[gpu]
+    )
 
 
 def main():
@@ -32,6 +40,13 @@ def main():
                     completed_time(benchmark_dir(gpu, case[1]), case, "ck", "glink")
                     / completed_time(benchmark_dir(gpu, case[1]), case, "q", "glink")
                 )
+                for case in CASES
+            ]
+            for gpu in GPUS
+        },
+        "best": {
+            gpu: [
+                r(best_plain(gpu, case, "ck") / best_plain(gpu, case, "q"))
                 for case in CASES
             ]
             for gpu in GPUS
