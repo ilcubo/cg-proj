@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="402"
+     viewBox="0 0 1120 402" role="img" aria-labelledby="title description">
+  <title id="title">G-link simulation pipeline and point rendering</title>
+  <desc id="description">Ordered compute stages with their storage buffers.
+    Q uses one grid. CK dispatches clear, P2G, and grid update once per staggered
+    grid, with one material dispatch and one G2P dispatch. The viewer reads particle
+    positions in the vertex stage after the last substep.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#536b80"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="402" fill="white"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#182b3e">
+    <text x="20" y="33" font-size="24" font-weight="bold">Simulation pipeline · G-link</text>
+    <text x="20" y="67" font-size="13" font-weight="bold">VULKAN COMPUTE · REPEAT EACH SUBSTEP</text>
+    <text x="925" y="67" font-size="13" font-weight="bold">VIEWER · AFTER BATCH</text>
+    <text x="20" y="231" font-size="17" fill="#2564aa" font-weight="bold">Q</text>
+    <text x="20" y="282" font-size="17" fill="#bc4d16" font-weight="bold">CK</text>
+    <rect x="55" y="96" width="150" height="104" rx="8"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="130" y="123" text-anchor="middle" font-size="15" font-weight="bold">clear_grid</text>
+    <text x="130" y="147" text-anchor="middle" font-size="11">Zero grid and bin heads</text>
+    <text x="130" y="171" text-anchor="middle" font-size="12">grid[], bin_head[]</text>
+    <rect x="55" y="210" width="150" height="36" rx="7"
+          fill="#dfeaf8" stroke="#2564aa"/>
+    <text x="130" y="233" text-anchor="middle" font-size="13" fill="#2564aa">Grid</text>
+    <path d="M 206,228 H 219" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="55" y="261" width="150" height="36" rx="7"
+          fill="#fbe5d7" stroke="#bc4d16"/>
+    <text x="130" y="284" text-anchor="middle" font-size="13" fill="#bc4d16">Grid + → Grid −</text>
+    <path d="M 206,279 H 219" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="221" y="96" width="150" height="104" rx="8"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="296" y="123" text-anchor="middle" font-size="15" font-weight="bold">material</text>
+    <text x="296" y="147" text-anchor="middle" font-size="11">Stress and bin insertion</text>
+    <text x="296" y="171" text-anchor="middle" font-size="12">pA[], bin_head[],</text>
+    <text x="296" y="188" text-anchor="middle" font-size="12">bin_next[]</text>
+    <rect x="221" y="210" width="150" height="36" rx="7"
+          fill="#dfeaf8" stroke="#2564aa"/>
+    <text x="296" y="233" text-anchor="middle" font-size="13" fill="#2564aa">Particles</text>
+    <path d="M 372,228 H 385" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="221" y="261" width="150" height="36" rx="7"
+          fill="#fbe5d7" stroke="#bc4d16"/>
+    <text x="296" y="284" text-anchor="middle" font-size="13" fill="#bc4d16">Particles</text>
+    <path d="M 372,279 H 385" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="387" y="96" width="150" height="104" rx="8"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="462" y="123" text-anchor="middle" font-size="15" font-weight="bold">p2g</text>
+    <text x="462" y="147" text-anchor="middle" font-size="11">Gather mass, momentum</text>
+    <text x="462" y="171" text-anchor="middle" font-size="12">pA[], bin lists → grid[]</text>
+    <rect x="387" y="210" width="150" height="36" rx="7"
+          fill="#dfeaf8" stroke="#2564aa"/>
+    <text x="462" y="233" text-anchor="middle" font-size="13" fill="#2564aa">Grid</text>
+    <path d="M 538,228 H 551" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="387" y="261" width="150" height="36" rx="7"
+          fill="#fbe5d7" stroke="#bc4d16"/>
+    <text x="462" y="284" text-anchor="middle" font-size="13" fill="#bc4d16">Grid + → Grid −</text>
+    <path d="M 538,279 H 551" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="553" y="96" width="150" height="104" rx="8"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="628" y="123" text-anchor="middle" font-size="15" font-weight="bold">grid_update</text>
+    <text x="628" y="147" text-anchor="middle" font-size="11">Velocity, gravity, walls</text>
+    <text x="628" y="171" text-anchor="middle" font-size="12">grid[] → grid[]</text>
+    <rect x="553" y="210" width="150" height="36" rx="7"
+          fill="#dfeaf8" stroke="#2564aa"/>
+    <text x="628" y="233" text-anchor="middle" font-size="13" fill="#2564aa">Grid</text>
+    <path d="M 704,228 H 717" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="553" y="261" width="150" height="36" rx="7"
+          fill="#fbe5d7" stroke="#bc4d16"/>
+    <text x="628" y="284" text-anchor="middle" font-size="13" fill="#bc4d16">Grid + → Grid −</text>
+    <path d="M 704,279 H 717" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="719" y="96" width="150" height="104" rx="8"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="794" y="123" text-anchor="middle" font-size="15" font-weight="bold">g2p</text>
+    <text x="794" y="147" text-anchor="middle" font-size="11">Gather and advect</text>
+    <text x="794" y="171" text-anchor="middle" font-size="12">grid[] → px[], pv[],</text>
+    <text x="794" y="188" text-anchor="middle" font-size="12">pC[], pF[]</text>
+    <rect x="719" y="210" width="150" height="36" rx="7"
+          fill="#dfeaf8" stroke="#2564aa"/>
+    <text x="794" y="233" text-anchor="middle" font-size="13" fill="#2564aa">Particles</text>
+    <path d="M 870,228 H 916" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <rect x="719" y="261" width="150" height="36" rx="7"
+          fill="#fbe5d7" stroke="#bc4d16"/>
+    <text x="794" y="284" text-anchor="middle" font-size="13" fill="#bc4d16">Particles</text>
+    <path d="M 870,279 H 916" fill="none" stroke="#536b80" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M 890,79 V 311" stroke="#a7b6c5" stroke-dasharray="4 4"/>
+    <rect x="919" y="96" width="180" height="202" rx="9"
+          fill="#f2f5f8" stroke="#a7b6c5"/>
+    <text x="1009" y="136" font-size="17" font-weight="bold" text-anchor="middle">points render</text>
+    <text x="1009" y="167" font-size="12" text-anchor="middle">Draw particle impostors</text>
+    <text x="1009" y="213" font-size="13" text-anchor="middle">px[] → vertex shader</text>
+    <text x="1009" y="237" font-size="13" text-anchor="middle">Color and depth</text>
+    <text x="1009" y="322" font-size="12" text-anchor="middle">Compute → vertex barrier</text>
+    <text x="20" y="352" font-size="13">Compute synchronization: a global storage-memory barrier precedes each dispatch.</text>
+    <text x="20" y="377" font-size="13">Q uses one grid. CK uses staggered grids + and −. Material and G2P each dispatch once.</text>
+  </g>
+</svg>
