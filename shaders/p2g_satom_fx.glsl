@@ -42,8 +42,9 @@ int to_fixed(float v) {
 // Every float operation that feeds a rounded value is `precise`, here and
 // below: without it a driver may contract a multiply and an add into a fused
 // multiply-add in one shader variant and not the other, and a one-ulp
-// difference can round to another integer (seen on NVIDIA: merged and direct
-// Q runs differed after a few hundred steps). These are precise copies of
+// difference can round to another integer. Compound ops (matrix * vector,
+// dot) are written out, since `precise` does not cover their internal
+// expansion (contribution()). These are precise copies of
 // q_base, q_weight_1d, ck_base and k1_weight from sim_shared.h.
 ivec3 fx_q_base(vec3 x_p) {
   precise const vec3 t = x_p * sim.h.y - 0.5;
@@ -127,7 +128,13 @@ void exact_mass(inout Stencil s) {
 ivec4 contribution(Stencil s, ivec3 o, vec3 x_p, vec3 v_p, mat3 A_units) {
   const float w = node_weight(s, o);
   precise const vec3 d_ip = (vec3(s.base + o) + s.g_off) * sim.h.x - x_p;
-  precise const vec3 mom = w * (v_p + A_units * d_ip);
+  // A_units * d_ip written out: `precise` (NoContraction) does not pin how a
+  // driver expands OpMatrixTimesVector, and NVIDIA fused it into FMAs in the
+  // merged variant only: a lane then rounded to a neighbouring integer, and
+  // merged and direct Q runs differed from step 220 (clustered 32^3).
+  precise const vec3 a_d =
+      A_units[0] * d_ip.x + A_units[1] * d_ip.y + A_units[2] * d_ip.z;
+  precise const vec3 mom = w * (v_p + a_d);
   const int dw = o == s.fix_o ? s.fix_dw : 0;
   return ivec4(to_fixed(mom.x), to_fixed(mom.y), to_fixed(mom.z),
                to_fixed(w) + dw);

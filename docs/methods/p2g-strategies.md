@@ -119,16 +119,27 @@ integers.
   the grid.
 - **Reproducible:** integer addition is associative, so node sums do not
   depend on thread order: a run gives the same bytes every time (G-link and
-  float S-atom do not). Every float operation that feeds a rounded value is
-  `precise` (base node, weights, `d_ip`, momentum, the scaling in `to_fixed`;
-  the shader uses precise copies of the `sim_shared.h` weight helpers), so no
-  driver may contract a multiply and an add into a fused multiply-add in one
-  shader variant and not the other: a one-ulp difference can round to another
-  integer. With only the contribution maths `precise`, the RTX 3050 (NVIDIA
-  610.91) gave different Q bytes merged vs direct after 300 steps (`clustered`
-  32^3; 100 steps still matched); the SPIR-V then still had 8 multiply-add
-  pairs without `NoContraction`, now 0. Cost: within noise on Iris Xe (paired
-  old/new runs at 32^3 and 128^3, ratios 0.93-1.06).
+  float S-atom do not). Merged and direct must also give the same bytes, so
+  every float operation that feeds a rounded value is `precise` (base node,
+  weights, `d_ip`, momentum, the scaling in `to_fixed`; the shader uses
+  precise copies of the `sim_shared.h` weight helpers): no driver may
+  contract a multiply and an add into a fused multiply-add in one variant and
+  not the other, since a one-ulp difference can round to another integer.
+  Compound SPIR-V ops are written out: `precise` puts `NoContraction` on an
+  `OpMatrixTimesVector`, but that does not say how the driver expands it into
+  multiplies and adds. On the RTX 3050 (NVIDIA 610.91) the merged Q pipeline
+  evaluated `A_units * d_ip` with FMAs and the direct one did not: one lane
+  now and then rounded to the neighbouring integer, a node differed by
+  exactly 1 unit in a momentum channel (never mass), and merged and direct
+  diverged from step 220 (`clustered` 32^3). Found by running both P2G
+  variants on the same state each substep and comparing the int grids, and
+  by re-evaluating the lanes on the CPU: only the fused form reproduces the
+  merged grid. With `A_units[0] * d.x + A_units[1] * d.y + A_units[2] * d.z`
+  the SPIR-V has no `OpMatrixTimesVector` and merged == direct on the RTX
+  3050 (16 scene/kernel/length cases, P2G grids equal every substep over
+  1000 steps) and on Iris Xe (8 cases, 1000 steps). Making the weight setup
+  `precise` alone did not fix it. Cost: within noise on both GPUs (RTX 3050
+  paired runs at 128^3: -0.1 %; Iris Xe: ratios 0.93-1.06).
 - **Exact mass:** rounding each weight separately lost mass (many Q weights
   are tiny products that round to 0; selftest grid-mass error 3.8e-6 after 200
   steps). Each particle gives `S - sum(rounded weights)` to its heaviest node,
