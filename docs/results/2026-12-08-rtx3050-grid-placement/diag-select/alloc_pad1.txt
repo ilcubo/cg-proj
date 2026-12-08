@@ -1,0 +1,17 @@
+alloc size 1 mem 000002B31EA97650 offset 0 (0x0) type 1
+alloc size 160 mem 000002B31EA97650 offset 64 (0x40) type 1
+alloc size 1048576 mem 000002B31EA97650 offset 256 (0x100) type 1
+alloc size 1048576 mem 000002B31EA97650 offset 1048832 (0x100100) type 1
+alloc size 3145728 mem 000002B31EA97650 offset 2097408 (0x200100) type 1
+alloc size 3145728 mem 000002B31EA97650 offset 5243136 (0x500100) type 1
+alloc size 3145728 mem 000002B31EA97650 offset 8388864 (0x800100) type 1
+alloc size 4394000 mem 000002B31EA97650 offset 11534592 (0xb00100) type 1
+alloc size 1098500 mem 000002B31EA97650 offset 15928592 (0xf30d10) type 1
+alloc size 262144 mem 000002B31EA97650 offset 17027104 (0x103d020) type 1
+alloc size 16 mem 000002B31EA97650 offset 17289248 (0x107d020) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289264 (0x107d030) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289280 (0x107d040) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289296 (0x107d050) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289312 (0x107d060) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289328 (0x107d070) type 1
+alloc size 4 mem 000002B31EA97650 offset 17289344 (0x107d080) type 1

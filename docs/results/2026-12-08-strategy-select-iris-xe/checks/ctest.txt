@@ -1,0 +1,10 @@
+cmake --build --preset debug
+ninja: no work to do.
+ctest --preset debug
+Test project build/debug
+    Start 1: ckmpm_tests
+1/1 Test #1: ckmpm_tests ......................   Passed    8.49 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   8.49 sec

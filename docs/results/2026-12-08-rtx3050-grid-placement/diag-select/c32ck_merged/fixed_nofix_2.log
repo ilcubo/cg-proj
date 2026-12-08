@@ -1,0 +1,12 @@
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: ck
+strategy: satomfx (fixed-point scale 2^18, subgroup merge)
+scene: clustered (16384 particles, 32 cells, dt 0.000808 s)
+(--no-pass-timers: per-pass times not measured)
+ms/substep (GPU, whole batch): 0.190051
+wall ms (submit + wait, 2944 substeps): 586.297
+simulated: 2944 steps, 2.378821 s
+fx_overflow: 0 node updates
+bench: diag-select/c32ck_merged/fixed_nofix_2.json
+validation errors: 0

@@ -10,6 +10,7 @@
 \newcommand{\Gcoop}{\mbox{\textup{G-coop}}}
 \newcommand{\Gcser}{\mbox{\textup{G-cser}}}
 \newcommand{\Satom}{\mbox{\textup{S-atom}}}
+\newcommand{\Satomfx}{\mbox{\textup{S-atom-fx}}}
 \ExplSyntaxOn
 \NewDocumentCommand{\breakablett}{m}
   {
@@ -27,10 +28,10 @@
 \NewDocumentCommand{\scenename}{m}{\breakablett{#1}}
 \NewDocumentCommand{\code}{m}{\breakablett{#1}}
 
-\setlength{\textfloatsep}{6pt plus 1.5pt minus 1.5pt}
-\setlength{\dbltextfloatsep}{6pt plus 1.5pt minus 1.5pt}
-\setlength{\floatsep}{5pt plus 1.5pt minus 1.5pt}
-\setlength{\dblfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\textfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{4pt plus 1.5pt minus 1.5pt}
+\setlength{\dblfloatsep}{4pt plus 1.5pt minus 1.5pt}
 \setlength{\abovecaptionskip}{4pt plus 1pt minus 1pt}
 \setlength{\belowcaptionskip}{2pt plus 1pt minus 1pt}
 \setlength{\bibsep}{1.5pt plus 0.5pt}
@@ -66,13 +67,11 @@
 We reproduce Compact-Kernel MPM (\CK{})~\cite{liu2025ckmpm} against quadratic B-spline moving-least-squares MPM (MLS-MPM, \Q{})~\cite{hu2018mlsmpm} in Vulkan~1.3 compute on two laptop GPUs, Intel Iris Xe and NVIDIA RTX~3050 Laptop (RTX~3050).
 \CK{} replaces \Q{}'s 27-node stencil with two staggered grids of 8 nodes each, % claim:KERNEL
 with identical neo-Hookean elasticity, grid spacing and time step.
-With linked-list gathering (\Glink{}) at $64^3$, \CK{} saves 18.5\%--32.0\% GPU time per substep on both GPUs. % claim:T-I-U64 T-I-C64 T-R-U64 T-R-C64
-At $128^3$ the saving narrows to 5.1\%--17.5\% % claim:T-I-U128 T-I-C128 T-R-C128
-and reverses on RTX~3050 \scenename{uniform}, where \CK{} is 2.7\% slower because its doubled grid passes outweigh the cheaper particle-to-grid (P2G) transfer. % claim:T-R-U128
-Faster P2G strategies speed that pass up by as much as $4.41\times$; % claim:GAIN-R-C128-CK
-with each kernel at its fastest strategy, \CK{} still saves 18.5\%--23.0\% at $64^3$. % claim:BEST-I-U64 BEST-I-C64 BEST-R-U64 BEST-R-C64
-A selector that times each strategy at start-up picks the fastest in 100/100 Iris Xe and 55/60 RTX~3050 runs, % claim:SELECT-I-TOTAL SELECT-R
-but repays its cost only after 2,021--6,452 (Iris Xe) and 3,660--10,770 (RTX~3050) substeps. % claim:BREAK-I-TTY BREAK-R
+Under the same particle-to-grid (P2G) strategy (\Glink{}), \CK{} is faster in 15 of 16 cases ($1.08$--$1.48\times$ on Iris Xe, $0.94$--$1.96\times$ on RTX~3050). % claim:T-I-B32 T-I-C32 T-I-U128 T-R-C32 T-R-U128
+Adding fixed-point int32 atomic scatter (\Satomfx{}, bitwise reproducible) speeds up Iris Xe by $1.07$--$2.01\times$ over \Glink{} (winning all 16 cells), while RTX~3050 reaches up to $2.74\times$ across \Satomfx{}, \Satom{}, and \Glink{}. % claim:GAIN-I-FX-C32-CK GAIN-R-C128-Q SELECT-I-WINS FX-BITWISE
+With each kernel at its best plain strategy, \CK{} still wins small and clustered scenes ($1.12$--$1.87\times$ Iris Xe, $1.19$--$1.37\times$ RTX~3050), whereas \Q{} overtakes \CK{} on \scenename{uniform} grids ($0.63$--$0.98\times$) and Iris Xe $128^3$ ($0.63$--$0.86\times$). % claim:BEST-I-B32 BEST-I-C64 BEST-I-U128 BEST-I-C128 BEST-R-C32 BEST-R-U64 BEST-R-C128
+Fixing an NVIDIA VMA 32\,MiB grid-placement slowdown with dedicated \code{VkDeviceMemory} cuts \scenename{uniform} $64^3$ \Q{} \Satomfx{} from $1.497$ to $0.787\,\text{ms}$/substep. % claim:MEM-R-PASSES
+A start-up timing selector stays within 5\% of the best fixed candidate in 10/12 Iris Xe and 12/16 RTX~3050 cases, repaying its overhead after 2,847--22,881 (Iris Xe) and 3,904--15,608 (RTX~3050) GPU substeps. % claim:SELECT-I-TTY SELECT-R BREAK-I-TTY BREAK-R
 \CK{} cuts static cantilever tip-deflection error by $2.35$--$3.24\times$ % claim:ACC-32 ACC-64 ACC-128
 (\CK{} at $32^3$ beats \Q{} at $64^3$) % claim:ACC-COARSE
 but loses more kinetic energy in impacts. % claim:ENERGY-IMPACT-BLOCK ENERGY-IMPACT-JELLY

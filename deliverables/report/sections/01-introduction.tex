@@ -7,16 +7,17 @@ We reproduce \CK{} against \Q{} in C++23 and Vulkan~1.3 compute to answer:
 \begin{quote}\sloppy
 \emph{On laptop GPUs (Intel Iris Xe, RTX~3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy changes with scene, GPU and kernel, we also ask how close a selector that briefly times each strategy at start-up comes to the best fixed strategy, and how long a run must be to repay its cost.}
 \end{quote}
-\noindent The selector question serves the \CK{}-vs-\Q{} comparison: we compare each kernel at its fastest strategy, so the choice of strategy is part of a fair speed comparison.
+\noindent The selector question serves the \CK{}-vs-\Q{} comparison: we compare each kernel at its fastest strategy, so strategy choice is part of a fair speed comparison.
 
 \paragraph{Reproduced vs.\ excluded scope.}
-Following Liu et al.~\cite{liu2025ckmpm,liu2025ckmpmcode}, we implement explicit 3D MLS-MPM with shared compressible neo-Hookean elasticity, matched $\Delta x$, a matched fixed $\Delta t$ from the elastic CFL (Courant) limit, four P2G strategies (\Glink{}, \Gcoop{}, \Gcser{}, \Satom{}), an init-time selector, a double-precision CPU reference, per-pass GPU timestamps, headless RenderDoc captures, and a 1080p viewer.
-To keep the term-project cross-GPU comparison controlled, we exclude plasticity, fluids, fracture, implicit solvers, sparse grids, fused grid-to-particle-to-grid (G2P2G) kernels, multi-GPU and the paper's full scene suite.
+Following Liu et al.~\cite{liu2025ckmpm,liu2025ckmpmcode}, we implement explicit 3D MLS-MPM with shared compressible neo-Hookean elasticity, matched $\Delta x$, a matched fixed $\Delta t$ from the elastic CFL (Courant) limit, five P2G strategies (\Glink{}, \Gcoop{}, \Gcser{}, \Satom{}, and fixed-point \Satomfx{}), opt-in fused \CK{} grid dispatch (\code{--fuse-grids}), an init-time selector, a double-precision CPU reference, per-pass GPU timestamps, headless RenderDoc captures, and a 1080p viewer.
+To keep the cross-GPU comparison controlled, we exclude plasticity, fluids, fracture, implicit solvers, sparse grids, fused grid-to-particle-to-grid (G2P2G) kernels, multi-GPU and the paper's full scene suite.
 
 \paragraph{Changes from the proposal.}
-The proposal chose the P2G strategy with a rule on occupancy statistics and thresholds trained offline and then frozen. We replaced it with a simpler selector that times each candidate strategy for a few substeps at start-up and keeps the fastest (Section~\ref{sec:strategies}). It does not switch strategy during a run; the RTX~3050 \scenename{block} $32^3$ \CK{} miss (Section~\ref{sec:limitations}) shows when that would matter. % claim:SELECT-MISS
+The proposal chose the P2G strategy with a rule on occupancy statistics and thresholds trained offline and then frozen. We replaced it with a simpler selector that times each candidate strategy for a few substeps at start-up and keeps the fastest (Section~\ref{sec:strategies}). It does not switch strategy during a run; dynamic-scene misses on RTX~3050 \scenename{jelly} $32^3$ and Iris Xe \scenename{block} $32^3$ \Q{} (Section~\ref{sec:limitations}) show when online switching would matter. % claim:SELECT-MISS
 
 \paragraph{Findings in brief.}
-\CK{} is faster at matched resolution in every tested case but one, RTX~3050 \scenename{uniform} $128^3$. % claim:T-R-U128
-The choice of P2G strategy matters most on the RTX~3050, where the fastest strategy changes with scene and kernel; on Iris Xe, \Glink{} wins 10 of 12 selector cases. % claim:SELECT-I-WINS
-Timing the strategies at start-up almost always finds the fastest one but pays off only in runs of thousands of substeps (Section~\ref{sec:perfeng}). \CK{} is more accurate on the static beam but dissipates more energy in impacts (Section~\ref{sec:accuracy}).
+Under the same strategy (\Glink{}), \CK{} is faster almost everywhere ($1.08$--$1.48\times$ Iris Xe, $0.94$--$1.96\times$ RTX~3050). % claim:T-I-C32 T-I-U128 T-R-C32 T-R-U128
+With each kernel at its best strategy, strategy choice now matters on \emph{both} GPUs: \Satomfx{} wins all 16 Iris Xe cells ($1.07$--$2.01\times$ over \Glink{}, flipping between subgroup-merged and direct by scene), while RTX~3050 splits across \Satomfx{} (7), \Satom{} (5), and \Glink{} (4) (up to $2.74\times$). % claim:SELECT-I-WINS GAIN-I-FX-C32-CK GAIN-R-C128-Q
+At best strategy, \CK{} keeps its lead on small and clustered scenes (except Iris $128^3$), while \Q{} overtakes \CK{} on \scenename{uniform} grids ($32^3$--$128^3$) and Iris $128^3$. % claim:BEST-I-U64 BEST-I-C128 BEST-I-U128 BEST-R-U64 BEST-R-C128
+Start-up probing hits within 5\% in 10/12 Iris Xe and 12/16 RTX~3050 cases but pays off only over thousands of substeps (Section~\ref{sec:perfeng}). \CK{} is more accurate on the static beam but dissipates more energy in impacts (Section~\ref{sec:accuracy}).

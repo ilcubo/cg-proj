@@ -1,5 +1,9 @@
 # RTX 3050 Laptop (Windows): 128^3 benchmark
 
+> **Superseded:** grid placement bias — see
+> [`2026-12-08-rtx3050-laptop-windows-final`](../2026-12-08-rtx3050-laptop-windows-final/)
+> and [`docs/methods/gpu-memory.md`](../../methods/gpu-memory.md).
+
 Same machine, binary and protocol as
 [`../2026-12-06-rtx3050-laptop-windows/`](../2026-12-06-rtx3050-laptop-windows/)
 (machine info, power-mode caveat and correctness checks are there), at 128^3

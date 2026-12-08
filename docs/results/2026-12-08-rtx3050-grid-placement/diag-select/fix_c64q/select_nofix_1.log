@@ -1,0 +1,19 @@
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+select: glink             2.069696 ms/substep (best of 1 rounds)
+select: gcoop (width 16)  1.814280 ms/substep (best of 1 rounds)
+select: gcoop (width 32)  1.493312 ms/substep (best of 1 rounds)
+select: satom             0.786460 ms/substep (best of 3 rounds)
+select: satomfx (direct)  0.779628 ms/substep (best of 3 rounds)
+select: satomfx (merged)  0.756744 ms/substep (best of 3 rounds)
+select: overhead 199.526 ms GPU, 255.887 ms wall
+strategy: satomfx (fixed-point scale 2^18, subgroup merge) (selected)
+scene: clustered (65536 particles, 64 cells, dt 0.000404 s)
+(--no-pass-timers: per-pass times not measured)
+ms/substep (GPU, whole batch): 0.775229
+wall ms (submit + wait, 752 substeps): 592.815
+simulated: 752 steps, 0.303817 s
+fx_overflow: 0 node updates
+bench: diag-select/fix_c64q/select_nofix_1.json
+validation errors: 0

@@ -1,25 +1,47 @@
 \section{Performance Engineering}
 \label{sec:perfeng}
 
-Timestamp profiles flagged \passname{p2g} as the main target (Section~\ref{sec:passes}).
-We replaced linked-list traversal with contiguous bins and a shared-memory reduction (\Gcoop{}), tuned the workgroup width ($W=16$ for \CK{}, $W=32$ for \Q{}), % claim:WIDTH ABL-I-C32
-and added FP32 atomic scatter (\Satom{}) where the GPU supports it. % claim:ATOM
-Table~\ref{tab:perfeng} summarizes the gains, up to $4.41\times$ on \passname{p2g} and $2.69\times$ on the whole substep (\Satom{}, RTX~3050 \scenename{clustered} $128^3$ \CK{}); % claim:GAIN-R-C128-CK
-\Satom{} is about half as fast as \Glink{} on \scenename{uniform} $64^3$. % claim:GAIN-R-U64-Q GAIN-R-U64-CK
+Timestamp profiles guided two main optimizations---solving an NVIDIA memory-placement regression and introducing fixed-point scatter (\Satomfx{})---plus two secondary optimizations (\CK{} fused grid dispatch and per-kernel \Gcoop{} width), followed by our start-up selector evaluation.
 
-\paragraph{Fusing \CK{}'s grid passes.}
-The capture in Section~\ref{sec:pipeline} showed \CK{}'s two staggered grids processed one after the other, with a barrier between them in every grid pass.
-With \code{--fuse-grids}, \passname{clear_grid}, \passname{p2g} and \passname{grid_update} each dispatch once over both grids (grid index from the workgroup ID), so \CK{} issues 80 dispatches and 80 barriers per 16 substeps like \Q{} instead of 128, % claim:RDC-CK-FUSED
-and validation stays clean because no barrier is skipped inside a dispatch.
-On Iris Xe with \Glink{} (plain and fused paired in the same 5 blocks) this cuts \CK{}'s substep time by 27.7\% on \scenename{clustered} $32^3$ (every block 26.7--29.0\%), 13.8\% on \scenename{block} $32^3$ and 9.1\% on \scenename{clustered} $64^3$, % claim:FUSE-I-C32 FUSE-I-B32 FUSE-I-C64
-widening Q/CK there from $1.53\times$ to $2.11\times$. % claim:FUSE-I-QCK
-On \scenename{uniform} $64^3$, at $128^3$ and with \Gcoop{} the change stays within the noise of the \Q{} control, whose commands are identical (medians $-3.1\%$ to $+2.1\%$). % claim:FUSE-I-NULL FUSE-I-NOISE
-The time saved is in \Glink{} \passname{p2g} (0.574 to 0.381\,ms), while \Gcoop{}, which loses the same barriers, gains nothing; % claim:FUSE-I-P2G
-so the barrier itself costs little, and we read the gain as the second grid's gather filling the GPU while the first grid's few particle-dense nodes finish (not tested directly). The RTX~3050 was not measured.
+\paragraph{1. NVIDIA VMA grid-placement bug.}
+On RTX~3050, \code{--strategy select} ran up to $2\times$ faster than a fixed run of the same strategy (\scenename{uniform} $64^3$ \Q{} \Satomfx{} merged: $0.778$ vs.\ $1.489\,\text{ms}$/substep). % claim:MEM-R-SYMPTOM
+We ruled out different work (identical SHA-256 dump hashes across all 6 runs), clocks/warm-up (SM $1987$--$2025\,\text{MHz}$, P0; warm-up $32 \to 5{,}000$ moved fixed time $\le 3\%$), and alignment. % claim:MEM-R-SYMPTOM
+Per-pass profiles localized the slowdown strictly to scattered grid passes (\passname{p2g}, \passname{g2p}), leaving \passname{clear_grid}, \passname{grid_update}, and \passname{material} unchanged. % claim:MEM-R-PASSES
+Sweeping VMA block~0 size at identical offsets showed a sharp step between 48\,MiB ($1.500\,\text{ms}$) and 64\,MiB ($0.805\,\text{ms}$); % claim:MEM-R-SWEEP
+per-buffer tests proved moving \emph{only} \passname{grid[]} out of the 32\,MiB block gave the entire speedup ($1.492 \to 0.787\,\text{ms}$, $0.528\times$; everything except \passname{grid[]} stayed $1.453\,\text{ms}$). % claim:MEM-R-PERBUF
+In single-binary A/B on \scenename{uniform} $64^3$ \Q{} \Satomfx{}, dedicated \code{VkDeviceMemory} for \passname{grid[]} cut total time $1.497 \to 0.787\,\text{ms}$ (\passname{p2g} $1.102 \to 0.495$, \passname{g2p} $0.255 \to 0.149$), brought \code{select}/fixed-same to $0.990$--$1.005$, and sped up the \scenename{uniform} $64^3$ S-atom family $1.2$--$1.8\times$. % claim:MEM-R-PASSES MEM-R-AB
+Because a dedicated grid was $2$--$6\%$ slower on Iris Xe at $32^3$ (Intel UHD unchanged, $6.462$ vs.\ $6.458\,\text{ms}$), the fix is NVIDIA-only (\code{0x10DE}). % claim:MEM-I-COUNTER
 
-Because the fastest strategy depends on scene, GPU and kernel (strongly on RTX~3050, weakly on Iris Xe where \Glink{} wins 10 of 12 cases), % claim:SELECT-I-WINS
-\code{--strategy select} chose the fastest fixed strategy in 100/100 Iris Xe runs (60/60 in the first run and 40/40 in a second run from the text console; selector time / best fixed time $0.967$--$1.039$ and $0.986$--$1.034$) % claim:SELECT-I-TOTAL SELECT-I-FIRST SELECT-I-TTY
-and 55/60 RTX~3050 runs ($0.977$--$1.045$ on correct picks). % claim:SELECT-R
-How long must a run be to repay the selector? Its start-up overhead falls to 5\% of the run only after 2,021--6,452 GPU (2,544--8,177 wall) substeps on Iris Xe % claim:BREAK-I-TTY
-and 3,660--10,770 GPU (4,333--16,520 wall) substeps on RTX~3050 (excluding the \scenename{block} $32^3$ \CK{} miss); % claim:BREAK-R
-in ${\sim}0.5$\,s Iris Xe runs it costs 12\%--52\% more in total. % claim:BREAK-I-SHORT
+\paragraph{2. Fixed-point scatter (\Satomfx{}) and P2G strategies.}
+Because Iris Xe lacks FP32 buffer atomics (\code{shaderBufferFloat32AtomicAdd} is \code{false}), % claim:ATOM
+we built \Satomfx{} on standard int32 atomics plus a subgroup-merge path, turning P2G scatter into a $1.07$--$2.01\times$ substep win over \Glink{} in all 16 Iris Xe cells (up to $3.22\times$ on \passname{p2g}) and winning 7/16 cells on RTX~3050 (Table~\ref{tab:perfeng}). % claim:GAIN-I-FX-C32-CK GAIN-I-FX-U128-Q SELECT-I-WINS
+
+\paragraph{3. Fusing \CK{}'s grid passes (\code{--fuse-grids}).}
+From our RenderDoc capture (Section~\ref{sec:pipeline}), dispatching both \CK{} grids in one workgroup grid cuts 128 dispatches/barriers per 16 substeps to 80 (matching \Q{}). % claim:RDC-CK-FUSED
+In paired per-block comparisons on both GPUs, \CK{} \Glink{} saves $+29.6\%$ (RTX) / $+24.5\%$ (Iris) on \scenename{clustered} $32^3$, $+18.4\%$ / $+16.6\%$ on \scenename{jelly} $32^3$, and $+15.3\%$ / $+12.6\%$ on \scenename{block} $32^3$, shrinking to $+4.2\%$ / $+3.8\%$ on \scenename{clustered} $64^3$ and $\le 1.7\%$ at $128^3$ (saving concentrated in \Glink{} \passname{p2g}). % claim:FUSE-I-C32 FUSE-I-B32 FUSE-I-C64 FUSE-I-P2G
+On each GPU's fastest strategies (\Satomfx{}, \Satom{}, \Gcoop{}), fusion changes time by $0$--$3\%$ (Iris \Satomfx{} $-2.9\%$ to $+0.8\%$), except RTX \scenename{block} $32^3$ \Satomfx{} ($+8.2\%$), showing that fusion mainly helps launch- and tail-bound small \Glink{} grids. % claim:FUSE-I-NULL
+
+\paragraph{4. Start-up strategy selector (\code{--strategy select}).}
+Table~\ref{tab:selector} summarizes the selector against the best fixed plain candidate (\code{--fuse-grids} excluded).
+\code{Sel / own pick} stays within $0.96$--$1.07\times$ (Iris) and $0.93$--$1.06\times$ (RTX), confirming the placement bug is gone (values $<1$ occur on $32^3$ cases with $\pm 5$--$10\%$ block spread). % claim:SELECT-I-TTY SELECT-R
+Probing 5--6 candidates achieves $\le 5\%$ overhead in 10/12 Iris Xe and 12/16 RTX~3050 cases, but only over thousands of substeps (break-even = overhead / 5\% of best candidate ms); in short ${\sim}0.5$\,s runs it adds 12\%--50\% GPU time on Iris Xe and 11\%--38\% ($32^3$--$64^3$) or 103\%--246\% ($128^3$) on RTX~3050. % claim:BREAK-I-TTY BREAK-R BREAK-I-SHORT
+
+\begin{table}[htb]
+  \centering
+  \caption{Start-up selector vs.\ best fixed plain candidate (\code{--fuse-grids} excluded).} % claim:SELECT-I-TTY BREAK-I-TTY SELECT-R BREAK-R
+  \label{tab:selector}
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Metric & Iris Xe (5 cands., 12) & RTX 3050 (6 cands., 16) \\
+    \midrule
+    Within 5\% of best & 10 / 12 & 12 / 16 \\
+    Misses ($>1.05\times$) & \scenename{block@32} \Q{} (1.133), & \scenename{jelly@32} \Q{} (1.137), \CK{} (1.167), \\
+                           & \scenename{jelly@32} \CK{} (1.065) & \scenename{unif@128} \Q{} (1.126), \scenename{clus@32} \CK{} (1.056) \\
+    \code{Sel / own pick}  & 0.96--1.07$\times$ & 0.93--1.06$\times$ \\
+    Break-even (GPU)       & 2,847--22,881 substeps & 3,904--15,608 substeps \\
+    Break-even (wall)      & 3,721--29,981 substeps & 4,417--22,473 substeps \\
+    \bottomrule
+  \end{tabular}
+\end{table}

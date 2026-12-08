@@ -22,6 +22,7 @@ contributions reach grid nodes changes; the underlying MPM equations
 | **G-coop** | `--strategy gcoop` | `bins_clear` $\rightarrow$ `bins_count` $\rightarrow$ `bins_scan` $\rightarrow$ `bins_fill` $\rightarrow$ `p2g` (per grid) | `p2g`: 3D `(nx, ny, nz)` workgroups of `--coop-width` threads (default CK `16`, Q `32`) / grid | Vulkan 1.3 baseline |
 | **G-cser** | `--strategy gcser` | same bins as G-coop $\rightarrow$ `p2g` (per grid) | `nodes_per_grid` threads / grid (`local_size_x = 64`) | Vulkan 1.3 baseline |
 | **S-atom** | `--strategy satom` | `p2g` (single pass covering all grids) | `num_particles` threads (`local_size_x = 64`) | `VK_EXT_shader_atomic_float` (`shaderBufferFloat32AtomicAdd = VK_TRUE`) |
+| **S-atom-fx** | `--strategy satomfx` | `p2g` (int32 fixed-point scatter, single pass covering all grids) $\rightarrow$ `grid_update` (dequantize) | `num_particles` threads (`local_size_x = 64`), merged default or `--fx-no-subgroup` direct | Vulkan 1.3 baseline (subgroup basic/ballot/arithmetic/shuffle-relative for merged) |
 
 ### G-link (baseline)
 - `material.comp` prepends each particle $p$ into a per-cell singly linked list
@@ -103,8 +104,8 @@ cooperation (one thread instead of a workgroup per node).
   (CK, 16 nodes total in one dispatch).
 - No `bin_*` buffers or auxiliary passes are used by S-atom's P2G pass.
 
-### S-atom-fx (S-atom with fixed-point integer atomics; experiment)
-Branch `exp/satom-fixed-point`. S-atom needs float atomic add, which Iris Xe
+### S-atom-fx (S-atom with fixed-point integer atomics)
+Merged in PR #49. S-atom needs float atomic add, which Iris Xe
 lacks (§2); 32-bit integer `atomicAdd` on storage buffers is core Vulkan.
 `--strategy satomfx` (`Strategy::SAtomFx`) runs S-atom's scatter with
 integers.
@@ -179,11 +180,18 @@ integers.
   (Q position 3.6e-5 vs G-link 7.7e-5); validation with the shader-access
   heuristic: 0 errors. (`clustered` fails the 2000-step CPU check from step
   1950 with G-link too: four colliding clumps let FP32 and FP64 drift apart.)
-- **Speed:** not yet measured with the benchmark protocol. A 1-block run in
-  the `balanced` power profile on Iris Xe had S-atom-fx (merged or direct)
-  fastest in all 16 kernel/case pairs, e.g. `p2g` on `clustered` 64^3 CK
-  0.39 ms vs G-link 1.44 ms; direct atomics win `uniform` (no shared
-  stencils), merging wins the rest.
+- **Measured speed (5-block campaigns, 2026-12-08):**
+  - **Iris Xe** (`docs/results/2026-12-08-intel-iris-xe-linux-campaign/`):
+    S-atom-fx is the fastest plain strategy in all 16 case × kernel cells
+    (1.07–2.01× faster than G-link, peaking at `clustered` 32^3 CK 0.3718 vs
+    0.7485 ms). Subgroup-merged wins `block`, `clustered` and `jelly` (10/16
+    cells); direct wins all 6 `uniform` cells.
+  - **RTX 3050** (`docs/results/2026-12-08-rtx3050-laptop-windows-final/`,
+    with NVIDIA dedicated grid memory, `docs/methods/gpu-memory.md`):
+    S-atom-fx wins 7 of 16 cells (merged or direct by scene), float S-atom wins
+    5 (`clustered` 64^3 CK, `clustered` 128^3 Q/CK, `block` 32^3 Q, `jelly`
+    32^3 CK), and G-link wins 4 (`block` 32^3 CK, `uniform` 64^3 CK, `uniform`
+    128^3 Q/CK). Best vs G-link: 1.00–2.74×.
 
 ---
 
@@ -225,11 +233,15 @@ G-link / S-atom). G-coop adds $12 G M + 4 G N + 4(\lceil M/256 \rceil + \max(\lc
 
 Concrete buffer totals for the core `uniform` / `clustered` sizes ($N = 2 \cdot \text{cells}^2 \cdot 8$):
 
-| Resolution | $N$ | $M$ | Q G-link / S-atom | Q G-coop | CK G-link / S-atom | CK G-coop |
+| Resolution | $N$ | $M$ | Q G-link / S-atom / S-atom-fx | Q G-coop | CK G-link / S-atom / S-atom-fx | CK G-coop |
 |---|---:|---:|---:|---:|---:|---:|
 | $32^3$ | 16,384 | 35,937 | 3.50 MiB | 3.97 MiB | 4.25 MiB | 5.19 MiB |
 | $64^3$ | 65,536 | 274,625 | 16.49 MiB | 19.89 MiB | 21.98 MiB | 28.77 MiB |
 | $128^3$ | 262,144 | 2,146,689 | 85.95 MiB | 111.54 MiB | 127.89 MiB | 179.06 MiB |
+
+On NVIDIA GPUs (`vendorID == 0x10DE`), `grid[]` is allocated as a dedicated
+`VkDeviceMemory` rather than suballocated in VMA's 32 MiB block; see
+`docs/methods/gpu-memory.md`.
 
 ---
 
@@ -245,6 +257,10 @@ differences that grow as elastic waves propagate:
   binary tree in shared memory.
 - **S-atom** accumulates in hardware atomic execution order across concurrent
   particles.
+- **S-atom-fx** accumulates in fixed-point int32 (associative modulo $2^{32}$),
+  so repeated runs, merged vs direct, and fused vs per-grid are bitwise
+  identical on both GPUs (with `precise` and explicit column-by-scalar matrix
+  products in `shaders/p2g_satom_fx.glsl`).
 
 `src/gpu/selftest_strategies.cpp` verifies both kernels (`q`, `ck`) on the
 $32^3$ `block` scene against G-link, for G-coop at widths 32, 8 and 128,
@@ -315,7 +331,9 @@ already pick each kernel's best measured width (`report.md` section 3), so
 the default only matters for runs that do not sweep it.
 
 RTX 3050 result (2026-12-06,
-`docs/results/2026-12-06-rtx3050-laptop-windows-ablations/`): Q is again
+`docs/results/2026-12-06-rtx3050-laptop-windows-ablations/` — note: its absolute
+timings predate the NVIDIA dedicated-grid fix and are superseded by
+`docs/results/2026-12-08-rtx3050-laptop-windows-final/`): Q is again
 fastest at W = 32; CK's best width is 8-16 on 3 of 4 cases but W = 16 is
 within 2.5 % of W = 32 everywhere (and 2.4 % slower on `clustered@64`), and
 G-coop is never CK's best strategy on that GPU. So the RTX 3050 neither

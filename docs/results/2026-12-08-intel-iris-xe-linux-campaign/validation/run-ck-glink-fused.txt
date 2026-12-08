@@ -1,0 +1,15 @@
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+kernel: ck
+strategy: glink, fused grid dispatch
+scene: clustered (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.9695         0.015148
+material           4.3272         0.067612
+p2g               26.8507         0.419543
+grid_update        0.8610         0.013454
+g2p                3.1648         0.049450
+ms/substep (GPU, whole batch): 0.570985
+wall ms (submit + wait, 64 substeps): 39.423
+simulated: 64 steps, 0.051713 s
+validation errors: 0

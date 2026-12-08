@@ -1,0 +1,255 @@
+build\release\ckmpm.exe : alloc size 160 mem 000002481EDF7850 offset 0 (0x0) type 1
+At line:1 char:598
++ ... AG_ALLOC=1; build\release\ckmpm.exe --run --adapter 3050 --scene unif ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (alloc size 160 ... 0 (0x0) type 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+alloc size 1048576 mem 000002481EDF7850 offset 192 (0xc0) type 1
+alloc size 1048576 mem 000002481EDF7850 offset 1048768 (0x1000c0) type 1
+alloc size 3145728 mem 000002481EDF7850 offset 2097344 (0x2000c0) type 1
+alloc size 3145728 mem 000002481EDF7850 offset 5243072 (0x5000c0) type 1
+alloc size 3145728 mem 000002481EDF7850 offset 8388800 (0x8000c0) type 1
+alloc size 4394000 mem 000002481EDF7850 offset 11534528 (0xb000c0) type 1
+alloc size 1098500 mem 000002481EDF7850 offset 15928528 (0xf30cd0) type 1
+alloc size 262144 mem 000002481EDF7850 offset 17027040 (0x103cfe0) type 1
+alloc size 16 mem 000002481EDF7850 offset 17289184 (0x107cfe0) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289200 (0x107cff0) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289216 (0x107d000) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289232 (0x107d010) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289248 (0x107d020) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289264 (0x107d030) type 1
+alloc size 4 mem 000002481EDF7850 offset 17289280 (0x107d040) type 1
+alloc size 160 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 16 mem 000002481EDF7A50 offset 0 (0x0) type 4
+{
+  "General": {
+    "API": "Vulkan",
+    "apiVersion": "1.4.341",
+    "GPU": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "deviceType": 2,
+    "maxMemoryAllocationCount": 4294967295,
+    "bufferImageGranularity": 1024,
+    "nonCoherentAtomSize": 64,
+    "memoryHeapCount": 2,
+    "memoryTypeCount": 6
+  },
+  "Total": {
+    "BlockCount": 2,
+    "BlockBytes": 67108864,
+    "AllocationCount": 16,
+    "AllocationBytes": 17289296,
+    "UnusedRangeCount": 2,
+    "AllocationSizeMin": 16,
+    "AllocationSizeMax": 4394000,
+    "UnusedRangeSizeMin": 16265136,
+    "UnusedRangeSizeMax": 33554432
+  },
+  "MemoryInfo": {
+    "Heap 0": {
+      "Flags": ["DEVICE_LOCAL"],
+      "Size": 4154458112,
+      "Budget": {
+        "BudgetBytes": 3323566489,
+        "UsageBytes": 33554432
+      },
+      "Stats": {
+        "BlockCount": 1,
+        "BlockBytes": 33554432,
+        "AllocationCount": 16,
+        "AllocationBytes": 17289296,
+        "UnusedRangeCount": 1,
+        "AllocationSizeMin": 16,
+        "AllocationSizeMax": 4394000
+      },
+      "MemoryPools": {
+        "Type 1": {
+          "Flags": ["DEVICE_LOCAL"],
+          "Stats": {
+            "BlockCount": 1,
+            "BlockBytes": 33554432,
+            "AllocationCount": 16,
+            "AllocationBytes": 17289296,
+            "UnusedRangeCount": 1,
+            "AllocationSizeMin": 16,
+            "AllocationSizeMax": 4394000
+          }
+        },
+        "Type 2": {
+          "Flags": ["DEVICE_LOCAL"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 5": {
+          "Flags": ["DEVICE_LOCAL", "HOST_VISIBLE", "HOST_COHERENT"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        }
+      }
+    },
+    "Heap 1": {
+      "Flags": [],
+      "Size": 8452988928,
+      "Budget": {
+        "BudgetBytes": 6762391142,
+        "UsageBytes": 33554432
+      },
+      "Stats": {
+        "BlockCount": 1,
+        "BlockBytes": 33554432,
+        "AllocationCount": 0,
+        "AllocationBytes": 0,
+        "UnusedRangeCount": 1
+      },
+      "MemoryPools": {
+        "Type 0": {
+          "Flags": [],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 3": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT"],
+          "Stats": {
+            "BlockCount": 0,
+            "BlockBytes": 0,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 0
+          }
+        },
+        "Type 4": {
+          "Flags": ["HOST_VISIBLE", "HOST_COHERENT", "HOST_CACHED"],
+          "Stats": {
+            "BlockCount": 1,
+            "BlockBytes": 33554432,
+            "AllocationCount": 0,
+            "AllocationBytes": 0,
+            "UnusedRangeCount": 1
+          }
+        }
+      }
+    }
+  },
+  "DefaultPools": {
+    "Type 0": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 1": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+        "0": {
+          "MapRefCount": 0,
+          "TotalBytes": 33554432,
+          "UnusedBytes": 16265136,
+          "Allocations": 16,
+          "UnusedRanges": 1,
+          "Suballocations": [
+            {"Offset": 0, "Type": "BUFFER", "Size": 192, "Usage": 19},
+            {"Offset": 192, "Type": "BUFFER", "Size": 1048576, "Usage": 35},
+            {"Offset": 1048768, "Type": "BUFFER", "Size": 1048576, "Usage": 35},
+            {"Offset": 2097344, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 5243072, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 8388800, "Type": "BUFFER", "Size": 3145728, "Usage": 35},
+            {"Offset": 11534528, "Type": "BUFFER", "Size": 4394000, "Usage": 35},
+            {"Offset": 15928528, "Type": "BUFFER", "Size": 1098512, "Usage": 35},
+            {"Offset": 17027040, "Type": "BUFFER", "Size": 262144, "Usage": 35},
+            {"Offset": 17289184, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289200, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289216, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289232, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289248, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289264, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289280, "Type": "BUFFER", "Size": 16, "Usage": 35},
+            {"Offset": 17289296, "Type": "FREE", "Size": 16265136}
+          ]
+        }
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 2": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 3": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 4": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+        "0": {
+          "MapRefCount": 0,
+          "TotalBytes": 33554432,
+          "UnusedBytes": 33554432,
+          "Allocations": 0,
+          "UnusedRanges": 1,
+          "Suballocations": [
+            {"Offset": 0, "Type": "FREE", "Size": 33554432}
+          ]
+        }
+      },
+      "DedicatedAllocations": [
+      ]
+    },
+    "Type 5": {
+      "PreferredBlockSize": 268435456,
+      "Blocks": {
+      },
+      "DedicatedAllocations": [
+      ]
+    }
+  },
+  "CustomPools": {
+  }
+}
+alloc size 1048576 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 1048576 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 3145728 mem 000002481EDF7A50 offset 0 (0x0) type 4
+alloc size 16 mem 000002481EDF7A50 offset 0 (0x0) type 4
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+strategy: satomfx (fixed-point scale 2^18, subgroup merge)
+scene: uniform (65536 particles, 64 cells, dt 0.000404 s)
+pass             total ms       ms/substep
+clear_grid         0.4992         0.031202
+material           1.1451         0.071566
+p2g               13.2659         0.829120
+grid_update        0.7588         0.047424
+g2p                6.0508         0.378176
+ms/substep (GPU, whole batch): 1.359244
+wall ms (submit + wait, 16 substeps): 22.008
+simulated: 16 steps, 0.006464 s
+fx_overflow: 0 node updates
+validation errors: 0
