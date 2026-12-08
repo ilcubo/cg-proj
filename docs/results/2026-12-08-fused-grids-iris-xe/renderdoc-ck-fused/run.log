@@ -1,0 +1,18 @@
+Launching 'build/release/ckmpm' with params: --run --cells 64 --scene clustered --kernel ck --steps 256 --renderdoc-capture --fuse-grids
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.0)
+kernel: ck
+strategy: glink, fused grid dispatch
+scene: clustered (65536 particles, 64 cells, dt 0.000404 s)
+renderdoc capture: ckmpm_capture.rdc (16 substeps)
+pass             total ms       ms/substep
+clear_grid        47.8508         0.186917
+material          82.9580         0.324055
+p2g              323.2009         1.262504
+grid_update       32.4362         0.126704
+g2p               50.7533         0.198255
+ms/substep (GPU, whole batch): 2.104063
+wall ms (submit + wait, 256 substeps): 544.049
+simulated: 256 steps, 0.103427 s
+validation errors: 0
+'build/release/ckmpm' finished executing.

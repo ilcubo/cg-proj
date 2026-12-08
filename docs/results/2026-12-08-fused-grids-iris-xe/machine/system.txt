@@ -1,0 +1,15 @@
+date: 2026-12-08T00:59:29+07:00
+commit: e1111c8c60e8517bffd00d57994c9a0dfb08d023 (exp/fused-grid-dispatch)
+power profile: performance
+on charger: 1
+session: tty=/dev/tty1 WAYLAND_DISPLAY= DISPLAY=
+Linux okumarch 7.3.7-arch1-1 #1 SMP PREEMPT_DYNAMIC Fri, 04 Dec 2026 16:41:30 +0000 x86_64 GNU/Linux
+82EV
+smoke: 0
+top CPU users at start:
+%CPU COMMAND
+ 1.9 systemd
+ 0.5 fish
+ 0.5 NetworkManager
+ 0.5 tailscaled
+ 0.5 wireplumber

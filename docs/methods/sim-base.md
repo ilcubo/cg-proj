@@ -133,6 +133,13 @@ headless RenderDoc capture of CK `clustered` at 64^3 with G-link shows 80
 dispatches and 80 barriers per 16 substeps instead of 128 and 128, with the
 fused passes dispatched as `(4292, 2, 1)`.
 
+Measured on Iris Xe in
+[`docs/results/2026-12-08-fused-grids-iris-xe/`](../results/2026-12-08-fused-grids-iris-xe/):
+CK G-link 27.7 % faster on `clustered` 32^3, 13.8 % on `block` 32^3, 9.1 % on
+`clustered` 64^3, no measurable change on `uniform` 64^3, at 128^3 or with
+G-coop; the time saved is in `p2g`, not in the barriers themselves.
+`scripts/bench/fused_pairs.py` prints the paired tables.
+
 Benchmark it with `scripts/bench/run_bench.py --strategies glink glink+fused
 gcoop16 gcoop16+fused ...`: the `+fused` label adds `--fuse-grids`, and pairing
 it with the plain label in the same randomized blocks gives the before/after.
