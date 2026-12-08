@@ -273,9 +273,9 @@ the Linux build needs glibc >= 2.35 (Ubuntu 22.04 or newer).
 ```
 ckmpm [--adapter <name>] [--require-validation] [--frames <n>] [--exercise-window]
       [--exercise-ui] [--fullscreen] [--presentation] [--scene <name>] [--kernel q|ck]
-      [--strategy glink|gcoop|gcser|satom] [--coop-width <n>] [--cells <n>]
+      [--strategy glink|gcoop|gcser|satom|satomfx] [--coop-width <n>] [--cells <n>]
 ckmpm --selftest [--adapter <name>] [--require-validation]
-ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-width <n>] [--scene block]
+ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|satomfx|select] [--coop-width <n>] [--scene block]
             [--cells <n>] [--steps <n>] [--warmup <n>] [--check] [--check-every <n>]
             [--dump <file.ckps>] [--bench <file.json>] [--no-pass-timers] [--renderdoc-capture]
             [--trace <file.csv> [--trace-every <n>]]
@@ -295,8 +295,10 @@ ckmpm --run [--kernel q|ck] [--strategy glink|gcoop|gcser|satom|select] [--coop-
 | `--selftest` | headless GPU check: run a compute pass and a short simulation (compared with the CPU), print device, driver, pass time and validation error count, then exit |
 | `--run` | headless simulation run: `--steps` substeps (default 100), recorded in batches of 16 and resubmitted; prints GPU ms per pass and per substep. Never renders |
 | `--kernel q\|ck` | quadratic B-spline (default) or compact kernel (two staggered grids) |
-| `--strategy glink\|gcoop\|gcser\|satom\|select` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported), `select` (`--run` only: time G-link, G-coop 16/32 and S-atom if supported at start-up and keep the fastest; prints each candidate's time and the overhead, also in `--bench` JSON as `selection`; `docs/methods/p2g-strategies.md` §7) |
+| `--strategy glink\|gcoop\|gcser\|satom\|satomfx\|select` | P2G strategy: `glink` (linked-list gather, default), `gcoop` (contiguous bins + cooperative workgroup reduction), `gcser` (G-coop's contiguous bins, one thread per node; ablation), `satom` (particle scatter with `VK_EXT_shader_atomic_float` `shaderBufferFloat32AtomicAdd`; errors if unsupported), `satomfx` (S-atom with fixed-point int32 atomics: any GPU, bitwise reproducible; experiment, `docs/methods/p2g-strategies.md`), `select` (`--run` only: time G-link, G-coop 16/32 and S-atom if supported at start-up and keep the fastest; prints each candidate's time and the overhead, also in `--bench` JSON as `selection`; `docs/methods/p2g-strategies.md` §7) |
 | `--coop-width <n>` | G-coop threads per grid node: 8, 16, 32, 64 or 128 (default 16 for CK, 32 for Q); needs `--strategy gcoop` (viewer and `--run`) |
+| `--fx-scale-log2 <n>` | S-atom-fx fixed-point scale 2^n, n in [8, 28] (default 18: steps of 3.8e-6, range +-8192 per node component); needs `--strategy satomfx`. A run whose node sums come within 2x of the int32 range prints `fx_overflow` > 0 and fails |
+| `--fx-no-subgroup` | S-atom-fx without the subgroup merge (one atomic per lane and node; identical results); needs `--strategy satomfx` |
 | `--scene <name>` | initial particles; `block` (default), `jelly`, `cantilever`, `cantilever-small`, `uniform`, `clustered`, `jelly-wall`, `jelly-collide` (`docs/methods/scenes.md`) |
 | `--cells <n>` | grid cells per axis for `--run` and the viewer (default 32) |
 | `--steps <n>` | substeps to run and time (default 100) |

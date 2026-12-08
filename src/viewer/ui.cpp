@@ -36,8 +36,9 @@ constexpr double kToastSeconds = 2.8;
 constexpr double kSceneConfirmSeconds = 3.0;
 constexpr std::array<uint32_t, 6> kCellPresets{16, 32, 48, 64, 96, 128};
 constexpr std::array<uint32_t, 5> kCoopWidths{8, 16, 32, 64, 128};
-constexpr std::array<Strategy, 4> kStrategies{Strategy::GLink, Strategy::GCoop,
-                                              Strategy::GCser, Strategy::SAtom};
+constexpr std::array<Strategy, 5> kStrategies{Strategy::GLink, Strategy::GCoop,
+                                              Strategy::GCser, Strategy::SAtom,
+                                              Strategy::SAtomFx};
 constexpr float kKeyOrbitSpeed = 1.2F;
 constexpr float kPanelWidthEm = 23.0F;
 constexpr float kPanelAlpha = 0.90F;

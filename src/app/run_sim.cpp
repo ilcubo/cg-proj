@@ -61,6 +61,8 @@ std::string_view strategy_name(Strategy s) {
       return "satom";
     case Strategy::GCser:
       return "gcser";
+    case Strategy::SAtomFx:
+      return "satomfx";
     case Strategy::GLink:
       break;
   }
@@ -201,6 +203,13 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
         passes.empty() ? "" : ", ", json_string(name), ms, ms / options.steps);
   }
   // --strategy select: what the selector timed and what it cost.
+  // S-atom-fx settings; null for every other strategy.
+  std::string fx_scale_json = "null";
+  std::string fx_subgroup_json = "null";
+  if (sim.params().strategy == Strategy::SAtomFx) {
+    fx_scale_json = std::to_string(sim.params().fx_scale_log2);
+    fx_subgroup_json = sim.params().fx_subgroup ? "true" : "false";
+  }
   std::string select_json = "null";
   if (selection != nullptr) {
     std::string probes;
@@ -224,7 +233,9 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   }
   out << std::format(
       "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
-      "\"strategy\": {}, \"coop_width\": {}, \"scene\": {}, \"particles\": {}, "
+      "\"strategy\": {}, \"coop_width\": {}, \"fx_scale_log2\": {}, "
+      "\"fx_subgroup\": {}, "
+      "\"scene\": {}, \"particles\": {}, "
       "\"cells\": {}, "
       "\"dt\": {:.9g}, \"steps\": {}, \"warmup_steps\": {}, "
       "\"substeps_per_batch\": {}, \"passes\": {{{}}}, "
@@ -235,10 +246,11 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
       json_string(strategy_name(sim.params().strategy)),
-      sim.params().coop_width, json_string(options.scene), sim.num_particles(),
-      sim.params().cells, sim.derived().dt, options.steps, options.warmup,
-      kBatch, passes, totals.get(kBatchScope), ms_per_substep, wall_ms,
-      sim.gpu_memory_bytes(), gpu.float32_atomic_add() ? "true" : "false",
+      sim.params().coop_width, fx_scale_json, fx_subgroup_json,
+      json_string(options.scene), sim.num_particles(), sim.params().cells,
+      sim.derived().dt, options.steps, options.warmup, kBatch, passes,
+      totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
+      gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
@@ -362,6 +374,8 @@ int run(GpuContext& gpu, const Options& options) {
   params.strategy = options.strategy;
   params.coop_width =
       options.coop_width.value_or(default_coop_width(options.kernel));
+  params.fx_scale_log2 = options.fx_scale_log2;
+  params.fx_subgroup = options.fx_subgroup;
   ParticleState initial;
   try {
     apply_scene_params(params, options.scene);
@@ -395,9 +409,14 @@ int run(GpuContext& gpu, const Options& options) {
     std::println("select: overhead {:.3f} ms GPU, {:.3f} ms wall",
                  selection->gpu_ms, selection->wall_ms);
   }
-  std::println("strategy: {}{}",
-               strategy_label(params.strategy, params.coop_width),
-               selection ? " (selected)" : "");
+  std::println(
+      "strategy: {}{}{}", strategy_label(params.strategy, params.coop_width),
+      params.strategy == Strategy::SAtomFx
+          ? std::format(
+                " (fixed-point scale 2^{}, {})", params.fx_scale_log2,
+                params.fx_subgroup ? "subgroup merge" : "direct atomics")
+          : std::string(),
+      selection ? " (selected)" : "");
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 
@@ -616,6 +635,13 @@ int run(GpuContext& gpu, const Options& options) {
     std::println("check: {}", ok ? "PASS" : "FAIL");
   } else if (options.check) {
     ok = check_against_cpu(options, params, initial, result);
+  }
+  if (params.strategy == Strategy::SAtomFx) {
+    // A wrapped int32 node sum makes the run meaningless: fail it.
+    const uint32_t overflow = sim->download_counters().fx_overflow;
+    std::println("fx_overflow: {} node updates{}", overflow,
+                 overflow == 0 ? "" : " (FAIL: lower --fx-scale-log2)");
+    ok = ok && overflow == 0;
   }
   if (options.trace) {
     std::println("trace: {}", options.trace->string());

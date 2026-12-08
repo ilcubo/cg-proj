@@ -11,10 +11,16 @@
 
 namespace ckmpm {
 
+// Default S-atom-fx scale 2^18: steps of 3.8e-6 particle masses (or particle
+// mass * m/s), range +-8192 per node component.
+inline constexpr uint32_t kDefaultFxScaleLog2 = 18;
+
 enum class Kernel : uint8_t { Quadratic, Compact };
 // GCser (contiguous bins, one thread per node) is the ablation between G-link
 // and G-coop: G-coop's bins without the cooperative workgroup.
-enum class Strategy : uint8_t { GLink, GCoop, SAtom, GCser };
+// SAtomFx is S-atom with fixed-point int32 atomics instead of float atomics
+// (works on every GPU; grid sums are bitwise reproducible).
+enum class Strategy : uint8_t { GLink, GCoop, SAtom, GCser, SAtomFx };
 
 // User-facing simulation parameters (SI units).
 struct SimParams {
@@ -32,6 +38,15 @@ struct SimParams {
   // G-coop workgroup width (threads per grid node); valid_coop_width().
   // The CLI and the viewer default it per kernel: default_coop_width().
   uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  // S-atom-fx fixed-point scale: grid sums are stored as round(value * 2^n)
+  // in int32, with mass in units of the particle mass and momentum in units
+  // of particle mass * m/s. Larger n: finer steps (2^-n), smaller range
+  // (+-2^(31-n)). valid_fx_scale_log2().
+  uint32_t fx_scale_log2 = kDefaultFxScaleLog2;
+  // S-atom-fx: merge lanes of a subgroup that share a stencil before the
+  // atomics (p2g_satom_fx.comp); false: one atomic per lane and node
+  // (p2g_satom_fx_direct.comp, ablation). Both give identical sums.
+  bool fx_subgroup = true;
   // Pinned plane (spec section 5): grid nodes at x < pin_x (m) keep zero
   // velocity, on every grid. Unset: nothing is pinned. Set by the cantilever
   // scene; applied by the GPU grid update and the CPU reference.
@@ -48,6 +63,9 @@ inline constexpr std::array<bool, 2> kPlaceholderPhysics{
 constexpr bool placeholder_physics(Kernel kernel) {
   return kPlaceholderPhysics.at(static_cast<size_t>(kernel));
 }
+
+// S-atom-fx scale exponents accepted by the CLI and GpuSimulator.
+constexpr bool valid_fx_scale_log2(uint32_t n) { return n >= 8U && n <= 28U; }
 
 // G-coop widths the shader supports: powers of two in [8, 128] (the
 // shared-memory reduction halves the width each round).

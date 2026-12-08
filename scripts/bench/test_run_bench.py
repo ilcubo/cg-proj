@@ -22,6 +22,20 @@ class StrategyArgs(unittest.TestCase):
         run_bench.strategy_args("gcoop"), ["--strategy", "gcoop", "--coop-width", "32"]
     )
 
+  def test_fixed_point_labels(self) -> None:
+    self.assertEqual(run_bench.strategy_args("satomfx"), ["--strategy", "satomfx"])
+    self.assertEqual(
+        run_bench.strategy_args("satomfx-direct"),
+        ["--strategy", "satomfx", "--fx-no-subgroup"],
+    )
+    self.assertEqual(
+        report.strategy_label({"strategy": "satomfx", "fx_subgroup": False}),
+        "satomfx-direct",
+    )
+    self.assertEqual(
+        report.strategy_label({"strategy": "satomfx", "fx_subgroup": True}), "satomfx"
+    )
+
   def test_coop_width_labels(self) -> None:
     self.assertEqual(
         run_bench.strategy_args("gcoop16"),

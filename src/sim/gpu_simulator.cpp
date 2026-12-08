@@ -38,6 +38,9 @@ std::span<const uint32_t> p2g_shader_for(const SimParams& params) {
       return shaders::p2g_satom_comp;
     case Strategy::GCser:
       return shaders::p2g_gcser_comp;
+    case Strategy::SAtomFx:
+      return params.fx_subgroup ? shaders::p2g_satom_fx_comp
+                                : shaders::p2g_satom_fx_direct_comp;
   }
   throw std::invalid_argument("GpuSimulator: unknown P2G strategy");
 }
@@ -348,6 +351,20 @@ std::unique_ptr<GpuSimulator> GpuSimulator::create(
         "(shaderBufferFloat32AtomicAdd), which is not supported on '{}'",
         context.device_name()));
   }
+  if (params.strategy == Strategy::SAtomFx && params.fx_subgroup &&
+      !context.subgroup_merge()) {
+    throw std::runtime_error(std::format(
+        "GpuSimulator: S-atom-fx subgroup merge needs subgroup ballot, "
+        "arithmetic and shuffle-relative operations in compute shaders, "
+        "which '{}' lacks (use --fx-no-subgroup)",
+        context.device_name()));
+  }
+  if (params.strategy == Strategy::SAtomFx &&
+      !valid_fx_scale_log2(params.fx_scale_log2)) {
+    throw std::invalid_argument(
+        std::format("GpuSimulator: fx_scale_log2 {} is outside [8, 28]",
+                    params.fx_scale_log2));
+  }
   const uint32_t count = checked_count(initial);
   const Derived derived = derive(params);
   // Checked before anything is allocated.
@@ -534,7 +551,9 @@ std::vector<glm::vec4> GpuSimulator::download_grid() {
 SimCounters GpuSimulator::download_counters() {
   std::array<uint32_t, kCounterCount> raw{};
   one_shot_.download(counters_, std::as_writable_bytes(std::span(raw)));
-  return {.invalid_j = raw[0], .clamps = raw[1]};
+  return {.invalid_j = raw[gpu::kCounterInvalidJ],
+          .clamps = raw[gpu::kCounterClamps],
+          .fx_overflow = raw[gpu::kCounterFxOverflow]};
 }
 
 }  // namespace ckmpm

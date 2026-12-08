@@ -19,6 +19,8 @@ uint32_t strategy_code(Strategy strategy) {
       return gpu::kStrategySAtom;
     case Strategy::GCser:
       return gpu::kStrategyGCser;
+    case Strategy::SAtomFx:
+      return gpu::kStrategySAtomFx;
   }
   throw std::invalid_argument("strategy_code: unknown Strategy");
 }
@@ -57,7 +59,11 @@ gpu::SimUniforms make_uniforms(const SimParams& params, const Derived& derived,
                   f(derived.dt)};
   u.h = {f(derived.dx), f(derived.inv_dx), f(derived.particle_mass),
          f(derived.particle_volume)};
-  u.material = {f(derived.mu), f(derived.lambda), f(params.rho), 0.0F};
+  const float fx_scale =
+      params.strategy == Strategy::SAtomFx
+          ? std::ldexp(1.0F, static_cast<int>(params.fx_scale_log2))
+          : 0.0F;
+  u.material = {f(derived.mu), f(derived.lambda), f(params.rho), fx_scale};
   u.grid_dims = {derived.nodes_per_axis, derived.nodes_per_axis,
                  derived.nodes_per_axis, derived.nodes_per_grid};
   const bool compact = params.kernel == Kernel::Compact;

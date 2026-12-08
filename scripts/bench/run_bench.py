@@ -25,11 +25,20 @@ ALL_STRATEGIES = ("glink", "gcoop", "satom")
 # `select` runs `--strategy select` (init-time selector; its record carries the
 # selection's probes and overhead).
 COOP_WIDTHS = (8, 16, 32, 64, 128)
+# `satomfx`: S-atom with fixed-point int32 atomics and subgroup merging (runs
+# without float atomics, e.g. on Iris Xe); `satomfx-direct` the same without
+# merging (ablation; identical results).
+FX_LABELS = {
+    "satomfx": ["--strategy", "satomfx"],
+    "satomfx-direct": ["--strategy", "satomfx", "--fx-no-subgroup"],
+}
 
 
 def strategy_args(label: str) -> list[str]:
   """ckmpm arguments for a strategy label: `gcoop16` -> --strategy gcoop
   --coop-width 16; `gcoop` -> --strategy gcoop --coop-width 32."""
+  if label in FX_LABELS:
+    return list(FX_LABELS[label])
   if label == "gcoop":
     return ["--strategy", "gcoop", "--coop-width", "32"]
   if label.startswith("gcoop") and label != "gcoop":

@@ -88,6 +88,8 @@ std::expected<Options, std::string> parse_cli(
   bool trace_every_set = false;
   bool cells_set = false;
   bool coop_width_set = false;
+  bool fx_scale_set = false;
+  bool fx_no_subgroup_set = false;
   std::optional<std::string_view> record_option;  // --record-fps/-size
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string_view arg = args[i];
@@ -142,8 +144,8 @@ std::expected<Options, std::string> parse_cli(
         return Error(bad_value(arg, *value, "q or ck"));
       }
     } else if (arg == "--strategy") {
-      const auto value =
-          take_value(args, i, arg, "glink, gcoop, gcser, satom or select");
+      const auto value = take_value(
+          args, i, arg, "glink, gcoop, gcser, satom, satomfx or select");
       if (!value) {
         return Error(value.error());
       }
@@ -158,11 +160,13 @@ std::expected<Options, std::string> parse_cli(
         options.strategy = Strategy::GCoop;
       } else if (*value == "satom") {
         options.strategy = Strategy::SAtom;
+      } else if (*value == "satomfx") {
+        options.strategy = Strategy::SAtomFx;
       } else if (*value == "gcser") {
         options.strategy = Strategy::GCser;
       } else {
-        return Error(
-            bad_value(arg, *value, "glink, gcoop, gcser, satom or select"));
+        return Error(bad_value(
+            arg, *value, "glink, gcoop, gcser, satom, satomfx or select"));
       }
     } else if (arg == "--scene") {
       const auto value = take_value(args, i, arg, "a scene name");
@@ -256,6 +260,20 @@ std::expected<Options, std::string> parse_cli(
       }
       options.coop_width = *n;
       coop_width_set = true;
+    } else if (arg == "--fx-scale-log2") {
+      const auto value = take_value(args, i, arg, "an integer in [8, 28]");
+      if (!value) {
+        return Error(value.error());
+      }
+      const auto n = positive(*value, arg, "an integer in [8, 28]");
+      if (!n || !valid_fx_scale_log2(*n)) {
+        return Error(bad_value(arg, *value, "an integer in [8, 28]"));
+      }
+      options.fx_scale_log2 = *n;
+      fx_scale_set = true;
+    } else if (arg == "--fx-no-subgroup") {
+      options.fx_subgroup = false;
+      fx_no_subgroup_set = true;
     } else if (arg == "--record") {
       const auto value = take_value(args, i, arg, "an output directory");
       if (!value) {
@@ -305,6 +323,12 @@ std::expected<Options, std::string> parse_cli(
   }
   if (coop_width_set && options.strategy != Strategy::GCoop) {
     return Error(std::string("--coop-width needs --strategy gcoop"));
+  }
+  if (fx_scale_set && options.strategy != Strategy::SAtomFx) {
+    return Error(std::string("--fx-scale-log2 needs --strategy satomfx"));
+  }
+  if (fx_no_subgroup_set && options.strategy != Strategy::SAtomFx) {
+    return Error(std::string("--fx-no-subgroup needs --strategy satomfx"));
   }
   if (trace_every_set && !options.trace) {
     return Error(std::string("--trace-every needs --trace"));
