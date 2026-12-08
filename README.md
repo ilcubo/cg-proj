@@ -25,21 +25,23 @@ Measured on both target GPUs. Against the spec's success criteria
 
 | Criterion | Minimum | Stretch |
 |---|---|---|
-| CK vs Q, same strategy | **met** on both GPUs at 64^3 (18.5–32.0 % lower) | **met**: up to 1.82x (RTX 3050), 1.46x (Iris Xe) |
-| P2G strategy vs G-link | **met** on both GPUs (best 2.99x RTX 3050, 2.10x Iris Xe) | **partly**: selector within 5 % only for long runs (>= 2,021 substeps Iris Xe, >= 3,660 RTX 3050), and on the RTX 3050 it misses `block@32` CK (13 % slower) |
+| CK vs Q, same strategy | **met** on both GPUs at 64^3 (G-link: 19.3–24.1 % lower Iris Xe, 13.4–33.5 % RTX 3050) | **met**: up to 1.96x (RTX 3050), 1.48x (Iris Xe) under G-link; at each kernel's best plain strategy, CK wins small and clustered scenes (1.12–1.87x Iris Xe, 1.19–1.37x RTX 3050) while Q wins `uniform` (32^3–128^3) and Iris 128^3 |
+| P2G strategy vs G-link | **met** on both GPUs (best 2.74x RTX 3050, 2.01x Iris Xe) | **partly**: selector within 5 % of best fixed candidate in 10/12 Iris Xe and 12/16 RTX 3050 cases, only for long runs (>= 2,847 GPU substeps Iris Xe, >= 3,904 RTX 3050); misses dynamic scenes (`jelly@32` RTX, `block@32` Q Iris) and `uniform@128` Q (RTX) |
 | GPU vs CPU | **met** on both GPUs, both kernels | **met** on both GPUs (every step of the 500-step beam) |
 | Physical accuracy | **met**: cantilever error for Q and CK under refinement | CK error < Q at equal Δx: **met**; lower energy diffusion: **mixed** (less drift in the cantilever at 32^3 and 64^3, more loss in impacts) |
-| Validity | **met**: mass error <= 1.43e-6, no NaN, det F > 0 | — |
-| Real-time viewer | **met**: 53–143 fps at 1080p on RTX 3050 | 60 fps: **met** with S-atom (`clustered` Q 138.5 fps, RTX 3050); 262,144 particles: **partly**, >= 30 fps only on `clustered` with S-atom (37.6–43.1 fps), `uniform` <= 22.4 fps |
+| Validity | **met**: mass error <= 1.43e-6, no NaN, det F > 0; S-atom-fx bitwise reproducible with 0 overflows | — |
+| Real-time viewer | **met**: 53–143 fps at 1080p on RTX 3050 *(measured before the grid-placement fix; conservative lower bound)* | 60 fps: **met** with S-atom (`clustered` Q 138.5 fps, RTX 3050, pre-fix lower bound); 262,144 particles: **partly**, >= 30 fps only on `clustered` with S-atom (37.6–43.1 fps, pre-fix lower bound), `uniform` <= 22.4 fps |
 | Delivery | **met**: both GPUs run, one-command build; 0 validation errors in debug runs on both GPUs | — |
 
 What works:
 - **Both methods on the GPU:** quadratic MLS-MPM (Q) and CK-MPM (CK, two
   staggered grids), compressible neo-Hookean elasticity, slip walls, a pinned plane for
-  the cantilever. Equations as implemented:
+  the cantilever, and opt-in fused CK grid dispatch (`--fuse-grids`). Equations as implemented:
   [`docs/methods/mpm-equations.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/mpm-equations.md).
-- **Four P2G strategies** (G-link, G-coop at widths 8–128, G-cser, S-atom with
-  float atomics) and an init-time selector (`--strategy select`):
+- **Five P2G strategies** (G-link, G-coop at widths 8–128, G-cser, S-atom with
+  float atomics, and bitwise-reproducible S-atom-fx with int32 fixed-point
+  atomics in subgroup-merged and direct variants) and an init-time selector
+  (`--strategy select`), plus NVIDIA-only dedicated grid memory (`docs/methods/gpu-memory.md`):
   [`docs/methods/p2g-strategies.md`](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/p2g-strategies.md).
 - **Checks:** a double-precision CPU reference (`--check`), a GPU selftest,
   unit tests, and a one-step cross-check against the authors' Python demo.
@@ -52,31 +54,57 @@ What works:
 ## Results at a glance
 Every number below comes from a directory in
 [`docs/results/`](https://github.com/ilcubo/cg-proj/tree/main/docs/results), which has the date, commit, GPU, driver,
-command and raw data.
+command and raw data. Absolute times can drift 5–10 % across sessions on both
+laptops while within-run block medians agree to ±2 %, so all ratios below are
+computed within one session.
 
-**Speed: CK vs Q at matched resolution** (median ms/substep, same P2G strategy
-G-link, n = 5; positive = CK faster):
+**Speed: CK vs Q at matched resolution** (Q / CK time ratio, median GPU
+ms/substep with `--no-pass-timers`, n = 5; > 1 means CK is faster):
 
-| Case | Intel Iris Xe (Linux) | RTX 3050 Laptop (Windows) |
-|---|---:|---:|
-| `uniform`, 64^3 (65,536 particles) | 21.4 % | 18.5 % |
-| `clustered`, 64^3 | 21.7 % | 32.0 % |
-| `uniform`, 128^3 (262,144 particles) | 5.0 % | −2.7 % |
-| `clustered`, 128^3 | 11.1 % | 17.5 % |
+| Case | Iris, same strategy (G-link) | Iris, each at best plain | RTX, same strategy (G-link) | RTX, each at best plain |
+|---|---:|---:|---:|---:|
+| `block`, 32^3 (6,480) | 1.35x | 1.87x (1.93x fused) | 1.54x | 1.31x (1.41x fused) |
+| `clustered`, 32^3 (16,384) | 1.48x | 1.54x | 1.96x | 1.37x |
+| `jelly`, 32^3 (4,096) | 1.31x | 1.80x | 1.45x | 0.95x (1.11x fused) |
+| `uniform`, 32^3 (16,384) | 1.39x | 0.98x | 1.32x | 0.90x (0.92x fused) |
+| `clustered`, 64^3 (65,536) | 1.32x | 1.12x (1.13x fused) | 1.50x | 1.27x (1.31x fused) |
+| `uniform`, 64^3 (65,536) | 1.24x | 0.93x | 1.16x | 0.74x (0.76x fused) |
+| `clustered`, 128^3 (262,144) | 1.15x | 0.86x | 1.22x | 1.19x |
+| `uniform`, 128^3 (262,144) | 1.08x | 0.63x | 0.94x | 0.94x |
 
-Sources: [Iris Xe](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-intel-iris-xe-linux-rerun),
-[RTX 3050](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-rtx3050-laptop-windows),
-[RTX 3050 128^3](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-rtx3050-laptop-windows-128).
-Both runs use the same simulation code (`v1.0.0`). P2G is 55–92 % of a
-substep: CK's P2G takes 0.5–0.76x Q's time, but its two grids make the grid passes
-(`clear`, `grid_update`) 2–3x as expensive, so the saving shrinks as the grid grows. With each kernel
-at its own best strategy (S-atom on the RTX 3050 for most cases), CK saves
-18.5 % and 23.0 % at 64^3 on the RTX 3050.
+Sources: [Iris Xe final campaign](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-08-intel-iris-xe-linux-campaign),
+[RTX 3050 final campaign](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-08-rtx3050-laptop-windows-final).
+Under G-link, CK is faster in 15 of 16 cells (1.08–1.48x Iris Xe, 0.94–1.96x
+RTX 3050). With each kernel at its best plain strategy, CK keeps its lead on
+small and clustered scenes (except Iris 128^3), while Q overtakes CK on
+`uniform` scenes (32^3–128^3) and Iris 128^3 because atomic scatter speeds up
+Q's 27-node stencil more than CK's two 8-node grids while CK pays 2x grid
+clear/update (and fixed-point dequantization) cost.
+
+**P2G strategies, fusion, and GPU memory placement:**
+- **Strategy choice matters on both GPUs:** on Iris Xe (no FP32 atomics),
+  S-atom-fx wins all 16 case × kernel cells at 1.07–2.01x over G-link, with
+  subgroup-merged winning `block`, `clustered` and `jelly`, and direct winning
+  `uniform`. On the RTX 3050, S-atom-fx wins 7 cells, float S-atom wins 5, and
+  G-link wins 4 (best vs G-link 1.00–2.74x).
+- **NVIDIA dedicated grid memory** ([diagnosis](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-08-rtx3050-grid-placement),
+  [method](https://github.com/ilcubo/cg-proj/blob/main/docs/methods/gpu-memory.md)):
+  suballocating the grid in VMA's first 32 MiB block slowed `p2g` and `g2p` up
+  to 2x on RTX 3050; giving the grid its own `VkDeviceMemory` on NVIDIA cut
+  `uniform` 64^3 Q S-atom-fx from 1.497 to 0.787 ms/substep (`p2g` 1.102 →
+  0.495 ms, `g2p` 0.255 → 0.149 ms). Earlier RTX 3050 timing runs are marked
+  superseded.
+- **Fused CK grid dispatch (`--fuse-grids`):** paired per-block G-link savings
+  reach +29.6 % (RTX) / +24.5 % (Iris) on `clustered` 32^3, +18.4 % / +16.6 %
+  on `jelly` 32^3, and +15.3 % / +12.6 % on `block` 32^3, shrinking to <= 1.7 %
+  at 128^3; faster strategies gain 0–3 % (except RTX `block` 32^3 S-atom-fx
+  +8.2 %).
 
 **Accuracy:**
 - GPU matches the CPU reference on both GPUs (`block`, 2000 steps, spec §8
-  tolerances), and on Iris Xe at every one of 500 steps of the cantilever
-  ([beam check](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-beam-every-step)).
+  tolerances), and at every one of 500 steps of the cantilever
+  ([Iris beam check](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-beam-every-step),
+  [RTX beam check](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-rtx3050-laptop-windows-gaps)).
 - Cantilever vs beam theory: CK's deflection error is 2.4–3.3x smaller than
   Q's at the same grid; CK at 32^3 (8.7 %) beats Q at 64^3 (12.4 %)
   ([cantilever](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-cantilever)).
@@ -85,25 +113,29 @@ at its own best strategy (S-atom on the RTX 3050 for most cases), CK saves
   ([energy split](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-energy-split),
   [wall vs mirror](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-impact-wall-vs-mirror)).
 - Grid mass error at most 1.43e-6 (limit 1e-4), det F > 0 everywhere
-  ([validity](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-mass-error)).
+  ([validity](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-mass-error));
+  S-atom-fx is bitwise reproducible across repeats, merged vs direct, and fused
+  vs per-grid with 0 overflows across all 32 scene/grid/kernel checks.
 
 **Viewer** (1080p, 64^3 scenes with 32,768–65,536 particles, 8 substeps/frame): 37.8–50.5 fps on Iris
-Xe (50 Hz monitor), 53–143 fps on the RTX 3050 (144 Hz)
-([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p));
-with S-atom 117.5–143.7 fps on the RTX 3050, and 8.8–43.1 fps with 262,144
-particles at 128^3 ([RTX 3050 gaps](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-rtx3050-laptop-windows-gaps)).
-
-**Selector** (Iris Xe): picked the fastest fixed strategy in all 100 runs
-of two sessions (60 + 40); its 0.1–0.35 s start-up cost keeps it within 5 %
-of the best fixed strategy only for runs longer than about 2,000–13,000
-substeps ([selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-06-strategy-select-iris-xe),
-[text-console rerun](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-intel-iris-xe-linux-tty)).
-On the RTX 3050 (S-atom among the candidates) it picked the fastest in 55
-of 60 runs; it always chose G-link for `block@32` CK, whose first substeps
-favour G-link while S-atom is 13 % faster over the run
+Xe (50 Hz monitor), and on the RTX 3050 (144 Hz, **measured before the
+grid-placement fix; conservative lower bounds**) 53–143 fps with G-link
+([viewer](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-05-viewer-1080p)),
+117.5–143.7 fps with S-atom, and 8.8–43.1 fps with 262,144 particles at 128^3
 ([RTX 3050 gaps](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-07-rtx3050-laptop-windows-gaps)).
-The text-console rerun also reproduces the Iris Xe benchmark above within
-0.3–0.7 % (median per set).
+
+**Selector** (5 candidates on Iris Xe, 6 on RTX 3050; plain candidates only,
+excluding `--fuse-grids`): within 5 % of the best fixed candidate in **10/12**
+Iris Xe cases (break-even 2,847–22,881 GPU / 3,721–29,981 wall substeps;
+`select` vs fixed run of its own pick 0.96–1.07x;
+[Iris selector](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-08-strategy-select-iris-xe))
+and **12/16** RTX 3050 cases (break-even 3,904–15,608 GPU / 4,417–22,473 wall
+substeps; `select` vs own pick 0.93–1.06x;
+[RTX final](https://github.com/ilcubo/cg-proj/tree/main/docs/results/2026-12-08-rtx3050-laptop-windows-final)).
+With dedicated grid memory the earlier RTX `block@32` CK miss is gone (0.957x);
+remaining misses are dynamic scenes where start-up probes cannot see later
+phases (`jelly@32` Q 1.137x / CK 1.167x on RTX, `block@32` Q 1.133x on Iris)
+and `uniform@128` Q on RTX (1.126x).
 
 ## Contents
 - [Results at a glance](#results-at-a-glance)
