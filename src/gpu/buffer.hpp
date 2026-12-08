@@ -12,8 +12,10 @@ class GpuContext;
 class Buffer {
  public:
   // GPU-only memory; TRANSFER_SRC and TRANSFER_DST are added to `usage`.
+  // `dedicated` gives the buffer its own VkDeviceMemory instead of a
+  // suballocation in a shared VMA block.
   static Buffer device_local(GpuContext& context, VkDeviceSize size,
-                             VkBufferUsageFlags usage);
+                             VkBufferUsageFlags usage, bool dedicated = false);
   // Persistently mapped, host random access (staging and readback); `usage` is
   // used as given.
   static Buffer host_visible(GpuContext& context, VkDeviceSize size,
