@@ -1,0 +1,6 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// S-atom-fx without subgroup merging (--fx-no-subgroup, ablation): one
+// atomic per lane and node; body in p2g_satom_fx.glsl.
+#define FX_SUBGROUP 0
+#include "p2g_satom_fx.glsl"

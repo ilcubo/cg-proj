@@ -7,6 +7,27 @@
 #include "shared/sim_shared.h"
 layout(local_size_x = kWorkgroupSize) in;
 
+// S-atom-fx deposits int32 fixed-point sums into the same buffer
+// (p2g_satom_fx.comp); this pass converts them back to floats.
+layout(std430, set = 0, binding = kBindGrid) buffer GridFx { ivec4 grid_fx[]; };
+
+// The node's P2G result as (momentum, mass) in SI units.
+vec4 load_p2g(uint idx) {
+  if (sim.counts.w != kStrategySAtomFx) {
+    return grid[idx];
+  }
+  const ivec4 q = grid_fx[idx];
+  // The int32 sums are exact modulo 2^32, so only a node's true total can
+  // overflow. Flag totals within 2x of the limit (|q| >= 2^30; abs(INT_MIN)
+  // is INT_MIN, which is >= 2^30 as uint) and a negative mass (a sum of
+  // non-negative weights): a wrap slips past only if the true total exceeds
+  // 1.5 * 2^31.
+  if (any(greaterThanEqual(uvec4(abs(q)), uvec4(1u << 30))) || q.w < 0) {
+    atomicAdd(counters[kCounterFxOverflow], 1u);
+  }
+  return vec4(q) * (sim.h.z / sim.material.w);
+}
+
 void main() {
   const uint node = gl_GlobalInvocationID.x;
   if (node >= sim.grid_dims.w) {
@@ -14,10 +35,12 @@ void main() {
   }
   const uint g = push.grid + gl_WorkGroupID.y;
   const uint idx = g * sim.grid_dims.w + node;
-  const vec4 gm = grid[idx];
+  const vec4 gm = load_p2g(idx);
   const float m_i = gm.w;
   if (!(m_i > 1e-8 * sim.h.z)) {
-    if (any(notEqual(gm.xyz, vec3(0.0)))) {
+    // S-atom-fx always writes: the buffer still holds integers.
+    if (any(notEqual(gm.xyz, vec3(0.0))) ||
+        sim.counts.w == kStrategySAtomFx) {
       grid[idx] = vec4(0.0, 0.0, 0.0, m_i);
     }
     return;
