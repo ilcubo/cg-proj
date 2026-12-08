@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "docs" / "results"
 OUTPUT = ROOT / "deliverables" / "figures"
 
-IRIS = RESULTS / "2026-12-07-intel-iris-xe-linux-tty"
-RTX = RESULTS / "2026-12-06-rtx3050-laptop-windows"
+IRIS = RESULTS / "2026-12-08-intel-iris-xe-linux-campaign" / "bench"
+RTX = RESULTS / "2026-12-08-rtx3050-laptop-windows-final" / "bench"
 GPUS = ("Intel Iris Xe · Linux", "RTX 3050 Laptop · Windows")
 COLORS = {"q": "#2564aa", "ck": "#bc4d16"}
 LABELS = {"q": "Q", "ck": "CK"}
@@ -30,14 +30,22 @@ CASES = (
 )
 GRID_64_CASES = (("uniform", 64), ("clustered", 64))
 STRATEGY_CASES = (("clustered", 32), *GRID_64_CASES, ("clustered", 128))
-STRATEGIES = {"glink": "G-link", "gcoop": "G-coop (W=32)", "satom": "S-atom"}
+STRATEGIES = {
+    "glink": "G-link",
+    "gcoop": "G-coop (W=32)",
+    "satom": "S-atom",
+    "satomfx": "S-atom-fx (merged)",
+    "satomfx-direct": "S-atom-fx (direct)",
+}
+PLAIN_STRATEGIES = {
+    GPUS[0]: ("glink", "gcoop16", "gcoop", "satomfx", "satomfx-direct"),
+    GPUS[1]: ("glink", "gcoop16", "gcoop", "satom", "satomfx", "satomfx-direct"),
+}
 PASSES = ("clear_grid", "material", "p2g", "grid_update", "g2p")
 
 
 def benchmark_dir(gpu, cells):
-    if gpu == GPUS[0]:
-        return IRIS / ("bench-128" if cells == 128 else "bench")
-    return RTX.with_name(f"{RTX.name}-128") if cells == 128 else RTX
+    return IRIS if gpu == GPUS[0] else RTX
 
 
 def records(directory, case, kernel, strategy, *, pass_timers=False):
@@ -95,4 +103,4 @@ def save(figure, name):
         OUTPUT / f"{name}.pdf",
         metadata={"CreationDate": None, "ModDate": None},
     )
-    figure.savefig(OUTPUT / f"{name}.png", dpi=144)
+    figure.savefig(OUTPUT / f"{name}.png", dpi=300)

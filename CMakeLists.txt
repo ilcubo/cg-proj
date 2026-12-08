@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(ckmpm
-    VERSION 1.1.0
+    VERSION 1.1.1
     DESCRIPTION "CK-MPM vs quadratic MLS-MPM on laptop GPUs (Vulkan compute)"
     LANGUAGES C CXX)
 
@@ -88,6 +88,8 @@ ckmpm_add_shaders(TARGET ckmpm_core SOURCES
     shaders/p2g_gcoop_w128.comp
     shaders/p2g_gcser.comp
     shaders/p2g_satom.comp
+    shaders/p2g_satom_fx.comp
+    shaders/p2g_satom_fx_direct.comp
     shaders/bins_clear.comp
     shaders/bins_count.comp
     shaders/bins_scan_block.comp

@@ -12,10 +12,12 @@ namespace ckmpm {
 
 class GpuContext;
 
-// One P2G strategy setting (coop_width only matters for G-coop).
+// One P2G strategy setting (coop_width only matters for G-coop, fx_subgroup
+// only for S-atom-fx).
 struct StrategyChoice {
   Strategy strategy = Strategy::GLink;
   uint32_t coop_width = gpu::kCoopWorkgroupSize;
+  bool fx_subgroup = true;
 };
 
 struct StrategyProbe {
@@ -36,10 +38,14 @@ struct StrategySelection {
 };
 
 // Candidates: G-link, G-coop at widths 16 and 32 (the best widths on Iris Xe
-// for CK and Q, docs/results/2026-12-05-p2g-ablations-iris-xe/), and S-atom
-// when the device has float32 atomic add. G-cser is left out (slower than
-// G-link in every ablation case).
-std::vector<StrategyChoice> selection_candidates(bool float32_atomic_add);
+// for CK and Q, docs/results/2026-12-05-p2g-ablations-iris-xe/), S-atom when
+// the device has float32 atomic add, S-atom-fx with direct atomics, and
+// S-atom-fx with subgroup merge when the device supports it (which of the two
+// is faster depends on the scene: merging wins clustered scenes and loses
+// uniform ones on Iris Xe). G-cser is left out (slower than G-link in every
+// ablation case).
+std::vector<StrategyChoice> selection_candidates(bool float32_atomic_add,
+                                                 bool subgroup_merge);
 
 // Selection schedule (see select_strategy).
 inline constexpr double kSelectWarmupGpuMs = 100.0;

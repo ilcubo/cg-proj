@@ -25,14 +25,16 @@ shared uint s_total;
 shared vec4 s_accum[kWidth];
 
 void main() {
-  const ivec3 ijk = ivec3(gl_WorkGroupID);
+  // One workgroup per node. With fused grid dispatch the z groups cover
+  // every grid: z = g * dims.z + k (docs/methods/sim-base.md).
   const ivec3 dims = ivec3(sim.grid_dims.xyz);
+  const uint g = push.grid + gl_WorkGroupID.z / uint(dims.z);
+  const ivec3 ijk = ivec3(gl_WorkGroupID.xy, gl_WorkGroupID.z % uint(dims.z));
   if (any(greaterThanEqual(ijk, dims))) {
     return;
   }
 
   const uint tid = gl_LocalInvocationID.x;
-  const uint g = push.grid;
 
   ivec3 b_lo;
   ivec3 b_hi;

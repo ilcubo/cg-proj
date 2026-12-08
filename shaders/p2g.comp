@@ -2,6 +2,8 @@
 #extension GL_GOOGLE_include_directive : require
 // G-link P2G gather into grid `push.grid`, one thread per grid node
 // (docs/methods/mpm-equations.md section 6.3).
+// With fused grid dispatch, one dispatch covers every grid and gl_WorkGroupID.y
+// adds the grid index (docs/methods/sim-base.md, fused grid dispatch).
 #include "shared/sim_shared.h"
 layout(local_size_x = kWorkgroupSize) in;
 
@@ -10,7 +12,7 @@ void main() {
   if (node >= sim.grid_dims.w) {
     return;
   }
-  const uint g = push.grid;
+  const uint g = push.grid + gl_WorkGroupID.y;
   const ivec3 ijk = node_coords(node);
   const float dx = sim.h.x;
   const float inv_dx = sim.h.y;

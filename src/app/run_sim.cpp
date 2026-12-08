@@ -61,6 +61,8 @@ std::string_view strategy_name(Strategy s) {
       return "satom";
     case Strategy::GCser:
       return "gcser";
+    case Strategy::SAtomFx:
+      return "satomfx";
     case Strategy::GLink:
       break;
   }
@@ -73,6 +75,14 @@ std::string strategy_label(Strategy s, uint32_t coop_width) {
     return std::format("gcoop (width {})", coop_width);
   }
   return std::string(strategy_name(s));
+}
+
+// A selector candidate: strategy_label, plus merged/direct for S-atom-fx.
+std::string choice_label(const StrategyChoice& c) {
+  if (c.strategy == Strategy::SAtomFx) {
+    return std::format("satomfx ({})", c.fx_subgroup ? "merged" : "direct");
+  }
+  return strategy_label(c.strategy, c.coop_width);
 }
 
 std::string json_string(std::string_view s) {
@@ -201,16 +211,29 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
         passes.empty() ? "" : ", ", json_string(name), ms, ms / options.steps);
   }
   // --strategy select: what the selector timed and what it cost.
+  // S-atom-fx settings; null for every other strategy.
+  std::string fx_scale_json = "null";
+  std::string fx_subgroup_json = "null";
+  if (sim.params().strategy == Strategy::SAtomFx) {
+    fx_scale_json = std::to_string(sim.params().fx_scale_log2);
+    fx_subgroup_json = sim.params().fx_subgroup ? "true" : "false";
+  }
   std::string select_json = "null";
   if (selection != nullptr) {
     std::string probes;
     for (const StrategyProbe& probe : selection->probes) {
+      const bool fx = probe.choice.strategy == Strategy::SAtomFx;
+      std::string probe_fx = "null";
+      if (fx) {
+        probe_fx = probe.choice.fx_subgroup ? "true" : "false";
+      }
       probes += std::format(
-          R"({}{{"strategy": {}, "coop_width": {}, "ms_per_substep": {:.6f}, )"
-          R"("rounds": {}}})",
+          R"({}{{"strategy": {}, "coop_width": {}, "fx_subgroup": {}, )"
+          R"("ms_per_substep": {:.6f}, "rounds": {}}})",
           probes.empty() ? "" : ", ",
           json_string(strategy_name(probe.choice.strategy)),
-          probe.choice.coop_width, probe.ms_per_substep, probe.rounds);
+          probe.choice.coop_width, probe_fx, probe.ms_per_substep,
+          probe.rounds);
     }
     select_json = std::format(
         R"({{"gpu_ms": {:.6f}, "wall_ms": {:.3f}, "probe_steps": {}, )"
@@ -224,22 +247,28 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   }
   out << std::format(
       "{{\"device\": {}, \"driver\": {}, \"os\": {}, \"kernel\": {}, "
-      "\"strategy\": {}, \"coop_width\": {}, \"scene\": {}, \"particles\": {}, "
+      "\"strategy\": {}, \"coop_width\": {}, \"fx_scale_log2\": {}, "
+      "\"fx_subgroup\": {}, "
+      "\"scene\": {}, \"particles\": {}, "
       "\"cells\": {}, "
       "\"dt\": {:.9g}, \"steps\": {}, \"warmup_steps\": {}, "
       "\"substeps_per_batch\": {}, \"passes\": {{{}}}, "
       "\"total_gpu_ms\": {:.6f}, \"ms_per_substep\": {:.6f}, "
       "\"wall_ms\": {:.3f}, \"gpu_memory_bytes\": {}, "
       "\"float32_atomic_add\": {}, \"pass_timers\": {}, "
+      "\"fuse_grids\": {}, \"dedicated_grid\": {}, "
       "\"placeholder_physics\": {}, \"selection\": {}}}\n",
       json_string(gpu.device_name()), json_string(gpu.driver_info()),
       json_string(kOs), json_string(kernel_name(options.kernel)),
       json_string(strategy_name(sim.params().strategy)),
-      sim.params().coop_width, json_string(options.scene), sim.num_particles(),
-      sim.params().cells, sim.derived().dt, options.steps, options.warmup,
-      kBatch, passes, totals.get(kBatchScope), ms_per_substep, wall_ms,
-      sim.gpu_memory_bytes(), gpu.float32_atomic_add() ? "true" : "false",
+      sim.params().coop_width, fx_scale_json, fx_subgroup_json,
+      json_string(options.scene), sim.num_particles(), sim.params().cells,
+      sim.derived().dt, options.steps, options.warmup, kBatch, passes,
+      totals.get(kBatchScope), ms_per_substep, wall_ms, sim.gpu_memory_bytes(),
+      gpu.float32_atomic_add() ? "true" : "false",
       options.pass_timers ? "true" : "false",
+      sim.params().fuse_grids ? "true" : "false",
+      gpu.dedicated_grid() ? "true" : "false",
       placeholder_physics(options.kernel) ? "true" : "false", select_json);
   if (!out) {
     throw std::runtime_error(
@@ -362,6 +391,9 @@ int run(GpuContext& gpu, const Options& options) {
   params.strategy = options.strategy;
   params.coop_width =
       options.coop_width.value_or(default_coop_width(options.kernel));
+  params.fuse_grids = options.fuse_grids;
+  params.fx_scale_log2 = options.fx_scale_log2;
+  params.fx_subgroup = options.fx_subgroup;
   ParticleState initial;
   try {
     apply_scene_params(params, options.scene);
@@ -377,6 +409,7 @@ int run(GpuContext& gpu, const Options& options) {
     selection = select_strategy(gpu, params, initial);
     params.strategy = selection->choice.strategy;
     params.coop_width = selection->choice.coop_width;
+    params.fx_subgroup = selection->choice.fx_subgroup;
     sim_owner = std::move(selection->sim);
   } else {
     sim_owner = GpuSimulator::create(gpu, params, initial);
@@ -387,17 +420,22 @@ int run(GpuContext& gpu, const Options& options) {
       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
   if (selection) {
     for (const StrategyProbe& probe : selection->probes) {
-      std::println(
-          "select: {:<17} {:.6f} ms/substep (best of {} rounds)",
-          strategy_label(probe.choice.strategy, probe.choice.coop_width),
-          probe.ms_per_substep, probe.rounds);
+      std::println("select: {:<17} {:.6f} ms/substep (best of {} rounds)",
+                   choice_label(probe.choice), probe.ms_per_substep,
+                   probe.rounds);
     }
     std::println("select: overhead {:.3f} ms GPU, {:.3f} ms wall",
                  selection->gpu_ms, selection->wall_ms);
   }
-  std::println("strategy: {}{}",
-               strategy_label(params.strategy, params.coop_width),
-               selection ? " (selected)" : "");
+  std::println(
+      "strategy: {}{}{}{}", strategy_label(params.strategy, params.coop_width),
+      params.strategy == Strategy::SAtomFx
+          ? std::format(
+                " (fixed-point scale 2^{}, {})", params.fx_scale_log2,
+                params.fx_subgroup ? "subgroup merge" : "direct atomics")
+          : std::string(),
+      selection ? " (selected)" : "",
+      params.fuse_grids ? ", fused grid dispatch" : "");
   std::println("scene: {} ({} particles, {} cells, dt {:.4g} s)", options.scene,
                sim->num_particles(), params.cells, sim->derived().dt);
 
@@ -617,6 +655,13 @@ int run(GpuContext& gpu, const Options& options) {
   } else if (options.check) {
     ok = check_against_cpu(options, params, initial, result);
   }
+  if (params.strategy == Strategy::SAtomFx) {
+    // A wrapped int32 node sum makes the run meaningless: fail it.
+    const uint32_t overflow = sim->download_counters().fx_overflow;
+    std::println("fx_overflow: {} node updates{}", overflow,
+                 overflow == 0 ? "" : " (FAIL: lower --fx-scale-log2)");
+    ok = ok && overflow == 0;
+  }
   if (options.trace) {
     std::println("trace: {}", options.trace->string());
   }
@@ -662,6 +707,9 @@ int run_sim(const Options& options) {
   GpuContext& gpu = **ctx;
   std::println("device: {}", gpu.device_name());
   std::println("driver: {}", gpu.driver_info());
+  std::println("grid memory: {}", gpu.dedicated_grid()
+                                      ? "dedicated (docs/methods/gpu-memory.md)"
+                                      : "suballocated");
 
   int code = 1;
   try {

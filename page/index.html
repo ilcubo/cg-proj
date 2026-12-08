@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</title>
+  <meta name="description" content="Reduced Vulkan 1.3 compute reproduction of CK-MPM (SIGGRAPH 2025) vs quadratic MLS-MPM on Intel Iris Xe and RTX 3050 Laptop GPUs.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#overview">
+        <span>ckmpm</span>
+        <span class="brand-tag">2110479 Computer Graphics</span>
+      </a>
+      <nav class="site-nav" aria-label="Page sections">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#results">Results</a>
+        <a href="#performance">Performance</a>
+        <a href="#limitations">Limitations &amp; Links</a>
+        <a href="#team">Team</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <!-- Section 1: Hero GIF <= 10 s + ONE sentence with a number (title block, teaser, abstract) -->
+    <header class="titleblock" id="overview">
+      <h1 id="page-title">CK-MPM vs Quadratic MPM on Laptop GPUs: Speed, Accuracy, and Choosing the P2G Strategy</h1>
+      <p class="authors">Korapat Phukitirat, Jeerabhat Supapinit, Pisitpong Duangkaeo</p>
+      <p class="venue">2110479 Computer Graphics term project &middot; <a href="https://github.com/ilcubo/cg-proj">Source code</a> &middot; <a href="https://doi.org/10.1145/3731155">Original CK-MPM paper (DOI)</a></p>
+    </header>
+
+    <figure class="teaser">
+      <img
+        src="assets/hero.gif"
+        alt="Animated tour of the ckmpm Vulkan 1.3 viewer showing live switching between blue quadratic MLS-MPM and orange CK-MPM particle simulations, parameter controls, and presentation mode."
+        width="480"
+        height="300">
+      <figcaption>
+        <b>Figure 1.</b> A short tour of the Vulkan viewer (under 10 s, sped up from <code>viewer-tour.gif</code>).
+        <span class="badge-q">Q</span> is blue and <span class="badge-ck">CK</span> is orange. The debug overlay is only there to show the UI; the benchmark numbers are below.
+      </figcaption>
+    </figure>
+
+    <section class="abstract" aria-labelledby="abs-heading">
+      <h2 id="abs-heading" class="plain">Abstract</h2>
+      <p>
+        Under the same P2G strategy (G-link), <span class="badge-ck">CK-MPM</span> is faster in 15 of 16 cases (<strong>1.08–1.48×</strong> on Intel Iris Xe, <strong>0.94–1.96×</strong> on RTX 3050 Laptop)<!-- claim:T-I-B32 --><!-- claim:T-I-C32 --><!-- claim:T-I-U128 --><!-- claim:T-R-C32 --><!-- claim:T-R-U128 -->; with each kernel at its best plain strategy (adding bitwise-reproducible int32 fixed-point scatter <strong>S-atom-fx</strong>), CK still wins small and clustered scenes (<strong>1.12–1.87×</strong> Iris Xe, <strong>1.19–1.37×</strong> RTX 3050) while <span class="badge-q">Quadratic MLS-MPM</span> overtakes CK on <code>uniform</code> grids (<strong>0.63–0.98×</strong>) and Iris 128³<!-- claim:BEST-I-B32 --><!-- claim:BEST-I-C64 --><!-- claim:BEST-I-U128 --><!-- claim:BEST-R-U64 --><!-- claim:BEST-R-C128 -->, and CK cuts cantilever tip-deflection error <strong>3.24×</strong> at 64³<!-- claim:ACC-64 -->.
+      </p>
+      <p>
+        <b>Research question.</b> On laptop GPUs (Intel Iris Xe, RTX 3050 Laptop), how much simulation time does CK-MPM save over quadratic MLS-MPM at matched resolution, and what does it cost or gain in accuracy? Because the fastest particle-to-grid (P2G) strategy changes with scene, GPU and kernel, we also ask how close a selector that briefly times each strategy at start-up comes to the best fixed strategy, and how long a run must be to repay its cost.
+      </p>
+    </section>
+
+    <div class="table-wrap summary-wrap">
+    <table class="summary">
+      <caption><b>Summary of results.</b> Details and conditions are in the sections below (2026-12-08 final campaigns).</caption>
+      <tbody>
+        <tr><th scope="row">CK vs Q, same strategy (G-link)</th><td class="num">1.08–1.48× / 0.94–1.96×<!-- claim:T-I-U128 --><!-- claim:T-I-C32 --><!-- claim:T-R-U128 --><!-- claim:T-R-C32 --></td><td>Iris Xe / RTX 3050 (CK faster in 15/16 cells; only RTX <code>uniform@128</code> slower)</td></tr>
+        <tr><th scope="row">CK vs Q, each at best plain strategy</th><td class="num">0.63–1.87× / 0.74–1.37×<!-- claim:BEST-I-U128 --><!-- claim:BEST-I-B32 --><!-- claim:BEST-R-U64 --><!-- claim:BEST-R-C32 --></td><td>CK wins small &amp; clustered; Q wins <code>uniform</code> (32³–128³) &amp; Iris 128³</td></tr>
+        <tr><th scope="row">Best P2G strategy vs G-link</th><td class="num">2.01× / 2.74×<!-- claim:GAIN-I-FX-C32-CK --><!-- claim:GAIN-R-C128-Q --></td><td>Iris Xe (S-atom-fx wins 16/16) / RTX 3050 (S-atom-fx 7, S-atom 5, G-link 4)</td></tr>
+        <tr><th scope="row">NVIDIA dedicated grid memory fix</th><td class="num">1.497 → 0.787 ms<!-- claim:MEM-R-PASSES --></td><td>RTX 3050 <code>uniform@64</code> Q S-atom-fx (<code>p2g</code> 1.102 → 0.495 ms, <code>g2p</code> 0.255 → 0.149 ms)</td></tr>
+        <tr><th scope="row">Lower cantilever error at 64³</th><td class="num">3.24×<!-- claim:ACC-64 --></td><td>CK +3.8% vs Q +12.4%<!-- claim:ACC-64 --> against the Timoshenko solution</td></tr>
+        <tr><th scope="row">Vulkan validation and sync</th><td class="num">0 errors<!-- claim:VK-I --><!-- claim:VK-R --></td><td>15 Iris Xe debug runs + 22 RTX 3050 debug runs<!-- claim:VK-I --><!-- claim:VK-R --></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <!-- Section 2: Pipeline diagram naming passes and GPU resources -->
+    <section id="pipeline" class="section" aria-labelledby="pipeline-heading">
+      <h2 id="pipeline-heading">Pipeline and GPU resources</h2>
+      <p class="section-lead">
+        Both kernels run through the same C++23 and raw Vulkan 1.3 compute pipeline: five passes
+        (<code>clear_grid</code> → <code>material</code> → <code>p2g</code> → <code>grid_update</code> → <code>g2p</code>),
+        then a compute-to-vertex barrier before the viewer draws from <code>px[]</code><!-- claim:PIPE -->.
+        <span class="badge-q">Q</span> uses 1 grid and 27 nodes per particle.
+        <span class="badge-ck">CK</span> uses 2 staggered grids (offsets ±Δx/4) with 8 nodes each, 16 in total<!-- claim:KERNEL -->.
+        Opt-in <code>--fuse-grids</code> dispatches both CK grids in one workgroup grid (80 dispatches/barriers per 16 substeps, matching Q<!-- claim:RDC-CK-FUSED -->).
+        On NVIDIA GPUs (<code>vendorID == 0x10DE</code>), <code>grid[]</code> uses a dedicated <code>VkDeviceMemory</code> allocation<!-- claim:SATOMFX --><!-- claim:MEM-I-COUNTER -->.
+      </p>
+
+      <figure>
+        <div class="plate">
+          <img
+            src="assets/pipeline.svg"
+            alt="Vulkan compute pipeline diagram for G-link showing five passes (clear_grid, material, p2g, grid_update, g2p) with storage buffers grid[], bin_head[], bin_next[], pA[], px[], pv[], pC[], pF[], single-grid Q path vs dual staggered-grid CK path, global compute barriers, and compute-to-vertex handoff to points render.">
+        </div>
+        <figcaption>
+          <b>Figure 2.</b> <strong>G-link compute pipeline and viewer handoff.</strong>
+          Headless RenderDoc captures on Intel Iris Xe (<code>clustered</code>, 64³, 65,536 particles, 65³ nodes/grid) verify
+          16 substeps = 80 dispatches / 80 global compute memory barriers for <span class="badge-q">Q</span> (1/1/1/1/1 per substep)<!-- claim:RDC-Q -->
+          and 128 dispatches / 128 barriers for plain <span class="badge-ck">CK</span> (2/1/2/2/1 per substep)<!-- claim:RDC-CK -->, or 80 / 80 with <code>--fuse-grids</code><!-- claim:RDC-CK-FUSED -->.
+          Debug validation + synchronization validation record 0 errors across 15 Iris Xe runs<!-- claim:VK-I --> and 22 RTX 3050 runs<!-- claim:VK-R -->.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 3: Results table (quality + ms + hardware) -->
+    <section id="results" class="section" aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      <p class="section-lead">
+        Every speed row uses the same paired GPU-timestamp protocol: 5 randomized blocks and 32 warm-up substeps, each run
+        calibrated to at least 500 ms of GPU time, reporting median <code>ms/substep</code> with <code>--no-pass-timers</code><!-- claim:PROTO -->.
+        Because absolute times drift 5–10% across sessions while within-run block medians agree to ±2%, all ratios are strictly within one session<!-- claim:PROTO -->.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <caption><b>Table 1.</b> CK vs Q at matched resolution (Q / CK time ratio; &gt;1 means CK faster), pairing same strategy (G-link) and each kernel at its best plain strategy</caption>
+          <thead>
+            <tr>
+              <th scope="col">Case (Particles)</th>
+              <th scope="col" class="num">Iris G-link Q/CK</th>
+              <th scope="col" class="num">Iris Best Plain Q/CK</th>
+              <th scope="col" class="num">RTX G-link Q/CK</th>
+              <th scope="col" class="num">RTX Best Plain Q/CK</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>block</code> · 32³ (6,480)</th>
+              <td class="num pos">1.35×<!-- claim:T-I-B32 --></td>
+              <td class="num pos">1.87× (1.93× fused)<!-- claim:BEST-I-B32 --></td>
+              <td class="num pos">1.54×<!-- claim:T-R-B32 --></td>
+              <td class="num pos">1.31× (1.41× fused)<!-- claim:BEST-R-B32 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>clustered</code> · 32³ (16,384)</th>
+              <td class="num pos">1.48×<!-- claim:T-I-C32 --></td>
+              <td class="num pos">1.54×<!-- claim:BEST-I-C32 --></td>
+              <td class="num pos">1.96×<!-- claim:T-R-C32 --></td>
+              <td class="num pos">1.37×<!-- claim:BEST-R-C32 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>jelly</code> · 32³ (4,096)</th>
+              <td class="num pos">1.31×<!-- claim:T-I-J32 --></td>
+              <td class="num pos">1.80×<!-- claim:BEST-I-J32 --></td>
+              <td class="num pos">1.45×<!-- claim:T-R-J32 --></td>
+              <td class="num"><span class="neg">0.95×</span> (1.11× fused)<!-- claim:BEST-R-J32 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>uniform</code> · 32³ (16,384)</th>
+              <td class="num pos">1.39×<!-- claim:T-I-U32 --></td>
+              <td class="num"><span class="neg">0.98×<!-- claim:BEST-I-U32 --></span></td>
+              <td class="num pos">1.32×<!-- claim:T-R-U32 --></td>
+              <td class="num"><span class="neg">0.90×</span> (0.92× fused)<!-- claim:BEST-R-U32 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>clustered</code> · 64³ (65,536)</th>
+              <td class="num pos">1.32×<!-- claim:T-I-C64 --></td>
+              <td class="num pos">1.12× (1.13× fused)<!-- claim:BEST-I-C64 --></td>
+              <td class="num pos">1.50×<!-- claim:T-R-C64 --></td>
+              <td class="num pos">1.27× (1.31× fused)<!-- claim:BEST-R-C64 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>uniform</code> · 64³ (65,536)</th>
+              <td class="num pos">1.24×<!-- claim:T-I-U64 --></td>
+              <td class="num"><span class="neg">0.93×<!-- claim:BEST-I-U64 --></span></td>
+              <td class="num pos">1.16×<!-- claim:T-R-U64 --></td>
+              <td class="num"><span class="neg">0.74×</span> (0.76× fused)<!-- claim:BEST-R-U64 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>clustered</code> · 128³ (262,144)</th>
+              <td class="num pos">1.15×<!-- claim:T-I-C128 --></td>
+              <td class="num"><span class="neg">0.86×<!-- claim:BEST-I-C128 --></span></td>
+              <td class="num pos">1.22×<!-- claim:T-R-C128 --></td>
+              <td class="num pos">1.19×<!-- claim:BEST-R-C128 --></td>
+            </tr>
+            <tr>
+              <th scope="row"><code>uniform</code> · 128³ (262,144)</th>
+              <td class="num pos">1.08×<!-- claim:T-I-U128 --></td>
+              <td class="num"><span class="neg">0.63×<!-- claim:BEST-I-U128 --></span></td>
+              <td class="num"><span class="neg">0.94×<!-- claim:T-R-U128 --></span></td>
+              <td class="num"><span class="neg">0.94×<!-- claim:BEST-R-U128 --></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption><b>Table 2.</b> Physical accuracy, GPU–CPU verification, state validity &amp; 1080p interactive viewer</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Condition / Hardware</th>
+              <th scope="col">Q Result</th>
+              <th scope="col">CK Result</th>
+              <th scope="col">Takeaway</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Cantilever tip error vs Timoshenko (12.523 mm, L/h=4, 1.40 s)<!-- claim:ACC-REF --></th>
+              <td><code>cantilever-small</code>, 32³ / 64³ / 128³, Iris Xe, G-link</td>
+              <td>+27.3% / +12.4% / +5.3%<!-- claim:ACC-32 --><!-- claim:ACC-64 --><!-- claim:ACC-128 --></td>
+              <td class="pos">+8.7% / +3.8% / +2.2%<!-- claim:ACC-32 --><!-- claim:ACC-64 --><!-- claim:ACC-128 --></td>
+              <td>CK error 3.15× / 3.24× / 2.35× smaller<!-- claim:ACC-32 --><!-- claim:ACC-64 --><!-- claim:ACC-128 -->; CK@32³ (+8.7%) beats Q@64³ (+12.4%)<!-- claim:ACC-COARSE --></td>
+            </tr>
+            <tr>
+              <th scope="row">Contact-free energy drift</th>
+              <td><code>cantilever-small</code>, 32³ / 64³ / 128³, Iris Xe, G-link</td>
+              <td>−0.188% / −0.065% / −0.033%<!-- claim:ENERGY-BEAM-32 --><!-- claim:ENERGY-BEAM-64 --><!-- claim:ENERGY-BEAM-128 --></td>
+              <td>−0.077% / −0.041% / −0.044%<!-- claim:ENERGY-BEAM-32 --><!-- claim:ENERGY-BEAM-64 --><!-- claim:ENERGY-BEAM-128 --></td>
+              <td>CK drifts less at 32³ &amp; 64³, slightly more at 128³</td>
+            </tr>
+            <tr>
+              <th scope="row">First floor-impact energy loss</th>
+              <td><code>block</code> &amp; <code>jelly</code>, 32³ / 64³, Iris Xe, G-link</td>
+              <td>block 13.4% / 9.8%<!-- claim:ENERGY-IMPACT-BLOCK -->; jelly 15.3% / 10.3%<!-- claim:ENERGY-IMPACT-JELLY --></td>
+              <td>block 17.1% / 14.7%<!-- claim:ENERGY-IMPACT-BLOCK -->; jelly 17.6% / 15.4%<!-- claim:ENERGY-IMPACT-JELLY --></td>
+              <td>CK loses more kinetic energy on impacts</td>
+            </tr>
+            <tr>
+              <th scope="row">GPU vs FP64 CPU reference</th>
+              <td>8 beam runs × 500 steps (4,000 checkpoints/GPU) + 2,000-step <code>block</code> (incl. S-atom-fx)<!-- claim:CPU-BEAM-I --><!-- claim:CPU-BEAM-R --><!-- claim:FX-OVERFLOW --></td>
+              <td colspan="2">Iris Xe peak pos 2.06e-06, vel 0.000539, F 3.59e-05<!-- claim:CPU-BEAM-I -->; RTX peak pos 2.24e-06, vel 0.000541, F 4.43e-05<!-- claim:CPU-BEAM-R --></td>
+              <td>All checkpoints pass tolerances (pos ≤1e−3, vel/F ≤1e−2)<!-- claim:CPU-METRIC --></td>
+            </tr>
+            <tr>
+              <th scope="row">Mass, validity &amp; S-atom-fx determinism</th>
+              <td>96 validity runs (8 scenes, 32³–128³) + 32 S-atom-fx overflow checks + bitwise hashes</td>
+              <td colspan="2">Peak grid mass rel. err 1.43e-06<!-- claim:VALID-MASS -->; 96/96 finite; 32/32 <code>fx_overflow: 0</code>; merged = direct = fused hashes identical<!-- claim:FX-BITWISE --><!-- claim:FX-OVERFLOW --></td>
+              <td>No NaN/Inf; det F &gt; 0 everywhere; S-atom-fx bitwise reproducible</td>
+            </tr>
+            <tr>
+              <th scope="row">1080p FIFO viewer (8 substeps/frame)</th>
+              <td>64³: Iris Xe (50 Hz) / RTX 3050 (144 Hz, <em>pre-grid-fix lower bounds</em>); 128³ (262,144 particles): RTX 3050 (<em>pre-fix lower bounds</em>)</td>
+              <td colspan="2">Iris Xe G-link: 37.8–50.5 fps<!-- claim:VIEW-I-RANGE -->; RTX G-link 64³: 53.0–143.4 fps<!-- claim:VIEW-R-GL-RANGE -->; RTX S-atom 64³: 117.5–143.7 fps<!-- claim:VIEW-R-SA-RANGE -->; RTX 128³: 8.8–43.1 fps<!-- claim:VIEW-R-LARGE --></td>
+              <td>64³ real-time on both GPUs; RTX fps measured before PR #51 (conservative lower bounds)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="figure-pair">
+        <figure data-chart="time-ratio">
+          <div class="plate">
+            <img
+              src="assets/time-ratio.svg"
+              alt="Two-panel scatter plot of CK/Q completed GPU time ratio across 32³, 64³, and 128³ scenes on Intel Iris Xe and RTX 3050 Laptop, comparing fixed G-link on the left with each kernel at its best plain strategy on the right.">
+          </div>
+          <figcaption>
+            <b>Figure 3.</b> <strong>Matched-resolution CK/Q ratio: G-link vs best plain strategy.</strong>
+            Under G-link (left), CK beats Q in 15/16 cells (only RTX <code>uniform@128</code> is 1.063×<!-- claim:T-R-U128 -->).
+            At each kernel's best plain strategy (right), CK wins small and clustered scenes while Q overtakes CK on <code>uniform</code> grids (32³–128³) and Iris Xe 128³<!-- claim:BEST-I-U128 --><!-- claim:BEST-R-U64 -->.
+          </figcaption>
+        </figure>
+
+        <figure data-chart="cantilever-error">
+          <div class="plate">
+            <img
+              src="assets/cantilever-error.svg"
+              alt="Line plot of signed cantilever tip-deflection error relative to Timoshenko beam theory across 32³, 64³, and 128³ grids, showing CK consistently 2.35× to 3.24× closer than Q.">
+          </div>
+          <figcaption>
+            <b>Figure 4.</b> <strong>Cantilever tip deflection under grid refinement.</strong>
+            Measured on <code>cantilever-small</code> (Intel Iris Xe, G-link) against the Timoshenko solution (12.523 mm)<!-- claim:ACC-REF -->.
+            CK at 32³ (+8.7%) outperforms Q at 64³ (+12.4%)<!-- claim:ACC-COARSE -->.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 4: Performance breakdown before/after optimization -->
+    <section id="performance" class="section" aria-labelledby="perf-heading">
+      <h2 id="perf-heading">Performance engineering: memory placement, S-atom-fx, fusion &amp; selector</h2>
+      <div class="cols">
+      <p class="section-lead">
+        Per-pass GPU timestamps under G-link show P2G taking <strong>56%–91%</strong><!-- claim:PASS-RANGE-I --> of pass time
+        on Iris Xe and <strong>60%–93%</strong><!-- claim:PASS-RANGE-R --> on RTX 3050 Laptop.
+        We engineered two headline improvements:
+        (1) Diagnosing an up-to-<strong>2×</strong> RTX 3050 slowdown when VMA placed <code>grid[]</code> in its initial 32 MiB block (block-size sweep showed a sharp step at 48→64 MiB; per-buffer tests isolated <code>grid[]</code>)<!-- claim:MEM-R-SWEEP --><!-- claim:MEM-R-PERBUF -->: dedicating <code>VkDeviceMemory</code> to <code>grid[]</code> on NVIDIA cut <code>uniform@64</code> Q S-atom-fx from <strong>1.497 → 0.787 ms</strong> (<code>p2g</code> 1.102 → 0.495, <code>g2p</code> 0.255 → 0.149 ms; Intel keeps suballocation because dedicated was 2–6% slower at 32³ on Iris Xe)<!-- claim:MEM-R-PASSES --><!-- claim:MEM-I-COUNTER -->.
+        (2) Adding bitwise-reproducible int32 fixed-point scatter (<strong>S-atom-fx</strong>), which runs on Iris Xe (no FP32 atomics<!-- claim:ATOM -->) and wins all 16 Iris cells at <strong>1.07–2.01×</strong> over G-link<!-- claim:GAIN-I-FX-C32-CK -->.
+        Opt-in CK <code>--fuse-grids</code> saves up to <strong>+29.6%</strong> (RTX) / <strong>+24.5%</strong> (Iris) on small G-link grids (<code>clustered@32</code>), and 0–3% on faster strategies (except RTX <code>block@32</code> S-atom-fx +8.2%)<!-- claim:FUSE-I-C32 --><!-- claim:FUSE-I-NULL -->.
+      </p>
+      <h3>Choosing the P2G strategy</h3>
+      <p>
+        Strategy choice now matters on <em>both</em> GPUs: on Iris Xe, S-atom-fx wins all 16 cells with the variant flipping by scene (subgroup-merged wins <code>block</code>/<code>clustered</code>/<code>jelly</code>, direct wins <code>uniform</code>); on RTX 3050, S-atom-fx wins 7 cells, float S-atom wins 5, and G-link wins 4 (up to <strong>2.74×</strong> over G-link)<!-- claim:SELECT-I-WINS --><!-- claim:GAIN-R-C128-Q -->.
+        <code>--strategy select</code> times 5 candidates on Iris Xe and 6 on RTX 3050 (excluding <code>--fuse-grids</code>) at start-up and stays within 5% of the best fixed candidate in
+        <strong>10/12</strong> Iris Xe cases<!-- claim:SELECT-I-TTY --> and <strong>12/16</strong> RTX 3050 cases<!-- claim:SELECT-R --> (<code>Sel / own pick</code> 0.96–1.07× Iris, 0.93–1.06× RTX).
+        Start-up probing amortizes to 5% only after <strong>2,847–22,881</strong> GPU substeps (3,721–29,981 wall) on Iris Xe<!-- claim:BREAK-I-TTY -->
+        and <strong>3,904–15,608</strong> GPU (4,417–22,473 wall) on RTX 3050<!-- claim:BREAK-R -->.
+        This timing selector replaces the proposal's statistics rule with frozen thresholds, and it does not switch strategy mid-run.
+      </p>
+      </div>
+
+      <div class="figure-pair">
+        <figure data-chart="pass-breakdown">
+          <div class="plate">
+            <img
+              src="assets/pass-breakdown.svg"
+              alt="Stacked bar chart of median GPU pass times (clear_grid, material, p2g, grid_update, g2p) at 64³ with G-link on Intel Iris Xe and RTX 3050 Laptop, highlighting P2G at 56% to 91% of total pass time.">
+          </div>
+          <figcaption>
+            <b>Figure 5.</b> <strong>Where substep time goes (64³, G-link).</strong>
+            P2G accounts for 71% / 56% (Q / CK) on Iris Xe <code>uniform</code><!-- claim:PASS-I-U64-Q --><!-- claim:PASS-I-U64-CK -->
+            and 91% / 82% on RTX 3050 <code>clustered</code><!-- claim:PASS-R-C64-Q --><!-- claim:PASS-R-C64-CK -->.
+          </figcaption>
+        </figure>
+
+        <figure data-chart="p2g-strategies">
+          <div class="plate">
+            <img
+              src="assets/p2g-strategies.svg"
+              alt="Log-scale comparison of median completed GPU time per substep for G-link, G-coop (W=32), S-atom, S-atom-fx (merged), and S-atom-fx (direct) across clustered 32³, uniform 64³, clustered 64³, and clustered 128³ on Intel Iris Xe and RTX 3050 Laptop.">
+          </div>
+          <figcaption>
+            <b>Figure 6.</b> <strong>Effect of P2G strategy on whole-substep time.</strong>
+            On Iris Xe (no FP32 S-atom<!-- claim:ATOM -->), S-atom-fx merged wins clustered scenes while direct wins uniform.
+            On RTX 3050, S-atom-fx, S-atom, and G-link split wins across scenes and kernels<!-- claim:SELECT-I-WINS -->.
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption><b>Table 3.</b> Before vs After performance engineering (NVIDIA grid placement &amp; P2G strategies)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hardware &amp; Case</th>
+              <th scope="col">Kernel</th>
+              <th scope="col">Before (ms)</th>
+              <th scope="col">After (ms)</th>
+              <th scope="col" class="num">P2G Speedup</th>
+              <th scope="col" class="num">Substep Speedup</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">RTX 3050 · <code>uniform@64</code> (PR #51 grid fix)</th>
+              <td><span class="badge-q">Q</span></td>
+              <td>Suballoc S-atom-fx: 1.497<!-- claim:MEM-R-PASSES --></td>
+              <td>Dedicated grid: 0.787<!-- claim:MEM-R-PASSES --></td>
+              <td class="num pos">2.23× (1.102→0.495)<!-- claim:MEM-R-PASSES --></td>
+              <td class="num pos">1.90×<!-- claim:MEM-R-PASSES --></td>
+            </tr>
+            <tr>
+              <th scope="row">Iris Xe · <code>clustered@32</code></th>
+              <td><span class="badge-ck">CK</span></td>
+              <td>G-link: 0.7485<!-- claim:STRAT-I-C32 --></td>
+              <td>S-atom-fx (merged): 0.3718<!-- claim:STRAT-I-C32 --></td>
+              <td class="num pos">2.582×<!-- claim:GAIN-I-FX-C32-CK --></td>
+              <td class="num pos">2.013×<!-- claim:GAIN-I-FX-C32-CK --></td>
+            </tr>
+            <tr>
+              <th scope="row">Iris Xe · <code>uniform@128</code></th>
+              <td><span class="badge-q">Q</span></td>
+              <td>G-link: 15.9117<!-- claim:STRAT-I-U128 --></td>
+              <td>S-atom-fx (direct): 8.2885<!-- claim:STRAT-I-U128 --></td>
+              <td class="num pos">3.215×<!-- claim:GAIN-I-FX-U128-Q --></td>
+              <td class="num pos">1.920×<!-- claim:GAIN-I-FX-U128-Q --></td>
+            </tr>
+            <tr>
+              <th scope="row">RTX 3050 · <code>clustered@64</code></th>
+              <td><span class="badge-q">Q</span></td>
+              <td>G-link: 2.1518<!-- claim:STRAT-R-C64 --></td>
+              <td>S-atom-fx (merged): 0.8196<!-- claim:STRAT-R-C64 --></td>
+              <td class="num pos">3.187×<!-- claim:GAIN-R-C64-Q --></td>
+              <td class="num pos">2.626×<!-- claim:GAIN-R-C64-Q --></td>
+            </tr>
+            <tr>
+              <th scope="row">RTX 3050 · <code>clustered@128</code></th>
+              <td><span class="badge-q">Q</span></td>
+              <td>G-link: 8.7887<!-- claim:STRAT-R-C128 --></td>
+              <td>S-atom: 3.2030<!-- claim:STRAT-R-C128 --></td>
+              <td class="num pos">3.532×<!-- claim:GAIN-R-C128-Q --></td>
+              <td class="num pos">2.744×<!-- claim:GAIN-R-C128-Q --></td>
+            </tr>
+            <tr>
+              <th scope="row">RTX 3050 · <code>clustered@128</code></th>
+              <td><span class="badge-ck">CK</span></td>
+              <td>G-link: 7.2301<!-- claim:STRAT-R-C128 --></td>
+              <td>S-atom: 2.6944<!-- claim:STRAT-R-C128 --></td>
+              <td class="num pos">4.375×<!-- claim:GAIN-R-C128-CK --></td>
+              <td class="num pos">2.683×<!-- claim:GAIN-R-C128-CK --></td>
+            </tr>
+            <tr>
+              <th scope="row">RTX 3050 · <code>uniform@64</code></th>
+              <td><span class="badge-q">Q</span> / <span class="badge-ck">CK</span></td>
+              <td>G-link: 1.2184 / 1.0546<!-- claim:STRAT-R-U64 --></td>
+              <td>Q S-atom-fx-dir 0.7796 / CK S-atom 1.2471<!-- claim:STRAT-R-U64 --></td>
+              <td class="num"><span class="pos">1.942×</span> / <span class="neg">0.774×<!-- claim:GAIN-R-U64-Q --><!-- claim:GAIN-R-U64-CK --></span></td>
+              <td class="num"><span class="pos">1.563×</span> / <span class="neg">0.846×<!-- claim:GAIN-R-U64-Q --><!-- claim:GAIN-R-U64-CK --></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Honest limitations + links to repo, video, report, cited paper -->
+    <section id="limitations" class="section" aria-labelledby="lim-heading">
+      <h2 id="lim-heading">Limitations and links</h2>
+      <div class="limits">
+        <div>
+          <h3>Limitations and mixed results</h3>
+          <ul class="limitation-list">
+            <li>
+              <strong>Q overtakes CK on uniform grids &amp; Iris 128³ at best strategy:</strong> Once each kernel uses its best strategy, Q beats CK on every <code>uniform</code> grid (32³–128³, Q/CK 0.63–0.98×) and Iris Xe <code>clustered@128</code> (0.86×)<!-- claim:BEST-I-U128 --><!-- claim:BEST-I-C128 --><!-- claim:BEST-R-U64 -->, because atomic scatter speeds up Q's 27-node stencil more than CK's two 8-node grids while CK pays 2× <code>clear_grid</code> and <code>grid_update</code> (plus int32→float dequantization)<!-- claim:PASS-BEST-WHY -->.
+            </li>
+            <li>
+              <strong>Mixed energy conservation:</strong> CK drifts less than Q in the contact-free cantilever at 32³
+              (−0.077% vs −0.188%<!-- claim:ENERGY-BEAM-32 -->) and 64³ (−0.041% vs −0.065%<!-- claim:ENERGY-BEAM-64 -->),
+              slightly more at 128³ (−0.044% vs −0.033%<!-- claim:ENERGY-BEAM-128 -->), and loses more kinetic energy on
+              impacts—even at a symmetry plane (<code>jelly-collide</code> mirror: 32³ CK 9.17% vs Q 7.01%<!-- claim:ENERGY-MIRROR-32 -->;
+              64³ CK 6.65% vs Q 4.78%<!-- claim:ENERGY-MIRROR-64 -->).
+            </li>
+            <li>
+              <strong>Dynamic-scene selector misses &amp; long break-even:</strong> With dedicated grid memory, the earlier RTX <code>block@32</code> CK miss is gone (0.957×), but <code>--strategy select</code> still misses dynamic scenes whose initial state differs from later phases: RTX <code>jelly@32</code> Q (1.137×) &amp; CK (1.167×), RTX <code>uniform@128</code> Q (1.126×), and Iris <code>block@32</code> Q (1.133×)<!-- claim:SELECT-MISS -->. Break-even takes 2,847–22,881 (Iris) / 3,904–15,608 (RTX) GPU substeps<!-- claim:BREAK-I-TTY --><!-- claim:BREAK-R -->.
+            </li>
+            <li>
+              <strong>Pre-fix RTX viewer lower bounds &amp; 262k-particle viewer:</strong> RTX 3050 viewer frame rates were not re-measured after PR #51 (conservative lower bounds); at 128³ (262,144 particles), only <code>clustered</code> with S-atom exceeded 30 fps (37.6–43.1 fps), while <code>uniform</code> peaked at 22.4 fps<!-- claim:VIEW-R-LARGE -->.
+            </li>
+            <li>
+              <strong>Reduced physics scope &amp; session drift:</strong> Implements compressible neo-Hookean elasticity with slip walls and a pinned plane (no plasticity, fracture, or G2P2G). Absolute times vary 5–10% across sessions on both laptops (all comparisons are within-session<!-- claim:PROTO -->).
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Links and references</h3>
+          <ul class="resource-list">
+            <li>
+              <span class="resource-label">Source Code &amp; Reproducible Benchmarks</span>
+              <a href="https://github.com/ilcubo/cg-proj">github.com/ilcubo/cg-proj</a>
+              (C++23, Vulkan 1.3, GLSL, raw measurements in <code>docs/results/</code>)
+            </li>
+            <li>
+              <span class="resource-label">Research Anchor (SIGGRAPH 2025)</span>
+              <a href="https://doi.org/10.1145/3731155">doi.org/10.1145/3731155</a> —
+              Liu, Wang, Li, <em>CK-MPM: A Compact-Kernel Material Point Method</em>, ACM TOG 44(4), 2025
+            </li>
+            <li>
+              <span class="resource-label">Technical Report (PDF)</span>
+              <a href="https://github.com/ilcubo/cg-proj/releases/download/v1.1.1/ckmpm-1.1.1-report.pdf">ckmpm-1.1.1-report.pdf</a>
+            </li>
+            <li>
+              <span class="resource-label">Demo &amp; Walkthrough Video</span>
+              <span class="todo">TODO(team): link</span>
+            </li>
+            <li>
+              <span class="resource-label">AI-Use Disclosure</span>
+              <a href="https://github.com/ilcubo/cg-proj/blob/main/docs/ai-use-log.md">docs/ai-use-log.md</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Each member's role -->
+    <section id="team" class="section" aria-labelledby="team-heading">
+      <h2 id="team-heading">Team</h2>
+      <p class="section-lead">
+        2110479 Computer Graphics term project. Contributions are tracked through commits.
+      </p>
+      <ul class="team-list">
+        <li><b>Korapat Phukitirat</b> <span class="team-id">6730007221</span><span class="team-role">Vulkan Core &amp; Profiling</span><br>Vulkan core, GPU resources, synchronization and profiling.</li>
+        <li><b>Jeerabhat Supapinit</b> <span class="team-id">6733035321</span><span class="team-role">MPM Equations &amp; Transfer</span><br>MPM equations, transfer kernels and the P2G strategy selector.</li>
+        <li><b>Pisitpong Duangkaeo</b> <span class="team-id">6730379721</span><span class="team-role">Reference, Evaluation &amp; QA</span><br>CPU reference, baseline qualification, evaluation and QA.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>ckmpm · 2110479 Computer Graphics</span>
+      <span>Every measurement traces to <code>deliverables/claims.md</code> &amp; <code>docs/results/</code></span>
+    </div>
+  </footer>
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/chart-data.js"></script>
+  <script src="assets/charts.js"></script>
+</body>
+</html>

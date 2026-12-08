@@ -1,0 +1,21 @@
+device: Intel(R) Iris(R) Xe Graphics (TGL GT2)
+driver: Intel open-source Mesa driver Mesa 26.3.1-arch1.3 (Vulkan 1.4.363)
+kernel: ck
+select: glink             0.368503 ms/substep (best of 3 rounds)
+select: gcoop (width 16)  1.134805 ms/substep (best of 1 rounds)
+select: gcoop (width 32)  1.065176 ms/substep (best of 1 rounds)
+select: satomfx (direct)  0.383717 ms/substep (best of 3 rounds)
+select: satomfx (merged)  0.383737 ms/substep (best of 3 rounds)
+select: overhead 147.473 ms GPU, 247.833 ms wall
+strategy: glink (selected)
+scene: uniform (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         1.0734         0.016772
+material           3.3418         0.052216
+p2g               20.8016         0.325024
+grid_update        1.2620         0.019719
+g2p                5.7282         0.089503
+ms/substep (GPU, whole batch): 0.513258
+wall ms (submit + wait, 64 substeps): 35.437
+simulated: 64 steps, 0.051713 s
+validation errors: 0

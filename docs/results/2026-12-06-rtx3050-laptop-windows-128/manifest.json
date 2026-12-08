@@ -20,8 +20,8 @@
     "float32_atomic_add": true,
     "placeholder_physics": false
   },
-  "binary": "W:\\Coding\\cg-proj\\ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe",
-  "command": "scripts/bench/run_bench.py --binary W:\\Coding\\cg-proj\\ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe --adapter 3050 --out-dir rtx3050-windows/bench-128 --blocks 5 --warmup 32 --min-gpu-ms 500 --cases uniform:128 clustered:128",
+  "binary": "ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe",
+  "command": "scripts/bench/run_bench.py --binary ckmpm-1.0.0-windows-x64\\bin\\ckmpm.exe --adapter 3050 --out-dir rtx3050-windows/bench-128 --blocks 5 --warmup 32 --min-gpu-ms 500 --cases uniform:128 clustered:128",
   "blocks": 5,
   "seed": 42,
   "warmup_steps": 32,

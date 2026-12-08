@@ -1,0 +1,12 @@
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+kernel: q
+strategy: satomfx (fixed-point scale 2^18, direct atomics)
+scene: clustered (65536 particles, 64 cells, dt 0.000404 s)
+(--no-pass-timers: per-pass times not measured)
+ms/substep (GPU, whole batch): 0.817517
+wall ms (submit + wait, 752 substeps): 624.668
+simulated: 752 steps, 0.303817 s
+fx_overflow: 0 node updates
+bench: diag-select/c64q_direct_rest/fixed_dedicated_all_2.json
+validation errors: 0

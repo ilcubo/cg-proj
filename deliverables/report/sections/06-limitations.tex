@@ -1,15 +1,11 @@
 \section{Limitations and Failure Cases}
 \label{sec:limitations}
 
-\begin{enumerate}
-  \item \textbf{\CK{} loses \scenename{uniform} $128^3$ on RTX~3050.} It is 2.7\% slower under \Glink{} because the doubled grid passes and $D_p$ in \passname{material} outweigh the cheaper \passname{p2g} (Section~\ref{sec:passes}). % claim:T-R-U128 BEST-R-U128 PASS-R-U128-Q PASS-R-U128-CK
-  \item \textbf{Strategy crossovers and hardware gaps.} \Gcoop{} ($W=32$) is slower than \Glink{} across $64^3$--$128^3$ on Iris Xe and for \CK{} on RTX~3050 (beating \Glink{} only for \Q{} on RTX~3050 \scenename{clustered} $64^3$, where \Satom{} still dominates), % claim:STRAT-I-U64 STRAT-I-C64 STRAT-I-C128 STRAT-R-U64 STRAT-R-C64 STRAT-R-C128
-  \Satom{} hurts \scenename{uniform} $64^3$ ($0.491$--$0.554\times$), % claim:GAIN-R-U64-Q GAIN-R-U64-CK
-  and Iris Xe lacks \code{shaderBufferFloat32AtomicAdd}. % claim:ATOM
-  \item \textbf{Systematic selector miss on \scenename{block} $32^3$ \CK{}.} On RTX~3050, \code{--strategy select} picked \Glink{} in 5/5 runs because its 8-step probes ran during free fall, when \Glink{} is faster. % claim:SELECT-MISS
-  Over the full run fixed \Satom{} wins ($0.0726$ vs.\ $0.0822$\,ms), so the selector ends 13.3\% slower. Short runs also do not repay the probe cost. % claim:SELECT-MISS BREAK-I-TTY BREAK-R
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+  \item \textbf{\Q{} overtakes \CK{} on \scenename{uniform} grids and Iris $128^3$ at best strategy.} With each kernel at its best strategy, \Q{} beats \CK{} on every \scenename{uniform} grid (\Q{}/\CK{} $0.63$--$0.98\times$) and Iris \scenename{clustered} $128^3$ ($0.86\times$), because atomics help \Q{}'s 27-node stencil more while \CK{} pays doubled grid clear/update costs (Section~\ref{sec:passes}). % claim:BEST-I-U64 BEST-I-C128 BEST-I-U128 BEST-R-U64 BEST-R-U128 PASS-BEST-WHY
+  \item \textbf{Strategy regressions and hardware gaps.} \Gcoop{} ($W=32$) is slower than \Glink{} across $64^3$--$128^3$ on Iris Xe and for \CK{} on RTX~3050; on RTX \scenename{uniform} $128^3$ both \Satom{} and \Satomfx{} lose to \Glink{}; and Iris Xe lacks \code{shaderBufferFloat32AtomicAdd}. % claim:STRAT-I-U64 STRAT-I-C128 STRAT-R-U128 ATOM
+  \item \textbf{Dynamic-scene selector misses and long break-even.} After the grid fix, the earlier RTX \scenename{block} $32^3$ \CK{} miss vanished ($0.957\times$), but start-up probing still misses dynamic scenes whose initial state differs from later phases (Table~\ref{tab:selector}: RTX \scenename{jelly} $32^3$ $1.137$--$1.167\times$, RTX \scenename{uniform} $128^3$ \Q{} $1.126\times$, Iris \scenename{block} $32^3$ \Q{} $1.133\times$). Without online re-probing, short runs do not repay the probe cost. % claim:SELECT-MISS BREAK-I-TTY BREAK-R
   \item \textbf{Mixed energy dissipation.} \CK{} dissipates more energy in impacts and slightly more on the $128^3$ cantilever (Section~\ref{sec:accuracy}). % claim:ENERGY-BEAM-128 ENERGY-IMPACT-BLOCK ENERGY-IMPACT-JELLY
-  \item \textbf{Partly real-time at 262,144 particles.} At $128^3$ only \scenename{clustered} with \Satom{} exceeds 30\,fps (Section~\ref{sec:viewer}). % claim:VIEW-R-LARGE
-  \item \textbf{Architectural bounds.} Our solver uses dense grids, omits G2P2G fusion, places barriers between each staggered-grid pair in \passname{clear_grid}, \passname{p2g}, and \passname{grid_update}, % claim:RDC-CK
-  keeps linked-list insertion in \code{material.comp}, and tests two laptops (one OS/driver each, desktop apps open on Windows).
+  \item \textbf{Pre-fix RTX viewer lower bounds and $128^3$ frame rate.} RTX~3050 viewer fps were not re-measured after PR~\#51 (making them conservative lower bounds); at $128^3$, only \scenename{clustered} with \Satom{} exceeded 30\,fps (Section~\ref{sec:viewer}). % claim:VIEW-R-LARGE
+  \item \textbf{Architectural and measurement bounds.} Our solver uses dense grids, omits G2P2G fusion, keeps linked-list insertion in \code{material.comp}, and tests two laptops (5\%--10\% between-session clock/power drift; ratios are strictly within-session). The driver mechanism behind NVIDIA's 48$\to$64\,MiB VMA block-size step (hypothesized GPU page-size or L2/TLB behavior) was not verified with Nsight. % claim:PROTO MEM-R-SWEEP
 \end{enumerate}

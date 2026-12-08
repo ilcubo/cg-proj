@@ -1,5 +1,10 @@
 # RTX 3050 Laptop (Windows): P2G strategy and kernel benchmark
 
+> **Superseded (timings):** grid placement bias — see
+> [`2026-12-08-rtx3050-laptop-windows-final`](../2026-12-08-rtx3050-laptop-windows-final/)
+> and [`docs/methods/gpu-memory.md`](../../methods/gpu-memory.md). Correctness
+> checks (selftest, GPU vs CPU) remain valid.
+
 The second target GPU of the spec, measured with the same protocol as the
 Intel Iris Xe run
 ([`../2026-12-05-intel-iris-xe-linux-validated/`](../2026-12-05-intel-iris-xe-linux-validated/)).

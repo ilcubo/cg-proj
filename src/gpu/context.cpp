@@ -332,13 +332,28 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
   volkLoadDevice(ctx->device_);
   vkGetDeviceQueue(ctx->device_, ctx->queue_family_, 0, &ctx->queue_);
 
+  VkPhysicalDeviceSubgroupProperties subgroup{};
+  subgroup.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES;
   VkPhysicalDeviceDriverProperties driver{};
   driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+  driver.pNext = &subgroup;
   VkPhysicalDeviceProperties2 props{};
   props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
   props.pNext = &driver;
   vkGetPhysicalDeviceProperties2(ctx->physical_device_, &props);
+  constexpr VkSubgroupFeatureFlags kMergeOps =
+      VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_BALLOT_BIT |
+      VK_SUBGROUP_FEATURE_ARITHMETIC_BIT |
+      VK_SUBGROUP_FEATURE_SHUFFLE_RELATIVE_BIT;
+  ctx->subgroup_merge_ =
+      (subgroup.supportedStages & VK_SHADER_STAGE_COMPUTE_BIT) != 0U &&
+      (subgroup.supportedOperations & kMergeOps) == kMergeOps;
   ctx->device_name_ = props.properties.deviceName;
+  // NVIDIA: a grid suballocated in VMA's first (32 MiB) block made p2g/g2p
+  // ~2x slower on an RTX 3050; on Intel (Iris Xe) a dedicated grid was 2-6 %
+  // slower at 32^3 instead. docs/methods/gpu-memory.md.
+  constexpr uint32_t kVendorNvidia = 0x10DE;
+  ctx->dedicated_grid_ = props.properties.vendorID == kVendorNvidia;
   ctx->driver_info_ = std::format(
       "{} {} (Vulkan {}.{}.{})", driver.driverName, driver.driverInfo,
       VK_API_VERSION_MAJOR(props.properties.apiVersion),

@@ -41,7 +41,7 @@ A one-step cross-check against the authors' float64 Python/Taichi demo~\cite{liu
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{../../deliverables/figures/pipeline.pdf}
+  \includegraphics[width=0.84\textwidth]{../../deliverables/figures/pipeline.pdf}
   \caption{\Glink{} Vulkan~1.3 compute pipeline and storage buffers for \Q{} (1 grid) and \CK{} (2 staggered grids $+$ and $-$), followed by the viewer position-buffer handoff.} % claim:PIPE KERNEL
   \Description{Pipeline diagram showing the five compute passes clear_grid, material, p2g, grid_update, and g2p for Q on one grid and CK on two staggered grids, followed by the points render pass.}
   \label{fig:pipeline}
@@ -55,21 +55,25 @@ timing benchmarks pass \code{--no-pass-timers} so only whole batches are timed. 
 
 Headless RenderDoc captures on Iris Xe (\scenename{clustered} $64^3$, 65,536 particles, $65^3$ nodes/grid, 16 substeps) confirm 80 dispatches and 80 barriers for \Q{} (4,292 grid / 1,024 particle workgroups) % claim:RDC-Q
 and 128 dispatches and 128 barriers for \CK{}. % claim:RDC-CK
-Every dispatch is preceded by a conservative global compute barrier (storage write $\to$ storage read/write), serializing even \CK{}'s independent staggered-grid pairs (\passname{clear_grid}, \passname{p2g}, \passname{grid_update}); the viewer adds a compute-to-vertex barrier before drawing sphere impostors from \passname{px[]}. % claim:PIPE RDC-CK
+Every dispatch is preceded by a conservative global compute barrier (storage write $\to$ storage read/write), serializing even \CK{}'s independent staggered-grid pairs (\passname{clear_grid}, \passname{p2g}, \passname{grid_update}); opt-in \code{--fuse-grids} dispatches both grids together using the workgroup ID, reducing \CK{} to 80 dispatches and 80 barriers like \Q{} (Section~\ref{sec:perfeng}). % claim:PIPE RDC-CK RDC-CK-FUSED
+On NVIDIA (\code{vendorID == 0x10DE}), \passname{grid[]} receives a dedicated \code{VkDeviceMemory} allocation (\code{grid memory: dedicated}) to avoid a 32\,MiB VMA suballocation slowdown; Intel GPUs keep suballocation (Section~\ref{sec:perfeng}). % claim:SATOMFX MEM-R-PERBUF MEM-I-COUNTER
+The viewer adds a compute-to-vertex barrier before drawing sphere impostors from \passname{px[]}. % claim:PIPE
 Because default sync validation ignores shader storage-buffer accesses, we additionally verified with \code{syncval_shader_accesses_heuristic} enabled and cross-checked every pass against the CPU reference.
 
 \subsection{P2G Transfer Strategies and Selector}
 \label{sec:strategies}
 
-All four strategies share \passname{pA[]} from \code{material.comp} and identical weights, differing only in FP32 reduction order:
-\begin{itemize}\sloppy
+All five strategies share \passname{pA[]} from \code{material.comp} and identical weights, differing only in reduction order (or fixed-point quantization):
+\begin{itemize}\sloppy\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
   \item \textbf{\Glink{} (baseline):} Per-cell linked lists built in \passname{material}; each node thread walks 27 (\Q{}) or 8 per grid (\CK{}) neighbor cells. % claim:KERNEL
-  \item \textbf{\Gcoop{} (cooperative gather):} Contiguous bins (\passname{bins_clear}, \passname{bins_count}, three-level Blelloch scan \passname{bins_scan}, \passname{bins_fill}) followed by a 3D $W$-thread workgroup/node dispatch with empty-node fast exit and shared-memory reduction. Width $W$ uses per-width shaders (replacing SPIR-V \code{LocalSizeId}, rejected on older Ubuntu validation layers); benchmarks pin \Gcoop{} to $W=32$ while runtime defaults are $W=32$ (\Q{}) and $W=16$ (\CK{}). % claim:WIDTH
+  \item \textbf{\Gcoop{} (cooperative gather):} Contiguous bins (\passname{bins_clear}, \passname{bins_count}, three-level Blelloch scan \passname{bins_scan}, \passname{bins_fill}) followed by a 3D $W$-thread workgroup/node dispatch with empty-node fast exit and shared-memory reduction. Width $W$ uses per-width shaders (replacing SPIR-V \code{LocalSizeId}, rejected on older Ubuntu validation layers); benchmarks test $W=16$ (\code{gcoop16}) and $W=32$ (\code{gcoop}), with runtime defaults $W=32$ (\Q{}) and $W=16$ (\CK{}). % claim:WIDTH
   \item \textbf{\Gcser{} (contiguous bins, serial per node; ablation):} \Gcoop{}'s contiguous bins with one thread per node, isolating bin layout from workgroup cooperation.
-  \item \textbf{\Satom{} (scatter atomics):} One thread/particle FP32 \code{atomicAdd} into \passname{grid[]} (both \CK{} grids in one dispatch), requiring \code{VK_EXT_shader_atomic_float} and \code{shaderBufferFloat32AtomicAdd} (\code{false} on Iris Xe despite extension advertisement; \code{true} on RTX~3050). % claim:ATOM
+  \item \textbf{\Satom{} (FP32 scatter atomics):} One thread/particle FP32 \code{atomicAdd} into \passname{grid[]} (both \CK{} grids in one dispatch), requiring \code{VK_EXT_shader_atomic_float} and \code{shaderBufferFloat32AtomicAdd} (\code{false} on Iris Xe; \code{true} on RTX~3050). % claim:ATOM
+  \item \textbf{\Satomfx{} (int32 fixed-point scatter):} Particle scatter using standard \code{int32} \code{atomicAdd} at scale $2^{18}$ (step $3.8\times 10^{-6}$, range $\pm 8{,}192$/component, with overflow counter and int32$\to$FP32 conversion in \passname{grid_update}), so it runs on GPUs without FP32 atomics (Iris Xe) and is bitwise reproducible. % claim:SATOMFX FX-BITWISE FX-OVERFLOW
+  Its default \emph{merged} variant subgroup-combines lanes sharing a stencil before issuing atomics; \emph{direct} (\code{--fx-no-subgroup}) issues one atomic per lane and node. To guarantee identical results between merged and direct on NVIDIA (whose compiler otherwise fused $A_p d_{ip}$ into FMAs in only one pipeline), the shader writes that matrix-vector product out as explicit column $\times$ scalar sums with \code{precise}. % claim:FX-BITWISE
 \end{itemize}
-The start-up selector (\code{--strategy select}) builds candidate simulators (\Glink{}, \Gcoop{} $W=16$/$32$, plus \Satom{} where supported), runs an untimed warm-up, times interleaved 8-substep GPU probes, % claim:WIDTH SELECT-I-TTY SELECT-R SELECT-MISS
-prunes slow candidates, and resets the winner.
+The start-up selector (\code{--strategy select}) builds candidate simulators (\Glink{}, \Gcoop{} $W=16$/$32$, \Satom{} where supported, plus \Satomfx{} direct and merged when subgroup arithmetic/ballot are supported---5 candidates on Iris Xe, 6 on RTX~3050), runs an untimed warm-up, times interleaved 8-substep GPU probes, % claim:WIDTH SELECT-I-TTY SELECT-R SELECT-MISS
+prunes slow candidates, and resets the winner (it does not choose \code{--fuse-grids}).
 
 \subsection{Double-Precision CPU Reference}
 \label{sec:cpuref}

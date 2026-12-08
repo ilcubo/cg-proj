@@ -1,5 +1,11 @@
 # Viewer at 1080p: render vs simulation cost (Iris Xe)
 
+> **Note (RTX 3050 rows):** the RTX 3050 viewer frame rates in this directory
+> were measured before the NVIDIA dedicated-grid fix
+> ([`2026-12-08-rtx3050-laptop-windows-final`](../2026-12-08-rtx3050-laptop-windows-final/),
+> [`docs/methods/gpu-memory.md`](../../methods/gpu-memory.md)) and are
+> conservative lower bounds.
+
 Spec section 8 wants rendering timed separately from simulation, and section 9
 a real-time viewer (>= 30 fps at 1080p, 65,536 particles, 8 substeps/frame; the
 target is stated for the RTX 3050).

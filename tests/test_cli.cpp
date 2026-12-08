@@ -196,6 +196,7 @@ TEST_CASE("parse_cli: run-only options without --run are errors naming them") {
         std::vector<std::string_view>{"--check-every", "50"},
         std::vector<std::string_view>{"--trace", "t.csv"},
         std::vector<std::string_view>{"--no-pass-timers"},
+        std::vector<std::string_view>{"--fuse-grids"},
         std::vector<std::string_view>{"--renderdoc-capture"}}) {
     CAPTURE(args[0]);
     const auto r = ckmpm::parse_cli(args);
@@ -230,6 +231,13 @@ TEST_CASE("parse_cli: --no-pass-timers turns pass timers off") {
   const auto r = parse({"--run", "--no-pass-timers"});
   REQUIRE(r.has_value());
   CHECK_FALSE(r->pass_timers);
+}
+
+TEST_CASE("parse_cli: --fuse-grids is off by default, on with --run") {
+  CHECK_FALSE(parse({"--run"})->fuse_grids);
+  const auto r = parse({"--run", "--fuse-grids"});
+  REQUIRE(r.has_value());
+  CHECK(r->fuse_grids);
 }
 
 TEST_CASE("parse_cli: --renderdoc-capture is off by default, on with --run") {
@@ -394,4 +402,37 @@ TEST_CASE("parse_size: WxH, even, in [16, 8192]") {
   CHECK_FALSE(ckmpm::parse_size("15x16"));
   CHECK_FALSE(ckmpm::parse_size("16x8194"));
   CHECK_FALSE(ckmpm::parse_size("-16x16"));
+}
+
+TEST_CASE("parse_cli: --strategy satomfx with its options") {
+  const auto r = parse({"--run", "--strategy", "satomfx"});
+  REQUIRE(r.has_value());
+  CHECK(r->strategy == ckmpm::Strategy::SAtomFx);
+  CHECK(r->fx_scale_log2 == ckmpm::kDefaultFxScaleLog2);
+  CHECK(r->fx_subgroup);
+
+  const auto s = parse({"--run", "--strategy", "satomfx", "--fx-scale-log2",
+                        "20", "--fx-no-subgroup"});
+  REQUIRE(s.has_value());
+  CHECK(s->fx_scale_log2 == 20);
+  CHECK_FALSE(s->fx_subgroup);
+}
+
+TEST_CASE("parse_cli: S-atom-fx options need --strategy satomfx") {
+  const auto scale = parse({"--run", "--fx-scale-log2", "20"});
+  REQUIRE_FALSE(scale.has_value());
+  CHECK(scale.error().find("--fx-scale-log2") != std::string::npos);
+  const auto direct =
+      parse({"--run", "--strategy", "satom", "--fx-no-subgroup"});
+  REQUIRE_FALSE(direct.has_value());
+  CHECK(direct.error().find("--fx-no-subgroup") != std::string::npos);
+}
+
+TEST_CASE("parse_cli: --fx-scale-log2 rejects values outside [8, 28]") {
+  for (const char* bad : {"7", "29", "0", "x"}) {
+    CAPTURE(bad);
+    CHECK_FALSE(
+        parse({"--run", "--strategy", "satomfx", "--fx-scale-log2", bad})
+            .has_value());
+  }
 }

@@ -10,6 +10,7 @@ written here.
 |---|---|
 | [mpm-equations.md](mpm-equations.md) | The equations both kernels implement (Q and CK), material, walls, time step; deviations from the paper and the authors' code |
 | [sim-base.md](sim-base.md) | Buffer layout, pass order, timers; how to add a pass, buffer or scene |
+| [gpu-memory.md](gpu-memory.md) | VMA buffer placement; why the grid buffer has its own allocation on NVIDIA |
 | [p2g-strategies.md](p2g-strategies.md) | G-link, G-coop, G-cser, S-atom; memory; G-coop width ablation and default (CK 16, Q 32); the init-time selector (`--strategy select`) |
 | [scenes.md](scenes.md) | The procedural scenes and their parameters |
 

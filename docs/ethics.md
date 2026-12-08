@@ -11,7 +11,7 @@ All AI-generated code and text were reviewed and gated by human team members and
 - **Correctness and validation checks:** GPU simulations were checked against the single-thread FP64 `CpuReference` (`--check-every`), headless RenderDoc command captures, and Khronos Vulkan validation with synchronization validation (including `syncval_shader_accesses_heuristic`).
 - **Bugs caught and corrected:** Human review and testing uncovered and fixed concrete AI-generated errors, including missing velocity zeroing and clamp counting in `CpuReference`, strict rather than inclusive slip-wall inequalities on quadratic boundary nodes, missing warm-up probing in the initial strategy selector, and SPIR-V `LocalSizeId` rejections on older validation layers.
 - **Claims discipline:** Numerical claims in deliverables trace back to [`deliverables/claims.md`](../deliverables/claims.md), which was independently verified against raw JSON/CSV logs under `docs/results/`.
-- **Team accountability:** `TODO(team): Confirm each member can explain all submitted code and sign off on final AI-use log review checkboxes.`
+- **Team accountability:** Every entry in the AI-use log was reviewed and approved by Jeerabhat on 2026-12-08, and each team member is responsible for being able to explain the submitted code.
 
 ## 2. Third-Party Software, Fonts, and Attribution
 
@@ -34,7 +34,7 @@ Every third-party library and font bundled, fetched, or consulted is inventoried
 Notes on attribution and licensing:
 - **Anchor code attribution:** The authors' CK-MPM repository (`Simulation-Intelligence/CK-MPM`, Apache-2.0, consulted at commit `548f76651e5317e1dea692677eefcacc9d2dea92`) was read for equation verification and executed standalone during the one-step Python/Taichi cross-check; it is not vendored into this repository.
 - **System graphics stack:** The system Vulkan loader and GPU drivers on user machines retain their respective vendor/system licenses.
-- **Project license:** `TODO(team): Choose and add the repository LICENSE file after coursework grading/team agreement.`
+- **Project license:** No licence has been chosen yet, so all rights are reserved. The team will decide on a licence after grading. Third-party components keep their own licences listed above.
 
 ## 3. Datasets, Assets, and Privacy
 

@@ -1,0 +1,26 @@
+> ckmpm.exe --run --scene uniform --cells 32 --kernel q --strategy select --steps 64 --require-validation --adapter 3050
+device: NVIDIA GeForce RTX 3050 Laptop GPU
+driver: NVIDIA 610.91 (Vulkan 1.4.341)
+grid memory: dedicated (docs/methods/gpu-memory.md)
+kernel: q
+select: glink             0.189400 ms/substep (best of 1 rounds)
+select: gcoop (width 16)  0.458068 ms/substep (best of 1 rounds)
+select: gcoop (width 32)  0.370848 ms/substep (best of 1 rounds)
+select: satom             0.174380 ms/substep (best of 1 rounds)
+select: satomfx (direct)  0.096032 ms/substep (best of 3 rounds)
+select: satomfx (merged)  0.095792 ms/substep (best of 3 rounds)
+select: overhead 63.087 ms GPU, 155.859 ms wall
+strategy: satomfx (fixed-point scale 2^18, subgroup merge) (selected)
+scene: uniform (16384 particles, 32 cells, dt 0.000808 s)
+pass             total ms       ms/substep
+clear_grid         0.3064         0.004788
+material           1.1391         0.017798
+p2g                3.9055         0.061024
+grid_update        0.2836         0.004432
+g2p                1.5206         0.023760
+ms/substep (GPU, whole batch): 0.112870
+wall ms (submit + wait, 64 substeps): 9.220
+simulated: 64 steps, 0.051713 s
+fx_overflow: 0 node updates
+validation errors: 0
+exit=0

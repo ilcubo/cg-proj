@@ -325,7 +325,8 @@ bool check_select(GpuContext& ctx) {
   const SimParams params{};
   const ParticleState initial = make_scene(params, "block");
   StrategySelection sel = select_strategy(ctx, params, initial);
-  const auto candidates = selection_candidates(ctx.float32_atomic_add());
+  const auto candidates =
+      selection_candidates(ctx.float32_atomic_add(), ctx.subgroup_merge());
   bool winner_is_candidate = false;
   bool probes_finite = sel.probes.size() == candidates.size();
   for (size_t i = 0; i < sel.probes.size() && probes_finite; ++i) {
@@ -333,9 +334,11 @@ bool check_select(GpuContext& ctx) {
     probes_finite = std::isfinite(probe.ms_per_substep) &&
                     probe.ms_per_substep > 0.0 && probe.rounds >= 1 &&
                     probe.choice.strategy == candidates[i].strategy &&
-                    probe.choice.coop_width == candidates[i].coop_width;
+                    probe.choice.coop_width == candidates[i].coop_width &&
+                    probe.choice.fx_subgroup == candidates[i].fx_subgroup;
     winner_is_candidate |= probe.choice.strategy == sel.choice.strategy &&
-                           probe.choice.coop_width == sel.choice.coop_width;
+                           probe.choice.coop_width == sel.choice.coop_width &&
+                           probe.choice.fx_subgroup == sel.choice.fx_subgroup;
   }
   const ParticleState reset = sel.sim->download();
   const bool is_reset = reset.step == 0 && reset.x == initial.x;
@@ -344,9 +347,11 @@ bool check_select(GpuContext& ctx) {
   const bool ok = probes_finite && winner_is_candidate && is_reset &&
                   validity.finite && sel.gpu_ms > 0.0;
   std::println(
-      "select: chose {} (width {}), {} probes, reset={} gpu_ms={:.1f} ({})",
+      "select: chose {} (width {}, fx_subgroup {}), {} probes, reset={} "
+      "gpu_ms={:.1f} ({})",
       static_cast<int>(sel.choice.strategy), sel.choice.coop_width,
-      sel.probes.size(), is_reset, sel.gpu_ms, ok ? "PASS" : "FAIL");
+      sel.choice.fx_subgroup, sel.probes.size(), is_reset, sel.gpu_ms,
+      ok ? "PASS" : "FAIL");
   return ok;
 }
 

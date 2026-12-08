@@ -85,7 +85,7 @@ void main() {
     }
   }
   if (clamped) {
-    atomicAdd(counters[1], 1u);
+    atomicAdd(counters[kCounterClamps], 1u);
   }
 
   px[p] = vec4(x_new, 0.0);

@@ -37,13 +37,18 @@ struct Options {
   // strategy and scene).
   bool run = false;  // --run: headless simulation run, then exit
   Kernel kernel = Kernel::Quadratic;    // --kernel q|ck
-  Strategy strategy = Strategy::GLink;  // --strategy glink|gcoop|gcser|satom
+  Strategy strategy = Strategy::GLink;  // --strategy glink|...|satomfx
   // --strategy select (--run only): pick the strategy at start-up by timing
   // each candidate (select_strategy); `strategy` is then ignored.
   bool select_strategy = false;
   // --coop-width <n>: G-coop threads per node (8, 16, 32, 64 or 128; needs
   // --strategy gcoop). Unset: default_coop_width(kernel).
   std::optional<uint32_t> coop_width;
+  // --fx-scale-log2 <n>: S-atom-fx fixed-point scale 2^n, n in [8, 28]
+  // (needs --strategy satomfx; default kDefaultFxScaleLog2).
+  uint32_t fx_scale_log2 = kDefaultFxScaleLog2;
+  // --fx-no-subgroup: S-atom-fx without subgroup merging (ablation).
+  bool fx_subgroup = true;
   std::string scene = "block";  // --scene <name>
   uint32_t cells = 32;          // --cells <n>, n > 0 (--run and the viewer)
   uint32_t steps = 100;         // --steps <n>, n > 0
@@ -60,6 +65,9 @@ struct Options {
   // --no-pass-timers: time only whole batches (no per-pass timestamps, so
   // nothing is inserted between passes).
   bool pass_timers = true;
+  // --fuse-grids: one dispatch over every grid for the per-grid passes
+  // (SimParams::fuse_grids; only changes CK, which has two grids).
+  bool fuse_grids = false;
   // --renderdoc-capture: under RenderDoc, capture one extra batch of substeps
   // (pass timers on, so every pass carries its debug label) after warm-up,
   // then restore the initial state; the measured run is unchanged.

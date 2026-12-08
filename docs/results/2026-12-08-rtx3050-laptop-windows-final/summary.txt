@@ -1,0 +1,8 @@
+--- 2026-12-08T17:27:43.8140355+07:00
+
+Step       Result                             Minutes
+----       ------                             -------
+build      OK                                     0.4
+tests      OK (ctest exit 0, selftest exit 0)     0.4
+validation OK                                     0.8
+bench      OK                                    69.5
