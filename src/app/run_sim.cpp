@@ -77,6 +77,14 @@ std::string strategy_label(Strategy s, uint32_t coop_width) {
   return std::string(strategy_name(s));
 }
 
+// A selector candidate: strategy_label, plus merged/direct for S-atom-fx.
+std::string choice_label(const StrategyChoice& c) {
+  if (c.strategy == Strategy::SAtomFx) {
+    return std::format("satomfx ({})", c.fx_subgroup ? "merged" : "direct");
+  }
+  return strategy_label(c.strategy, c.coop_width);
+}
+
 std::string json_string(std::string_view s) {
   std::string out = "\"";
   for (const char c : s) {
@@ -214,12 +222,18 @@ void write_bench(const std::filesystem::path& path, const GpuContext& gpu,
   if (selection != nullptr) {
     std::string probes;
     for (const StrategyProbe& probe : selection->probes) {
+      const bool fx = probe.choice.strategy == Strategy::SAtomFx;
+      std::string probe_fx = "null";
+      if (fx) {
+        probe_fx = probe.choice.fx_subgroup ? "true" : "false";
+      }
       probes += std::format(
-          R"({}{{"strategy": {}, "coop_width": {}, "ms_per_substep": {:.6f}, )"
-          R"("rounds": {}}})",
+          R"({}{{"strategy": {}, "coop_width": {}, "fx_subgroup": {}, )"
+          R"("ms_per_substep": {:.6f}, "rounds": {}}})",
           probes.empty() ? "" : ", ",
           json_string(strategy_name(probe.choice.strategy)),
-          probe.choice.coop_width, probe.ms_per_substep, probe.rounds);
+          probe.choice.coop_width, probe_fx, probe.ms_per_substep,
+          probe.rounds);
     }
     select_json = std::format(
         R"({{"gpu_ms": {:.6f}, "wall_ms": {:.3f}, "probe_steps": {}, )"
@@ -395,6 +409,7 @@ int run(GpuContext& gpu, const Options& options) {
     selection = select_strategy(gpu, params, initial);
     params.strategy = selection->choice.strategy;
     params.coop_width = selection->choice.coop_width;
+    params.fx_subgroup = selection->choice.fx_subgroup;
     sim_owner = std::move(selection->sim);
   } else {
     sim_owner = GpuSimulator::create(gpu, params, initial);
@@ -405,10 +420,9 @@ int run(GpuContext& gpu, const Options& options) {
       placeholder_physics(options.kernel) ? " (placeholder passes)" : "");
   if (selection) {
     for (const StrategyProbe& probe : selection->probes) {
-      std::println(
-          "select: {:<17} {:.6f} ms/substep (best of {} rounds)",
-          strategy_label(probe.choice.strategy, probe.choice.coop_width),
-          probe.ms_per_substep, probe.rounds);
+      std::println("select: {:<17} {:.6f} ms/substep (best of {} rounds)",
+                   choice_label(probe.choice), probe.ms_per_substep,
+                   probe.rounds);
     }
     std::println("select: overhead {:.3f} ms GPU, {:.3f} ms wall",
                  selection->gpu_ms, selection->wall_ms);

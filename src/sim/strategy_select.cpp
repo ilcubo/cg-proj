@@ -15,7 +15,8 @@
 
 namespace ckmpm {
 
-std::vector<StrategyChoice> selection_candidates(bool float32_atomic_add) {
+std::vector<StrategyChoice> selection_candidates(bool float32_atomic_add,
+                                                 bool subgroup_merge) {
   std::vector<StrategyChoice> c = {
       {.strategy = Strategy::GLink},
       {.strategy = Strategy::GCoop, .coop_width = 16},
@@ -23,6 +24,10 @@ std::vector<StrategyChoice> selection_candidates(bool float32_atomic_add) {
   };
   if (float32_atomic_add) {
     c.push_back({.strategy = Strategy::SAtom});
+  }
+  c.push_back({.strategy = Strategy::SAtomFx, .fx_subgroup = false});
+  if (subgroup_merge) {
+    c.push_back({.strategy = Strategy::SAtomFx, .fx_subgroup = true});
   }
   return c;
 }
@@ -56,11 +61,12 @@ StrategySelection select_strategy(GpuContext& context, const SimParams& params,
     bool active = true;
   };
   std::vector<Candidate> candidates;
-  for (const StrategyChoice& choice :
-       selection_candidates(context.float32_atomic_add())) {
+  for (const StrategyChoice& choice : selection_candidates(
+           context.float32_atomic_add(), context.subgroup_merge())) {
     SimParams p = params;
     p.strategy = choice.strategy;
     p.coop_width = choice.coop_width;
+    p.fx_subgroup = choice.fx_subgroup;
     candidates.push_back(
         {.choice = choice, .sim = GpuSimulator::create(context, p, initial)});
   }
