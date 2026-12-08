@@ -349,6 +349,11 @@ std::expected<std::unique_ptr<GpuContext>, std::string> GpuContext::create(
       (subgroup.supportedStages & VK_SHADER_STAGE_COMPUTE_BIT) != 0U &&
       (subgroup.supportedOperations & kMergeOps) == kMergeOps;
   ctx->device_name_ = props.properties.deviceName;
+  // NVIDIA: a grid suballocated in VMA's first (32 MiB) block made p2g/g2p
+  // ~2x slower on an RTX 3050; on Intel (Iris Xe) a dedicated grid was 2-6 %
+  // slower at 32^3 instead. docs/methods/gpu-memory.md.
+  constexpr uint32_t kVendorNvidia = 0x10DE;
+  ctx->dedicated_grid_ = props.properties.vendorID == kVendorNvidia;
   ctx->driver_info_ = std::format(
       "{} {} (Vulkan {}.{}.{})", driver.driverName, driver.driverInfo,
       VK_API_VERSION_MAJOR(props.properties.apiVersion),

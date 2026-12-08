@@ -256,10 +256,12 @@ GpuSimulator::GpuSimulator(GpuContext& context, const SimParams& params,
                               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
       affine_(Buffer::device_local(context, 3 * kVec4 * num_particles,
                                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+      // Own VkDeviceMemory on NVIDIA: suballocated in a small VMA block, p2g
+      // and g2p ran ~2x slower on an RTX 3050 (docs/methods/gpu-memory.md).
       grid_(Buffer::device_local(
           context,
           kVec4 * VkDeviceSize{derived_.num_grids} * derived_.nodes_per_grid,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)),
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, context.dedicated_grid())),
       bin_head_(Buffer::device_local(context,
                                      sizeof(uint32_t) *
                                          VkDeviceSize{derived_.num_grids} *
