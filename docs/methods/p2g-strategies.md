@@ -338,10 +338,18 @@ Spec §9 stretch: an init-time selector within 5 % of the best fixed strategy
 per scene, including its own overhead. Code: `src/sim/strategy_select.*`,
 used by `run_sim` (`--run` only; the viewer keeps a fixed strategy).
 
-- **Candidates:** G-link, G-coop at width 16 and 32, and S-atom when the device
-  has `shaderBufferFloat32AtomicAdd`. G-cser and widths 8/64/128 are left out
-  to keep the overhead down: G-cser lost to G-link in all 8 ablation cases, and
-  16 and 32 were the best widths for CK and Q on Iris Xe (§6).
+- **Candidates:** G-link, G-coop at width 16 and 32, S-atom when the device
+  has `shaderBufferFloat32AtomicAdd`, S-atom-fx with direct atomics, and
+  S-atom-fx with subgroup merge when the device has the subgroup operations it
+  needs. G-cser and widths 8/64/128 are left out to keep the overhead down:
+  G-cser lost to G-link in all 8 ablation cases, and 16 and 32 were the best
+  widths for CK and Q on Iris Xe (§6). Both S-atom-fx variants are
+  candidates (added 2026-12-08) because the faster one depends on the scene:
+  in the 2026-12-08 5-block runs on Iris Xe merging won `block`, `clustered`
+  and `jelly` and direct won `uniform`, and S-atom-fx was the fastest fixed
+  strategy in all 16 cases there, so a selector without it could not come
+  near the best fixed strategy on that GPU. Probe lines and the `--bench`
+  JSON tell them apart (`satomfx (merged)` / `(direct)`, `fx_subgroup`).
 - **Schedule:** one simulator per candidate from the initial state, all alive
   together (so selection needs that much GPU memory). Then:
   1. warm-up, untimed for the choice: the first candidate runs batches of 8
